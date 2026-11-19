@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PurchaseItem extends Model
+{
+    protected $fillable = [
+        'purchase_id',
+        'product_variant_id',
+        'quantity',
+        'received_quantity',
+        'unit_price',
+        'discount_percentage',
+        'discount_amount',
+        'taxable_amount',
+        'gst_rate',
+        'cgst_amount',
+        'sgst_amount',
+        'igst_amount',
+        'total_amount',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'decimal:3',
+            'received_quantity' => 'decimal:3',
+            'unit_price' => 'decimal:2',
+            'discount_percentage' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
+            'taxable_amount' => 'decimal:2',
+            'gst_rate' => 'decimal:2',
+            'cgst_amount' => 'decimal:2',
+            'sgst_amount' => 'decimal:2',
+            'igst_amount' => 'decimal:2',
+            'total_amount' => 'decimal:2',
+        ];
+    }
+
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(Purchase::class);
+    }
+
+    public function productVariant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class);
+    }
+}
