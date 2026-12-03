@@ -3,19 +3,23 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarcodeController;
+use App\Http\Controllers\CashFlowReportController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\BranchInvoiceSequenceController;
 use App\Http\Controllers\BranchReportController;
+use App\Http\Controllers\GstReportController;
 use App\Http\Controllers\BranchStockController;
 use App\Http\Controllers\CustomerOutstandingReportController;
 use App\Http\Controllers\SupplierOutstandingReportController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ProfitLossReportController;
 use App\Http\Controllers\ColourController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+
 use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\ProductAttributeController;
 use App\Http\Controllers\ProductController;
@@ -281,6 +285,19 @@ Route::get('/reports/inventory/stock-exceptions',
     // Financial Reports Dashboard
 Route::view('/reports/financial', 'reports.financial.index')
     ->name('reports.financial.index');
+
+    // GST Report
+Route::get('/reports/gst', [GstReportController::class, 'index'])
+    ->name('reports.financial.gst');
+
+    Route::get('/reports/cash-flow', [CashFlowReportController::class, 'index'])
+    ->name('reports.financial.cash-flow');
+
+    Route::get('/reports/profit-loss', [ProfitLossReportController::class, 'index'])
+    ->name('reports.financial.profit-loss');
+
+    Route::get('/reports/profit-loss', [ProfitLossReportController::class, 'index'])
+    ->name('reports.financial.profit-loss');
 
     // Customer Outstanding Report
 Route::get('/reports/customer-outstanding', [CustomerOutstandingReportController::class, 'index'])

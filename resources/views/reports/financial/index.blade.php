@@ -221,15 +221,21 @@ a.zap-link:hover {
                 <hr class="zap-divider">
 
                 <div class="zap-links">
-                    <button type="button" class="zap-link is-disabled" disabled>
-                        GST Reports
-                        <span class="zap-badge">Coming Soon</span>
-                    </button>
+                    <a href="{{ route('reports.financial.gst') }}" class="zap-link">
+    GST Reports
+    <i class="fas fa-chevron-right"></i>
+</a>
 
-                    <button type="button" class="zap-link is-disabled" disabled>
-                        Cash Flow Summary
-                        <span class="zap-badge">Coming Soon</span>
-                    </button>
+<a href="{{ route('reports.financial.cash-flow') }}" class="zap-link">
+    Cash Flow Summary
+    <i class="fas fa-chevron-right"></i>
+</a>
+
+<a href="{{ route('reports.financial.profit-loss') }}" class="zap-link">
+    Profit & Loss Report
+    <i class="fas fa-chevron-right"></i>
+</a>
+                   
                 </div>
             </div>
         </div>

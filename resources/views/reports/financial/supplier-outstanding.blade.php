@@ -1,4 +1,3 @@
-
 @extends('layouts.admin')
 
 @section('title', 'Supplier Outstanding Report')
@@ -8,773 +7,237 @@
 @php
     $money = fn ($value) => ((float) $value < 0 ? '-' : '') . '₹' . number_format(abs((float) $value), 2);
 
-    $company = auth()->user()->company ?? null;
-    $companyName = $company->company_name ?? $company->name ?? config('app.name', 'ZAPCODEX');
-    $companyLogo = $company && $company->logo
-        ? asset('storage/' . $company->logo)
-        : null;
+    $asOf = \Carbon\Carbon::parse($asOfDate)->format('d M Y');
 
-    $reportDate = \Carbon\Carbon::parse($asOfDate)->format('d M Y');
-    $generatedAt = now()->format('d M Y, h:i A');
-
-    $totalPayable = (float) ($summary['payable'] ?? 0);
-    $totalReceivable = (float) ($summary['receivable'] ?? 0);
-    $netOutstanding = (float) ($summary['net_outstanding'] ?? 0);
-
-    $branchName = $selectedBranchId
-        ? optional($branches->firstWhere('id', $selectedBranchId))->branch_name ?? 'Selected Branch'
-        : 'All Branches';
-
-    $supplierName = $selectedSupplierId
-        ? optional($suppliersList->firstWhere('id', $selectedSupplierId))->supplier_name ?? 'Selected Supplier'
-        : 'All Suppliers';
+    $branchLabel = $branches->firstWhere('id', $selectedBranchId)?->branch_name ?? 'All Branches';
+    $supplierLabel = $suppliersList->firstWhere('id', $selectedSupplierId)?->supplier_name ?? 'All Suppliers';
 @endphp
 
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
 <style>
-.zap-ui {
-    --navy:#12294A;
-    --navy-2:#17375C;
-    --royal:#24507F;
-    --blue:#3F73AD;
-    --sky:#8DB2DA;
-    --sky-md:#B9D0EA;
-    --sky-lt:#DCE8F4;
-    --mist:#EEF4FB;
-    --muted:#5F7592;
-    --line:rgba(141,178,218,.35);
-    --ok:#2E8B63;
-    --ok-soft:#E1F3EA;
-    --bad:#C0524F;
-    --bad-soft:#FBE6E5;
-    --f-head:'Outfit',system-ui,sans-serif;
-    --f-body:'DM Sans',system-ui,sans-serif;
-    color:var(--navy-2);
-    font-family:var(--f-body);
-}
-
-.zap-ui a { text-decoration:none; }
-.zap-ui .nowrap { white-space:nowrap; }
-
-.zap-ui .zap-toolbar-card {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:14px;
-    padding:18px 24px;
-    margin-bottom:1.3rem;
-    border-radius:24px;
-    background:#fff;
-    box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
-}
-
-.zap-ui .zap-page-title {
-    margin:0;
-    font-family:var(--f-head);
-    font-size:1.4rem;
-    font-weight:700;
-    color:var(--navy);
-    letter-spacing:-.01em;
-}
-
-.zap-ui .zap-page-sub {
-    margin:3px 0 0;
-    font-size:13px;
-    color:var(--muted);
-}
-
-.zap-ui .zap-actions {
-    display:flex;
-    gap:10px;
-    flex-wrap:wrap;
-}
-
-.zap-ui .zap-btn {
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    padding:10px 20px;
-    border:0;
-    border-radius:999px;
-    font:700 13px var(--f-body);
-    cursor:pointer;
-    white-space:nowrap;
-    transition:transform .2s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
-}
-
-.zap-ui .zap-btn:hover { transform:translateY(-2px); }
-
-.zap-ui .zap-btn:focus-visible {
-    outline:2px solid var(--royal);
-    outline-offset:3px;
-}
-
-.zap-ui .zap-btn.is-primary {
-    background:linear-gradient(145deg,var(--blue),var(--royal));
-    color:#fff;
-    box-shadow:0 12px 22px -14px rgba(36,80,127,.9);
-}
-
-.zap-ui .zap-btn.is-primary:hover { color:#fff; }
-
-.zap-ui .zap-btn.is-soft {
-    background:var(--sky-lt);
-    color:var(--royal);
-}
-
-.zap-ui .zap-btn.is-soft:hover {
-    background:var(--royal);
-    color:#fff;
-}
-
-.zap-ui .zap-card {
-    margin-bottom:1.3rem;
-    border-radius:24px;
-    background:#fff;
-    overflow:hidden;
-    box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
-}
-
-.zap-ui .zap-card-head {
-    display:flex;
-    align-items:center;
-    gap:10px;
-    padding:14px 24px;
-    background:linear-gradient(145deg,var(--navy-2),var(--navy));
-    color:#fff;
-    font-family:var(--f-head);
-    font-size:.95rem;
-    font-weight:600;
-    letter-spacing:.01em;
-}
-
-.zap-ui .zap-card-head.is-split {
-    justify-content:space-between;
-    flex-wrap:wrap;
-}
-
-.zap-ui .zap-asof {
-    padding:3px 12px;
-    border-radius:999px;
-    background:rgba(255,255,255,.14);
-    font-family:var(--f-body);
-    font-size:12px;
-    font-weight:600;
-}
-
-.zap-ui .zap-card-body { padding:22px 24px 8px; }
-
-.zap-ui .zap-card-foot {
-    padding:14px 24px;
-    border-top:1px solid var(--line);
-    background:var(--mist);
-}
-
-.zap-ui .zap-label {
-    display:block;
-    margin-bottom:6px;
-    font-size:11px;
-    font-weight:700;
-    letter-spacing:.08em;
-    text-transform:uppercase;
-    color:var(--royal);
-}
-
-.zap-ui .zap-input {
-    width:100%;
-    height:42px;
-    padding:0 16px;
-    border:1px solid var(--sky-md);
-    border-radius:999px;
-    background:var(--mist);
-    color:var(--navy);
-    font:500 13px var(--f-body);
-    transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
-}
-
-.zap-ui .zap-input:focus {
-    outline:0;
-    background:#fff;
-    border-color:var(--blue);
-    box-shadow:0 0 0 3px rgba(63,115,173,.18);
-}
-
-.zap-ui .zap-stat {
-    height:100%;
-    display:flex;
-    align-items:center;
-    gap:14px;
-    padding:18px 20px;
-    border-radius:24px;
-    background:#fff;
-    box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
-    transition:transform .25s ease, box-shadow .25s ease;
-}
-
-.zap-ui .zap-stat:hover {
-    transform:translateY(-3px);
-    box-shadow:0 1px 0 rgba(18,41,74,.06), 0 22px 40px -22px rgba(18,41,74,.6);
-}
-
-.zap-ui .zap-icon {
-    flex:0 0 auto;
-    width:48px;
-    height:48px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    border-radius:16px;
-    font-size:1.1rem;
-    color:#fff;
-}
-
-.zap-ui .zap-icon.is-blue {
-    background:linear-gradient(145deg,var(--blue),var(--royal));
-    box-shadow:0 12px 22px -14px rgba(36,80,127,.9);
-}
-
-.zap-ui .zap-icon.is-green {
-    background:linear-gradient(145deg,#3FAE82,var(--ok));
-    box-shadow:0 12px 22px -14px rgba(46,139,99,.9);
-}
-
-.zap-ui .zap-icon.is-sky {
-    background:linear-gradient(145deg,var(--sky),var(--blue));
-    box-shadow:0 12px 22px -14px rgba(63,115,173,.9);
-}
-
-.zap-ui .zap-icon.is-navy {
-    background:linear-gradient(145deg,var(--royal),var(--navy));
-    box-shadow:0 12px 22px -14px rgba(18,41,74,.9);
-}
-
-.zap-ui .zap-stat-label {
-    font-size:12px;
-    font-weight:600;
-    color:var(--muted);
-}
-
-.zap-ui .zap-stat-value {
-    margin-top:2px;
-    font-family:var(--f-head);
-    font-size:1.3rem;
-    font-weight:700;
-    color:var(--navy);
-    letter-spacing:-.01em;
-}
-
-.zap-ui .zap-stat-value.is-ok { color:var(--ok); }
-.zap-ui .zap-stat-value.is-royal { color:var(--royal); }
-
-.zap-ui .zap-table-wrap { overflow-x:auto; }
-
-.zap-ui .zap-table {
-    width:100%;
-    border-collapse:collapse;
-    font-size:13px;
-}
-
-.zap-ui .zap-table thead th {
-    padding:13px 16px;
-    background:var(--sky-lt);
-    color:var(--navy);
-    font-size:11px;
-    font-weight:800;
-    letter-spacing:.08em;
-    text-transform:uppercase;
-    white-space:nowrap;
-    border-bottom:1px solid var(--sky-md);
-}
-
-.zap-ui .zap-table tbody td {
-    padding:13px 16px;
-    vertical-align:middle;
-    border-bottom:1px solid var(--line);
-    color:var(--navy-2);
-}
-
-.zap-ui .zap-table tbody tr:nth-child(even) td { background:#F7FAFD; }
-.zap-ui .zap-table tbody tr:hover td { background:var(--mist); }
-
-.zap-ui .zap-empty {
-    padding:40px 16px !important;
-    text-align:center;
-    color:var(--muted) !important;
-}
-
-.zap-ui .zap-empty i {
-    display:block;
-    margin-bottom:8px;
-    font-size:1.6rem;
-    color:var(--sky);
-}
-
-.zap-ui .zap-badge {
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    padding:4px 12px;
-    border-radius:999px;
-    font-size:11.5px;
-    font-weight:700;
-    white-space:nowrap;
-}
-
-.zap-ui .zap-badge.has-dot::before {
-    content:"";
-    width:6px;
-    height:6px;
-    border-radius:50%;
-    background:currentColor;
-}
-
-.zap-ui .zap-badge.is-active { background:var(--ok-soft); color:var(--ok); }
-.zap-ui .zap-badge.is-info { background:var(--sky-lt); color:var(--royal); }
-.zap-ui .zap-badge.is-muted { background:var(--mist); color:var(--muted); }
-
-.zap-ui .pagination { margin:0; gap:4px; flex-wrap:wrap; }
-
-.zap-ui .page-link {
-    border:0;
-    border-radius:999px !important;
-    background:var(--sky-lt);
-    color:var(--royal);
-    font-size:12.5px;
-    font-weight:700;
-}
-
-.zap-ui .page-link:hover { background:var(--royal); color:#fff; }
-
-.zap-ui .page-item.active .page-link {
-    background:linear-gradient(145deg,var(--blue),var(--royal));
-    color:#fff;
-}
-
-.zap-ui .page-item.disabled .page-link {
-    background:var(--mist);
-    color:var(--muted);
-}
-
-/* PRINT-ONLY REPORT CONTENT */
-.zap-ui .zap-print-only {
-    display:none;
-}
-
-.zap-ui .zap-print-header {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:25px;
-    padding:0 0 18px;
-    border-bottom:4px solid var(--navy-2);
-}
-
-.zap-ui .zap-print-company {
-    display:flex;
-    align-items:center;
-    gap:15px;
-}
-
-.zap-ui .zap-print-logo {
-    max-width:75px;
-    max-height:65px;
-    object-fit:contain;
-}
-
-.zap-ui .zap-print-logo-fallback {
-    width:58px;
-    height:58px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    border-radius:12px;
-    background:var(--navy-2);
-    color:#fff;
-    font:800 30px var(--f-head);
-}
-
-.zap-ui .zap-print-company h2 {
-    margin:0;
-    color:var(--navy);
-    font:800 23px var(--f-head);
-}
-
-.zap-ui .zap-print-company p {
-    margin:4px 0 0;
-    color:var(--muted);
-    font-size:11px;
-}
-
-.zap-ui .zap-print-title {
-    text-align:right;
-}
-
-.zap-ui .zap-print-title span {
-    color:var(--blue);
-    font-size:9px;
-    font-weight:800;
-    letter-spacing:2px;
-}
-
-.zap-ui .zap-print-title h1 {
-    margin:5px 0;
-    color:var(--navy);
-    font:800 19px var(--f-head);
-}
-
-.zap-ui .zap-print-title p {
-    margin:0;
-    color:var(--muted);
-    font-size:11px;
-}
-
-.zap-ui .zap-print-meta {
-    display:grid;
-    grid-template-columns:repeat(4,1fr);
-    margin:17px 0 22px;
-    border:1px solid var(--sky-md);
-    border-radius:8px;
-    overflow:hidden;
-}
-
-.zap-ui .zap-print-meta-item {
-    padding:11px 13px;
-    background:#F7FAFD;
-    border-right:1px solid var(--sky-md);
-}
-
-.zap-ui .zap-print-meta-item:last-child {
-    border-right:0;
-}
-
-.zap-ui .zap-print-meta-item span {
-    display:block;
-    margin-bottom:5px;
-    color:var(--muted);
-    font-size:9px;
-    font-weight:800;
-    letter-spacing:.7px;
-    text-transform:uppercase;
-}
-
-.zap-ui .zap-print-meta-item strong {
-    color:var(--navy);
-    font-size:11px;
-    font-weight:800;
-}
-
-.zap-ui .zap-print-section-title {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:15px;
-    margin:0 0 10px;
-}
-
-.zap-ui .zap-print-section-title h3 {
-    margin:0;
-    color:var(--navy);
-    font:700 15px var(--f-head);
-}
-
-.zap-ui .zap-print-section-title p {
-    margin:3px 0 0;
-    color:var(--muted);
-    font-size:10px;
-}
-
-.zap-ui .zap-print-record-count {
-    padding:5px 11px;
-    border:1px solid var(--sky-md);
-    border-radius:20px;
-    color:var(--royal);
-    font-size:10px;
-    font-weight:800;
-}
-
-.zap-ui .zap-print-summary {
-    margin-top:20px;
-    border:1px solid var(--sky-md);
-    border-radius:8px;
-    overflow:hidden;
-}
-
-.zap-ui .zap-print-summary-heading {
-    padding:11px 14px;
-    background:var(--navy-2);
-    color:#fff;
-    font:700 13px var(--f-head);
-}
-
-.zap-ui .zap-print-summary-table {
-    width:100%;
-    border-collapse:collapse;
-}
-
-.zap-ui .zap-print-summary-table th,
-.zap-ui .zap-print-summary-table td {
-    padding:10px 13px;
-    border:1px solid var(--sky-lt);
-    font-size:10px;
-}
-
-.zap-ui .zap-print-summary-table th {
-    width:25%;
-    background:#F4F8FC;
-    color:var(--muted);
-    text-align:left;
-    font-weight:700;
-}
-
-.zap-ui .zap-print-summary-table td {
-    color:var(--navy);
-    text-align:right;
-    font-weight:800;
-    white-space:nowrap;
-}
-
-.zap-ui .zap-print-footer {
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-end;
-    gap:25px;
-    margin-top:32px;
-    padding-top:14px;
-    border-top:1px solid var(--sky-md);
-}
-
-.zap-ui .zap-print-generated strong {
-    color:var(--navy);
-    font-size:10px;
-}
-
-.zap-ui .zap-print-generated p {
-    margin:4px 0 0;
-    color:var(--muted);
-    font-size:9px;
-}
-
-.zap-ui .zap-print-signature {
-    width:190px;
-    text-align:center;
-}
-
-.zap-ui .zap-print-signature div {
-    height:35px;
-    margin-bottom:6px;
-    border-bottom:1px solid var(--muted);
-}
-
-.zap-ui .zap-print-signature strong {
-    color:var(--navy);
-    font-size:10px;
-}
-
-.zap-ui .zap-print-bottom {
-    display:flex;
-    justify-content:space-between;
-    margin-top:18px;
-    padding-top:8px;
-    border-top:3px solid var(--navy-2);
-    color:var(--muted);
-    font-size:9px;
-}
-
-@media (max-width:700px) {
-    .zap-ui .zap-actions { width:100%; }
-    .zap-ui .zap-actions .zap-btn { flex:1; }
-}
-
-@media (prefers-reduced-motion:reduce) {
-    .zap-ui .zap-btn,
-    .zap-ui .zap-stat,
-    .zap-ui .zap-input { transition:none; }
-
-    .zap-ui .zap-btn:hover,
-    .zap-ui .zap-stat:hover { transform:none; }
-}
-
-/* PROFESSIONAL A4 LANDSCAPE PRINT */
-@media print {
-    @page {
-        size:A4 landscape;
-        margin:11mm;
-    }
-
-    html, body {
-        margin:0 !important;
-        padding:0 !important;
-        background:#fff !important;
-        color:var(--navy) !important;
-        -webkit-print-color-adjust:exact !important;
-        print-color-adjust:exact !important;
-    }
-
-    .no-print,
-    .zap-toolbar-card,
-    .zap-card.no-print,
-    .zap-stat,
-    .main-sidebar,
-    .main-header,
-    .main-footer,
-    .content-header,
-    .control-sidebar,
-    .pagination {
-        display:none !important;
-    }
-
-    .content-wrapper,
-    .content,
-    .container-fluid,
     .zap-ui {
-        width:100% !important;
-        max-width:100% !important;
-        margin:0 !important;
-        padding:0 !important;
-        background:#fff !important;
+        --navy:#12294A; --navy-2:#17375C; --royal:#24507F; --blue:#3F73AD; --sky:#8DB2DA;
+        --sky-md:#B9D0EA; --sky-lt:#DCE8F4; --mist:#EEF4FB; --muted:#5F7592;
+        --line:rgba(141,178,218,.35); --grid:#9FB3C8;
+        --ok:#2E8B63; --ok-soft:#E1F3EA; --bad:#C0524F; --bad-soft:#FBE6E5;
+        --f-head:'Outfit',system-ui,sans-serif; --f-body:'DM Sans',system-ui,sans-serif;
+        color:var(--navy-2); font-family:var(--f-body);
+    }
+    .zap-ui a { text-decoration:none; }
+    .zap-ui .print-only { display:none; }
+
+    /* ---------- Hero banner ---------- */
+    .zap-ui .zap-hero {
+        position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:16px; padding:1.4rem 1.8rem; margin-bottom:1.3rem; border-radius:28px;
+        background:linear-gradient(135deg,#DCE8F4 0%,#A9C5E6 100%);
+    }
+    .zap-ui .zap-hero::before {
+        content:""; position:absolute; right:-70px; top:-120px; width:320px; height:320px; border-radius:50%;
+        background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(255,255,255,.2));
+    }
+    .zap-ui .zap-hero::after {
+        content:""; position:absolute; left:42%; bottom:-130px; width:210px; height:210px; border-radius:50%;
+        background:rgba(255,255,255,.3);
+    }
+    .zap-ui .zap-hero > * { position:relative; z-index:1; }
+    .zap-ui .zap-hero-main { display:flex; align-items:center; gap:16px; }
+    .zap-ui .zap-hero-ico {
+        width:60px; height:60px; flex:none; display:grid; place-items:center; border-radius:20px;
+        background:#fff; color:var(--blue); font-size:1.5rem; box-shadow:0 12px 22px -14px rgba(18,41,74,.6);
+    }
+    .zap-ui .zap-crumb { margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--royal); }
+    .zap-ui .zap-page-title { margin:0 0 3px; font-family:var(--f-head); font-weight:700; letter-spacing:-.02em; font-size:clamp(1.4rem,2.3vw,1.9rem); color:var(--navy); line-height:1.1; }
+    .zap-ui .zap-page-sub { margin:0; font-size:13.5px; color:#34527A; }
+    .zap-ui .zap-hero-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+
+    /* ---------- Buttons ---------- */
+    .zap-ui .zap-btn {
+        display:inline-flex; align-items:center; gap:8px; padding:10px 22px; border:0; border-radius:999px;
+        font:700 13.5px var(--f-body); cursor:pointer;
+        transition:transform .2s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+    }
+    .zap-ui .zap-btn:hover { transform:translateY(-2px); }
+    .zap-ui .zap-btn:focus-visible { outline:2px solid var(--royal); outline-offset:3px; }
+    .zap-ui .zap-btn.is-primary { background:linear-gradient(145deg,var(--blue),var(--royal)); color:#fff; box-shadow:0 12px 22px -14px rgba(36,80,127,.9); }
+    .zap-ui .zap-btn.is-primary:hover { color:#fff; box-shadow:0 16px 26px -14px rgba(36,80,127,1); }
+    .zap-ui .zap-btn.is-white { background:#fff; color:var(--royal); box-shadow:0 10px 20px -14px rgba(18,41,74,.6); }
+    .zap-ui .zap-btn.is-white:hover { background:var(--royal); color:#fff; }
+    .zap-ui .zap-btn.is-edit { background:var(--mist); color:var(--blue); }
+    .zap-ui .zap-btn.is-edit:hover { background:var(--blue); color:#fff; }
+
+    /* ---------- Card ---------- */
+    .zap-ui .card {
+        border:0; border-radius:26px; background:#fff; overflow:hidden; margin-bottom:1.3rem;
+        box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
+    }
+    .zap-ui .card-header { padding:18px 24px; background:#fff; border-bottom:1px solid var(--line); }
+    .zap-ui .card-title, .zap-ui .card-header h5 { margin:0; font-family:var(--f-head); font-size:1.12rem; font-weight:700; color:var(--navy); display:flex; align-items:center; gap:10px; }
+    .zap-ui .zap-title-ico { width:34px; height:34px; display:inline-grid; place-items:center; border-radius:11px; background:var(--sky-lt); color:var(--blue); font-size:.9rem; }
+    .zap-ui .card-body { padding:24px; }
+    .zap-ui .card-body.flush, .zap-ui .zap-card-body { padding:0 !important; }
+
+    .zap-ui .zap-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    .zap-ui .zap-toolbar-right { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .zap-ui .zap-count-pill { padding:6px 14px; border-radius:999px; background:var(--sky-lt); color:var(--royal); font-size:11.5px; font-weight:700; white-space:nowrap; }
+
+    /* ---------- Forms ---------- */
+    .zap-ui .form-label { font-size:12.5px; font-weight:700; color:var(--navy-2); margin-bottom:6px; }
+    .zap-ui .form-control, .zap-ui .form-select {
+        padding:10px 14px; border:1px solid var(--line); border-radius:12px; background-color:var(--mist); color:var(--navy-2); font-size:14px;
+    }
+    .zap-ui .form-control:focus, .zap-ui .form-select:focus { outline:none; border-color:var(--blue); background-color:#fff; box-shadow:0 0 0 .2rem rgba(63,115,173,.18); }
+
+    .zap-ui .zap-filter { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; align-items:end; }
+    .zap-ui .zap-filter-actions { display:flex; gap:8px; }
+
+    /* ---------- Stat cards (screen only) ---------- */
+    .zap-ui .zap-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:1.3rem; }
+    .zap-ui .zap-stat {
+        display:flex; align-items:center; gap:14px; padding:18px 20px; border-radius:26px; background:#fff;
+        box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
+        transition:transform .25s ease, box-shadow .25s ease;
+    }
+    .zap-ui .zap-stat:hover { transform:translateY(-3px); }
+    .zap-ui .zap-stat-ico {
+        width:48px; height:48px; flex:none; display:grid; place-items:center; border-radius:16px; color:#fff; font-size:1.05rem;
+        background:linear-gradient(145deg,var(--blue),var(--royal)); box-shadow:0 12px 22px -14px rgba(36,80,127,.9);
+    }
+    .zap-ui .zap-stat-ico.is-ok { background:linear-gradient(145deg,#3FAE82,var(--ok)); box-shadow:0 12px 22px -14px rgba(46,139,99,.9); }
+    .zap-ui .zap-stat-ico.is-sky { background:linear-gradient(145deg,var(--sky),var(--blue)); }
+    .zap-ui .zap-stat-ico.is-navy { background:linear-gradient(145deg,var(--royal),var(--navy)); }
+    .zap-ui .zap-stat-label { font-size:12px; font-weight:600; color:var(--muted); }
+    .zap-ui .zap-stat-value { margin-top:2px; font-family:var(--f-head); font-size:1.3rem; font-weight:700; color:var(--navy); letter-spacing:-.01em; }
+    .zap-ui .zap-stat-value.is-ok { color:var(--ok); }
+    .zap-ui .zap-stat-value.is-royal { color:var(--royal); }
+
+    /* ---------- Table ---------- */
+    .zap-ui .table { --bs-table-bg:transparent; --bs-table-hover-bg:var(--mist); --bs-table-hover-color:var(--navy-2); margin-bottom:0; color:var(--navy-2); width:100%; }
+    .zap-ui .table thead th {
+        padding:14px 20px; background:var(--mist); border-bottom:1px solid var(--line); color:var(--muted);
+        font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap;
+    }
+    .zap-ui .table td { padding:15px 20px; border-bottom:1px solid rgba(141,178,218,.22); vertical-align:middle; font-size:14px; }
+    .zap-ui .table tbody tr:last-child td { border-bottom:0; }
+    .zap-ui .table tbody tr { transition:background .15s ease; }
+    .zap-ui .zap-r { text-align:right !important; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .zap-ui .zap-c { text-align:center !important; }
+    .zap-ui .zap-index { width:56px; color:var(--muted); font-weight:600; }
+    .zap-ui .zap-strong { font-weight:700; color:var(--navy); }
+    .zap-ui .zap-code { display:inline-block; padding:2px 10px; border-radius:8px; background:var(--sky-lt); color:var(--royal); font-size:11.5px; font-weight:700; letter-spacing:.05em; }
+
+    /* ---------- Badges ---------- */
+    .zap-ui .zap-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+    .zap-ui .zap-badge.has-dot::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .zap-ui .zap-badge.is-active { background:var(--ok-soft); color:var(--ok); }
+    .zap-ui .zap-badge.is-inactive { background:var(--bad-soft); color:var(--bad); }
+    .zap-ui .zap-badge.is-info { background:var(--sky-lt); color:var(--royal); }
+    .zap-ui .zap-badge.is-muted { background:var(--mist); color:var(--muted); }
+
+    /* ---------- Empty state & footer ---------- */
+    .zap-ui .zap-empty { padding:48px 20px !important; text-align:center; color:var(--muted); }
+    .zap-ui .zap-empty i.big { display:block; margin-bottom:12px; font-size:34px; color:var(--sky); }
+    .zap-ui .zap-table-foot { padding:16px 24px; border-top:1px solid var(--line); background:var(--mist); }
+    .zap-ui .pagination { margin:0; gap:4px; }
+    .zap-ui .page-link { border:0; border-radius:10px !important; background:#fff; color:var(--royal); font-weight:600; }
+    .zap-ui .page-link:hover { background:var(--sky-lt); color:var(--royal); }
+    .zap-ui .page-item.active .page-link { background:var(--blue); color:#fff; }
+    .zap-ui .page-item.disabled .page-link { background:transparent; color:var(--muted); }
+
+    @media (max-width:575.98px) { .zap-ui .zap-hero { padding:1.2rem; } }
+    @media (prefers-reduced-motion:reduce) {
+        .zap-ui .zap-btn, .zap-ui .zap-stat, .zap-ui .table tbody tr { transition:none; }
+        .zap-ui .zap-btn:hover, .zap-ui .zap-stat:hover { transform:none; }
     }
 
-    /* Show the dedicated print letterhead and report information. */
-    .zap-ui .zap-print-only {
-        display:block !important;
-    }
+    /* =========================================================
+       PRINT
+    ========================================================= */
+    @media print {
+        @page { size:A4 landscape; margin:11mm 10mm 14mm; }
 
-    .zap-ui .zap-card {
-        margin:0 !important;
-        overflow:visible !important;
-        border:0 !important;
-        border-radius:0 !important;
-        box-shadow:none !important;
-        background:#fff !important;
-    }
+        html, body { margin:0 !important; padding:0 !important; background:#fff !important;
+            -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
 
-    .zap-ui .zap-card-head {
-        display:none !important;
-    }
+        .no-print, .main-sidebar, .main-header, .main-footer, .content-header { display:none !important; }
 
-    .zap-ui .zap-table-wrap {
-        overflow:visible !important;
-    }
+        .content-wrapper, .content, .container-fluid { margin:0 !important; padding:0 !important; width:100% !important; background:#fff !important; }
 
-    .zap-ui .zap-table {
-        width:100% !important;
-        border-collapse:collapse !important;
-        font-size:9px !important;
-    }
+        .zap-ui .print-only { display:block; }
+        .zap-ui table.print-only { display:table; }
 
-    .zap-ui .zap-table thead {
-        display:table-header-group;
-    }
+        .zap-ui table.p-grid { width:100%; border-collapse:collapse; margin-bottom:8px; }
+        .zap-ui table.p-grid td, .zap-ui table.p-grid th { border:1px solid var(--grid); padding:5px 8px; font-size:9px; vertical-align:middle; text-align:left; }
+        .zap-ui table.p-grid td.k { width:14%; background:var(--mist); color:var(--navy); font-weight:700; }
+        .zap-ui table.p-grid td.ttl { background:var(--navy); color:#fff; text-align:center; font-family:var(--f-head); font-size:13px; font-weight:800; letter-spacing:.14em; }
+        .zap-ui table.p-grid h1 { margin:0; font-family:var(--f-head); font-size:18px; font-weight:800; color:var(--navy); }
+        .zap-ui table.p-grid .sub { font-size:9px; font-weight:700; color:var(--blue); }
+        .zap-ui table.p-grid th { background:var(--navy); color:#fff; font-size:8px; letter-spacing:.06em; text-transform:uppercase; text-align:center; }
+        .zap-ui table.p-grid td.v { text-align:center; font-weight:800; color:var(--navy); font-size:10px; }
 
-    .zap-ui .zap-table thead th {
-        padding:9px 7px !important;
-        background:var(--navy-2) !important;
-        color:#fff !important;
-        border:1px solid var(--navy-2) !important;
-        font-size:8px !important;
-        letter-spacing:.04em !important;
-        -webkit-print-color-adjust:exact !important;
-        print-color-adjust:exact !important;
-    }
+        .zap-ui .card { margin:0 0 8px; border-radius:0; box-shadow:none !important; border:1px solid var(--grid); overflow:visible; }
+        .zap-ui .card-header { padding:6px 10px; background:var(--mist) !important; }
+        .zap-ui .card-title, .zap-ui .card-header h5 { font-size:11px; }
+        .zap-ui .zap-title-ico { display:none; }
+        .zap-ui .table-responsive { overflow:visible !important; }
 
-    .zap-ui .zap-table tbody td {
-        padding:9px 7px !important;
-        color:var(--navy-2) !important;
-        border:1px solid #DCE5EF !important;
-        font-size:9px !important;
-    }
+        .zap-ui .table { font-size:8px; border-collapse:collapse; }
+        .zap-ui .table thead { display:table-header-group; }
+        .zap-ui .table tr { break-inside:avoid; page-break-inside:avoid; }
+        .zap-ui .table thead th { padding:5px 6px; background:var(--navy) !important; color:#fff !important; border:1px solid var(--navy); font-size:7.5px; text-align:center; }
+        .zap-ui .table td { padding:4px 6px; font-size:8px; border:1px solid var(--grid); }
+        .zap-ui .table tbody tr:nth-child(even) td { background:#F7FAFD !important; }
+        .zap-ui .zap-badge { background:transparent !important; padding:0; color:var(--navy) !important; }
+        .zap-ui .zap-badge.has-dot::before { display:none; }
+        .zap-ui .zap-code { background:transparent; padding:0; }
 
-    .zap-ui .zap-table tbody tr:nth-child(even) td {
-        background:#F5F8FC !important;
-        -webkit-print-color-adjust:exact !important;
-        print-color-adjust:exact !important;
+        .zap-ui .print-foot {
+            position:fixed; left:0; right:0; bottom:0; display:flex !important; justify-content:space-between;
+            padding-top:4px; border-top:2px solid var(--navy); background:#fff; font-size:7.5px; color:var(--muted);
+        }
+        .zap-ui .print-foot strong { color:var(--navy); }
     }
-
-    .zap-ui .zap-table tbody tr {
-        page-break-inside:avoid;
-        break-inside:avoid;
-    }
-
-    .zap-ui .zap-badge {
-        border:1px solid var(--sky-md) !important;
-        -webkit-print-color-adjust:exact !important;
-        print-color-adjust:exact !important;
-    }
-
-    .zap-ui .zap-print-header,
-    .zap-ui .zap-print-meta,
-    .zap-ui .zap-print-section-title,
-    .zap-ui .zap-print-summary,
-    .zap-ui .zap-print-footer {
-        break-inside:avoid;
-    }
-
-    .zap-ui .zap-print-meta-item {
-        -webkit-print-color-adjust:exact !important;
-        print-color-adjust:exact !important;
-    }
-
-    .zap-ui .zap-print-summary-heading {
-        background:var(--navy-2) !important;
-        color:#fff !important;
-        -webkit-print-color-adjust:exact !important;
-        print-color-adjust:exact !important;
-    }
-
-    .zap-ui .zap-print-summary-table th {
-        background:#F4F8FC !important;
-        -webkit-print-color-adjust:exact !important;
-        print-color-adjust:exact !important;
-    }
-
-    .zap-ui .zap-card-foot {
-        display:none !important;
-    }
-
-    a {
-        color:inherit !important;
-        text-decoration:none !important;
-    }
-}
 </style>
 
 <div class="container-fluid zap-ui">
 
-    {{-- SCREEN HEADER --}}
-    <div class="zap-toolbar-card no-print">
-        <div>
-            <h3 class="zap-page-title">Supplier Outstanding Report</h3>
-            <p class="zap-page-sub">Supplier-wise payable and receivable balances</p>
+    {{-- Page header --}}
+    <div class="zap-hero no-print">
+        <div class="zap-hero-main">
+            <div class="zap-hero-ico"><i class="fas fa-truck"></i></div>
+            <div>
+                <p class="zap-crumb">Financial Reports</p>
+                <h3 class="zap-page-title">Supplier Outstanding Report</h3>
+                <p class="zap-page-sub">Supplier-wise payable and receivable balances</p>
+            </div>
         </div>
 
-        <div class="zap-actions">
-            <a href="{{ route('reports.financial.index') }}" class="zap-btn is-soft">
+        <div class="zap-hero-actions">
+            <a href="{{ route('reports.financial.index') }}" class="zap-btn is-white">
                 <i class="fas fa-arrow-left"></i> Back
             </a>
-
             <button type="button" class="zap-btn is-primary" onclick="window.print()">
                 <i class="fas fa-print"></i> Print Report
             </button>
         </div>
     </div>
 
-    {{-- FILTERS --}}
-    <div class="zap-card no-print">
-        <div class="zap-card-head">
-            <i class="fas fa-filter"></i> Report Filters
+    {{-- Filters --}}
+    <div class="card no-print">
+        <div class="card-header">
+            <h5 class="card-title">
+                <span class="zap-title-ico"><i class="fas fa-filter"></i></span> Report Filters
+            </h5>
         </div>
 
-        <div class="zap-card-body">
+        <div class="card-body">
             <form method="GET" action="{{ route('reports.financial.supplier-outstanding') }}">
-                <div class="row">
+                <div class="zap-filter">
 
                     @if(!$branches->isEmpty())
-                        <div class="col-md-3 mb-3">
-                            <label class="zap-label">Branch</label>
-                            <select name="branch_id" class="zap-input">
+                        <div>
+                            <label class="form-label">Branch</label>
+                            <select name="branch_id" class="form-select form-control">
                                 <option value="">All Available Branches</option>
                                 @foreach($branches as $branch)
                                     <option value="{{ $branch->id }}"
@@ -786,9 +249,9 @@
                         </div>
                     @endif
 
-                    <div class="col-md-3 mb-3">
-                        <label class="zap-label">Supplier</label>
-                        <select name="supplier_id" class="zap-input">
+                    <div>
+                        <label class="form-label">Supplier</label>
+                        <select name="supplier_id" class="form-select form-control">
                             <option value="">All Suppliers</option>
                             @foreach($suppliersList as $supplier)
                                 <option value="{{ $supplier->id }}"
@@ -799,25 +262,24 @@
                         </select>
                     </div>
 
-                    <div class="col-md-2 mb-3">
-                        <label class="zap-label">As of Date</label>
-                        <input type="date" name="as_of_date" class="zap-input"
-                               value="{{ $asOfDate }}">
+                    <div>
+                        <label class="form-label">As of Date</label>
+                        <input type="date" name="as_of_date" class="form-control" value="{{ $asOfDate }}">
                     </div>
 
-                    <div class="col-md-2 mb-3">
-                        <label class="zap-label">Search</label>
-                        <input type="text" name="search" class="zap-input"
+                    <div>
+                        <label class="form-label">Search</label>
+                        <input type="text" name="search" class="form-control"
                                value="{{ $search }}" placeholder="Name, code, phone">
                     </div>
 
-                    <div class="col-md-2 mb-3 d-flex align-items-end" style="gap:8px;">
+                    <div class="zap-filter-actions">
                         <button type="submit" class="zap-btn is-primary">
                             <i class="fas fa-search"></i> Apply
                         </button>
-
-                        <a href="{{ route('reports.financial.supplier-outstanding') }}"
-                           class="zap-btn is-soft">Reset</a>
+                        <a href="{{ route('reports.financial.supplier-outstanding') }}" class="zap-btn is-edit">
+                            Reset
+                        </a>
                     </div>
 
                 </div>
@@ -825,163 +287,130 @@
         </div>
     </div>
 
-    {{-- SCREEN-ONLY SUMMARY CARDS --}}
-    <div class="row no-print">
+    {{-- Stat cards (screen only) --}}
+    <div class="zap-stats no-print">
 
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="zap-stat">
-                <div class="zap-icon is-blue"><i class="fas fa-truck"></i></div>
-                <div>
-                    <div class="zap-stat-label">Suppliers with Balance</div>
-                    <div class="zap-stat-value">
-                        {{ number_format($summary['supplier_count']) }}
-                    </div>
-                </div>
+        <div class="zap-stat">
+            <div class="zap-stat-ico"><i class="fas fa-truck"></i></div>
+            <div>
+                <div class="zap-stat-label">Suppliers with Balance</div>
+                <div class="zap-stat-value">{{ number_format($summary['supplier_count']) }}</div>
             </div>
         </div>
 
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="zap-stat">
-                <div class="zap-icon is-green"><i class="fas fa-arrow-up"></i></div>
-                <div>
-                    <div class="zap-stat-label">Payable to Suppliers</div>
-                    <div class="zap-stat-value is-ok">
-                        {{ $money($summary['payable']) }}
-                    </div>
-                </div>
+        <div class="zap-stat">
+            <div class="zap-stat-ico is-ok"><i class="fas fa-arrow-up"></i></div>
+            <div>
+                <div class="zap-stat-label">Payable to Suppliers (Dr)</div>
+                <div class="zap-stat-value is-ok">{{ $money($summary['payable']) }}</div>
             </div>
         </div>
 
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="zap-stat">
-                <div class="zap-icon is-sky"><i class="fas fa-arrow-down"></i></div>
-                <div>
-                    <div class="zap-stat-label">Receivable from Suppliers</div>
-                    <div class="zap-stat-value is-royal">
-                        {{ $money($summary['receivable']) }}
-                    </div>
-                </div>
+        <div class="zap-stat">
+            <div class="zap-stat-ico is-sky"><i class="fas fa-arrow-down"></i></div>
+            <div>
+                <div class="zap-stat-label">Receivable from Suppliers (Cr)</div>
+                <div class="zap-stat-value is-royal">{{ $money($summary['receivable']) }}</div>
             </div>
         </div>
 
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="zap-stat">
-                <div class="zap-icon is-navy"><i class="fas fa-balance-scale"></i></div>
-                <div>
-                    <div class="zap-stat-label">Net Outstanding</div>
-                    <div class="zap-stat-value">
-                        {{ $money($summary['net_outstanding']) }}
-                    </div>
-                </div>
+        <div class="zap-stat">
+            <div class="zap-stat-ico is-navy"><i class="fas fa-balance-scale"></i></div>
+            <div>
+                <div class="zap-stat-label">Net Outstanding</div>
+                <div class="zap-stat-value">{{ $money($summary['net_outstanding']) }}</div>
             </div>
         </div>
 
     </div>
 
-    {{-- REPORT DOCUMENT --}}
-    <div class="zap-card">
+    {{-- Print header (grid) --}}
+    <table class="p-grid print-only">
+        <colgroup>
+            <col style="width:58%"><col style="width:42%">
+        </colgroup>
+        <tr>
+            <td>
+                <h1>{{ config('app.name') }}</h1>
+                <div class="sub">Supplier-wise payable and receivable balances</div>
+            </td>
+            <td class="ttl">SUPPLIER OUTSTANDING REPORT</td>
+        </tr>
+    </table>
 
-        {{-- PRINT LETTERHEAD --}}
-        <div class="zap-print-only">
+    <table class="p-grid print-only">
+        <tr>
+            <td class="k">As of Date</td><td>{{ $asOf }}</td>
+            <td class="k">Branch</td><td>{{ $branchLabel }}</td>
+            <td class="k">Supplier</td><td>{{ $supplierLabel }}</td>
+            <td class="k">Generated</td><td>{{ now()->format('d M Y, h:i A') }}</td>
+        </tr>
+    </table>
 
-            <div class="zap-print-header">
-                <div class="zap-print-company">
-                    @if($companyLogo)
-                        <img src="{{ $companyLogo }}" class="zap-print-logo" alt="Company Logo">
-                    @else
-                        <div class="zap-print-logo-fallback">Z</div>
-                    @endif
+    <table class="p-grid print-only">
+        <thead>
+            <tr>
+                <th>Suppliers with Balance</th>
+                <th>Payable (Dr)</th>
+                <th>Receivable (Cr)</th>
+                <th>Net Outstanding</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="v">{{ number_format($summary['supplier_count']) }}</td>
+                <td class="v">{{ $money($summary['payable']) }}</td>
+                <td class="v">{{ $money($summary['receivable']) }}</td>
+                <td class="v">{{ $money($summary['net_outstanding']) }}</td>
+            </tr>
+        </tbody>
+    </table>
 
-                    <div>
-                        <h2>{{ $companyName }}</h2>
-                        <p>Footwear Management System</p>
-                    </div>
-                </div>
+    {{-- Details --}}
+    <div class="card">
+        <div class="card-header">
+            <div class="zap-toolbar">
+                <h5 class="card-title mb-0">
+                    <span class="zap-title-ico"><i class="fas fa-list"></i></span> Supplier Outstanding Details
+                </h5>
 
-                <div class="zap-print-title">
-                    <span>FINANCIAL STATEMENT</span>
-                    <h1>SUPPLIER OUTSTANDING REPORT</h1>
-                    <p>Outstanding position as of {{ $reportDate }}</p>
+                <div class="zap-toolbar-right">
+                    <span class="zap-count-pill">As of {{ $asOf }}</span>
+                    <span class="zap-count-pill">{{ $suppliers->total() }} total</span>
                 </div>
             </div>
-
-            {{-- REPORT INFORMATION GRID --}}
-            <div class="zap-print-meta">
-                <div class="zap-print-meta-item">
-                    <span>Report Name</span>
-                    <strong>Supplier Outstanding</strong>
-                </div>
-
-                <div class="zap-print-meta-item">
-                    <span>Report Date</span>
-                    <strong>{{ $reportDate }}</strong>
-                </div>
-
-                <div class="zap-print-meta-item">
-                    <span>Branch</span>
-                    <strong>{{ $branchName }}</strong>
-                </div>
-
-                <div class="zap-print-meta-item">
-                    <span>Supplier</span>
-                    <strong>{{ $supplierName }}</strong>
-                </div>
-            </div>
-
-            <div class="zap-print-section-title">
-                <div>
-                    <h3>Supplier Balance Register</h3>
-                    <p>Supplier-wise outstanding balances from ledger transactions</p>
-                </div>
-
-                <span class="zap-print-record-count">
-                    {{ $suppliers->total() }} Suppliers
-                </span>
-            </div>
-
         </div>
 
-        {{-- DETAILS TABLE --}}
-        <div class="zap-table-wrap">
-            <table class="zap-table">
+        <div class="card-body zap-card-body table-responsive">
+            <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
-                        <th style="width:55px;">#</th>
+                        <th>#</th>
                         <th>Supplier Code</th>
                         <th>Supplier Name</th>
                         <th>Phone</th>
-                        <th class="text-right">Total Debit (₹)</th>
-                        <th class="text-right">Total Credit (₹)</th>
-                        <th class="text-right">Outstanding (₹)</th>
-                        <th class="text-center">Balance Type</th>
+                        <th class="zap-r">Total Debit</th>
+                        <th class="zap-r">Total Credit</th>
+                        <th class="zap-r">Outstanding</th>
+                        <th class="zap-c">Balance Type</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     @forelse($suppliers as $index => $supplier)
                         <tr>
-                            <td>{{ $suppliers->firstItem() + $index }}</td>
-                            <td>{{ $supplier->supplier_code ?: '—' }}</td>
-                            <td><strong>{{ $supplier->supplier_name }}</strong></td>
+                            <td class="zap-index">{{ $suppliers->firstItem() + $index }}</td>
+                            <td><span class="zap-code">{{ $supplier->supplier_code ?: '—' }}</span></td>
+                            <td class="zap-strong">{{ $supplier->supplier_name }}</td>
                             <td>{{ $supplier->phone ?: '—' }}</td>
-
-                            <td class="text-right nowrap">
-                                {{ $money($supplier->total_debit) }}
-                            </td>
-
-                            <td class="text-right nowrap">
-                                {{ $money($supplier->total_credit) }}
-                            </td>
-
-                            <td class="text-right nowrap">
-                                <strong>{{ $money(abs((float) $supplier->outstanding)) }}</strong>
-                            </td>
-
-                            <td class="text-center">
+                            <td class="zap-r">{{ $money($supplier->total_debit) }}</td>
+                            <td class="zap-r">{{ $money($supplier->total_credit) }}</td>
+                            <td class="zap-r zap-strong">{{ $money(abs((float) $supplier->outstanding)) }}</td>
+                            <td class="zap-c">
                                 @if($supplier->outstanding > 0)
-                                    <span class="zap-badge has-dot is-active">Payable</span>
+                                    <span class="zap-badge has-dot is-active">Payable (Dr)</span>
                                 @elseif($supplier->outstanding < 0)
-                                    <span class="zap-badge has-dot is-info">Receivable</span>
+                                    <span class="zap-badge has-dot is-info">Receivable (Cr)</span>
                                 @else
                                     <span class="zap-badge has-dot is-muted">Settled</span>
                                 @endif
@@ -990,79 +419,28 @@
                     @empty
                         <tr>
                             <td colspan="8" class="zap-empty">
-                                <i class="fas fa-inbox"></i>
+                                <i class="fas fa-inbox big"></i>
                                 No outstanding supplier balances found for the selected filters.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
-
             </table>
         </div>
 
-        {{-- PRINT-ONLY CONSOLIDATED SUMMARY TABLE --}}
-        <div class="zap-print-only">
-            <div class="zap-print-summary">
-                <div class="zap-print-summary-heading">
-                    Outstanding Position Summary
-                </div>
-
-                <table class="zap-print-summary-table">
-                    <tbody>
-                        <tr>
-                            <th>Suppliers With Outstanding</th>
-                            <td>{{ number_format($summary['supplier_count']) }}</td>
-
-                            <th>Total Payable to Suppliers</th>
-                            <td>{{ $money($totalPayable) }}</td>
-                        </tr>
-
-                        <tr>
-                            <th>Total Receivable from Suppliers</th>
-                            <td>{{ $money($totalReceivable) }}</td>
-
-                            <th>Net Outstanding</th>
-                            <td>{{ $money(abs($netOutstanding)) }}</td>
-                        </tr>
-
-                        <tr>
-                            <th>Net Balance Position</th>
-                            <td colspan="3" style="text-align:left;">
-                                {{ $netOutstanding >= 0 ? 'Net Payable to Suppliers' : 'Net Receivable from Suppliers' }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- REPORT FOOTER --}}
-            <div class="zap-print-footer">
-                <div class="zap-print-generated">
-                    <strong>Report Information</strong>
-                    <p>Generated on {{ $generatedAt }}</p>
-                    <p>{{ $companyName }} | Computer generated report</p>
-                </div>
-
-                <div class="zap-print-signature">
-                    <div></div>
-                    <strong>Authorised Signatory</strong>
-                </div>
-            </div>
-
-            <div class="zap-print-bottom">
-                <span>{{ $companyName }} | Supplier Outstanding Report</span>
-                <span>End of Report</span>
-            </div>
-        </div>
-
-        {{-- SCREEN PAGINATION --}}
         @if($suppliers->hasPages())
-            <div class="zap-card-foot no-print">
+            <div class="zap-table-foot no-print">
                 {{ $suppliers->links() }}
             </div>
         @endif
+    </div>
 
+    {{-- Print footer --}}
+    <div class="print-foot print-only" style="display:none;">
+        <div><strong>{{ config('app.name') }}</strong> · Supplier Outstanding Report · As of {{ $asOf }}</div>
+        <div>Generated {{ now()->format('d M Y, h:i A') }}</div>
     </div>
 
 </div>
+
 @endsection
