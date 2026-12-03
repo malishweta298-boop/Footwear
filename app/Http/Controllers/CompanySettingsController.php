@@ -5,14 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class CompanySettingsController extends Controller
 {
     public function edit()
     {
-        $company = Company::first();
+        $company = Company::find(auth()->user()->company_id);
 
-        return view('settings.company', compact('company'));
+        $taxPricingPolicy = DB::table('company_settings')
+            ->where('company_id', auth()->user()->company_id)
+            ->where('setting_group', 'pos')
+            ->where('setting_key', 'tax_pricing_policy')
+            ->value('setting_value') ?? 'exclusive';
+
+        return view('settings.company', compact('company', 'taxPricingPolicy'));
     }
 
     public function update(Request $request)
@@ -28,20 +35,51 @@ class CompanySettingsController extends Controller
             'city' => 'nullable|string|max:100',
             'state' => 'nullable|string|max:100',
             'pincode' => 'nullable|string|max:10',
+            'tax_pricing_policy' => 'required|in:inclusive,exclusive',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_logo' => 'nullable|boolean',
         ]);
 
-        DB::transaction(function () use ($validated) {
-            $company = Company::first();
+        $companyId = auth()->user()->company_id;
+        $company = Company::findOrFail($companyId);
 
-            if ($company) {
-                $company->update($validated);
-            } else {
-                Company::create($validated + ['is_active' => true]);
-            }
-        });
+        $oldLogo = $company->logo;
+        $newLogo = $oldLogo;
+
+        if ($request->hasFile('logo')) {
+            $newLogo = $request->file('logo')->store('company-logos', 'public');
+        } elseif ($request->boolean('remove_logo')) {
+            $newLogo = null;
+        }
+
+        $companyData = collect($validated)
+            ->except(['tax_pricing_policy', 'logo', 'remove_logo'])
+            ->all();
+
+        $companyData['logo'] = $newLogo;
+
+        $company->update($companyData);
+
+        DB::table('company_settings')->updateOrInsert(
+            [
+                'company_id' => $companyId,
+                'setting_group' => 'pos',
+                'setting_key' => 'tax_pricing_policy',
+            ],
+            [
+                'setting_value' => $validated['tax_pricing_policy'],
+                'value_type' => 'string',
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
+
+        if ($oldLogo && $oldLogo !== $newLogo) {
+            Storage::disk('public')->delete($oldLogo);
+        }
 
         return redirect()
             ->route('settings.company.edit')
-            ->with('success', 'Company profile saved successfully.');
+            ->with('success', 'Company profile, logo and POS tax settings saved successfully.');
     }
 }

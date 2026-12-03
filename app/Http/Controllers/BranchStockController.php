@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\BranchStock;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BranchStockController extends Controller
 {
@@ -12,13 +14,11 @@ class BranchStockController extends Controller
     {
         $user = auth()->user();
 
-        // Show only branches belonging to the logged-in user's company.
         $branchesQuery = Branch::query()
             ->where('company_id', $user->company_id)
             ->where('is_active', true)
             ->orderBy('branch_name');
 
-        // A branch-assigned user can only see their own branch.
         if ($user->branch_id) {
             $branchesQuery->where('id', $user->branch_id);
         }
@@ -36,7 +36,6 @@ class BranchStockController extends Controller
             (int) $requestedBranchId
         );
 
-        // Default to the assigned branch or the first available branch.
         if (!$selectedBranch) {
             $selectedBranch = $branches->first();
         }
@@ -63,7 +62,8 @@ class BranchStockController extends Controller
                             ->orWhere('barcode', 'like', "%{$search}%");
                     })
                     ->orWhereHas('product', function ($productQuery) use ($search) {
-                        $productQuery->where('product_name', 'like', "%{$search}%")
+                        $productQuery
+                            ->where('product_name', 'like', "%{$search}%")
                             ->orWhere('product_code', 'like', "%{$search}%");
                     })
                     ->orWhereHas('size', function ($sizeQuery) use ($search) {
@@ -84,5 +84,122 @@ class BranchStockController extends Controller
             'stocks',
             'search'
         ));
+    }
+
+    public function updateStock(Request $request, BranchStock $stock)
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:add,remove,correct'],
+            'quantity' => ['required', 'numeric', 'min:0'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if (
+            $validated['action'] !== 'correct'
+            && (float) $validated['quantity'] <= 0
+        ) {
+            return back()
+                ->withErrors(['quantity' => 'Enter a quantity greater than zero.'])
+                ->withInput();
+        }
+
+        $user = auth()->user();
+
+        $changed = DB::transaction(function () use ($stock, $validated, $user) {
+            $lockedStock = BranchStock::query()
+                ->whereKey($stock->id)
+                ->whereHas('branch', function ($query) use ($user) {
+                    $query->where('company_id', $user->company_id);
+
+                    if ($user->branch_id) {
+                        $query->where('id', $user->branch_id);
+                    }
+                })
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $oldQuantity = (float) $lockedStock->quantity;
+            $enteredQuantity = round((float) $validated['quantity'], 3);
+
+            if ($validated['action'] === 'add') {
+                $newQuantity = $oldQuantity + $enteredQuantity;
+                $description = 'Manual stock addition';
+            } elseif ($validated['action'] === 'remove') {
+                $newQuantity = $oldQuantity - $enteredQuantity;
+                $description = 'Manual stock removal';
+            } else {
+                $newQuantity = $enteredQuantity;
+                $description = 'Manual stock correction';
+            }
+
+            $newQuantity = round($newQuantity, 3);
+
+            if ($newQuantity < (float) $lockedStock->reserved_quantity) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'quantity' => 'Stock cannot be lower than the reserved quantity.',
+                ]);
+            }
+
+            $difference = round($newQuantity - $oldQuantity, 3);
+
+            if (abs($difference) < 0.001) {
+                return false;
+            }
+
+            $lockedStock->quantity = $newQuantity;
+            $lockedStock->save();
+
+            StockMovement::create([
+                'branch_id' => $lockedStock->branch_id,
+                'product_variant_id' => $lockedStock->product_variant_id,
+                'movement_type' => $difference > 0 ? 'adjustment_in' : 'adjustment_out',
+                'reference_type' => 'manual_stock_update',
+                'reference_id' => null,
+                'quantity_in' => $difference > 0 ? $difference : 0,
+                'quantity_out' => $difference < 0 ? abs($difference) : 0,
+                'balance_after' => $newQuantity,
+                'unit_cost' => 0,
+                'remarks' => $description . (
+                    !empty($validated['remarks'])
+                        ? ': ' . $validated['remarks']
+                        : ''
+                ),
+                'created_by' => $user->id,
+            ]);
+
+            return true;
+        });
+
+        return back()->with(
+            'success',
+            $changed
+                ? 'Stock updated successfully.'
+                : 'Stock quantity is unchanged.'
+        );
+    }
+
+    public function updateMinimumStock(Request $request, BranchStock $stock)
+    {
+        $validated = $request->validate([
+            'minimum_stock' => ['required', 'numeric', 'min:0', 'max:999999999'],
+        ]);
+
+        $user = auth()->user();
+
+        $lockedStock = BranchStock::query()
+            ->whereKey($stock->id)
+            ->whereHas('branch', function ($query) use ($user) {
+                $query->where('company_id', $user->company_id);
+
+                if ($user->branch_id) {
+                    $query->where('id', $user->branch_id);
+                }
+            })
+            ->firstOrFail();
+
+        $lockedStock->minimum_stock = round((float) $validated['minimum_stock'], 3);
+        $lockedStock->save();
+
+        return back()->with('success', 'Minimum stock level updated successfully.');
     }
 }

@@ -1,4 +1,3 @@
-
 @extends('layouts.admin')
 
 @section('title', 'Add Product')
@@ -16,147 +15,149 @@
     ]]);
 @endphp
 
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-    .product-page {
-        --navy: #102542;
-        --sapphire: #1E3A5F;
-        --champagne: #D8C3A5;
-        --ivory: #FAF8F5;
-        --brass: #C79C5A;
-        color: var(--navy);
+    .zap-ui {
+        --navy:#12294A; --navy-2:#17375C; --royal:#24507F; --blue:#3F73AD; --sky:#8DB2DA;
+        --sky-md:#B9D0EA; --sky-lt:#DCE8F4; --mist:#EEF4FB; --muted:#5F7592;
+        --line:rgba(141,178,218,.35);
+        --ok:#2E8B63; --ok-soft:#E1F3EA; --bad:#C0524F; --bad-soft:#FBE6E5;
+        --f-head:'Outfit',system-ui,sans-serif; --f-body:'DM Sans',system-ui,sans-serif;
+        color:var(--navy-2); font-family:var(--f-body);
+    }
+    .zap-ui a { text-decoration:none; }
+
+    /* ---------- Hero banner ---------- */
+    .zap-ui .zap-hero {
+        position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:16px; padding:1.4rem 1.8rem; margin-bottom:1.3rem; border-radius:28px;
+        background:linear-gradient(135deg,#DCE8F4 0%,#A9C5E6 100%);
+    }
+    .zap-ui .zap-hero::before {
+        content:""; position:absolute; right:-70px; top:-120px; width:320px; height:320px; border-radius:50%;
+        background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(255,255,255,.2));
+    }
+    .zap-ui .zap-hero::after {
+        content:""; position:absolute; left:42%; bottom:-130px; width:210px; height:210px; border-radius:50%;
+        background:rgba(255,255,255,.3);
+    }
+    .zap-ui .zap-hero > * { position:relative; z-index:1; }
+    .zap-ui .zap-hero-main { display:flex; align-items:center; gap:16px; }
+    .zap-ui .zap-hero-ico {
+        width:60px; height:60px; flex:none; display:grid; place-items:center; border-radius:20px;
+        background:#fff; color:var(--blue); font-size:1.5rem; box-shadow:0 12px 22px -14px rgba(18,41,74,.6);
+    }
+    .zap-ui .zap-crumb { margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--royal); }
+    .zap-ui .zap-page-title { margin:0 0 3px; font-family:var(--f-head); font-weight:700; letter-spacing:-.02em; font-size:clamp(1.4rem,2.3vw,1.9rem); color:var(--navy); line-height:1.1; }
+    .zap-ui .zap-page-sub { margin:0; font-size:13.5px; color:#34527A; }
+    .zap-ui .zap-hero-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+
+    /* ---------- Buttons ---------- */
+    .zap-ui .zap-btn {
+        display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 22px; border:0; border-radius:999px;
+        font:700 13.5px var(--f-body); cursor:pointer; margin:0;
+        transition:transform .2s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+    }
+    .zap-ui .zap-btn:hover { transform:translateY(-2px); }
+    .zap-ui .zap-btn:focus-visible { outline:2px solid var(--royal); outline-offset:3px; }
+    .zap-ui .zap-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+    .zap-ui .zap-btn.is-primary { background:linear-gradient(145deg,var(--blue),var(--royal)); color:#fff; box-shadow:0 12px 22px -14px rgba(36,80,127,.9); }
+    .zap-ui .zap-btn.is-primary:hover { color:#fff; box-shadow:0 16px 26px -14px rgba(36,80,127,1); }
+    .zap-ui .zap-btn.is-white { background:#fff; color:var(--royal); box-shadow:0 10px 20px -14px rgba(18,41,74,.6); }
+    .zap-ui .zap-btn.is-white:hover { background:var(--royal); color:#fff; }
+    .zap-ui .zap-btn.is-ghost { background:var(--mist); color:var(--royal); border:1px solid var(--line); }
+    .zap-ui .zap-btn.is-ghost:hover { background:var(--sky-lt); color:var(--royal); }
+    .zap-ui .zap-btn.is-soft { background:var(--sky-lt); color:var(--royal); }
+    .zap-ui .zap-btn.is-soft:hover:not(:disabled) { background:var(--blue); color:#fff; }
+    .zap-ui .zap-btn.is-danger { background:var(--bad-soft); color:var(--bad); }
+    .zap-ui .zap-btn.is-danger:hover:not(:disabled) { background:var(--bad); color:#fff; }
+    .zap-ui .zap-btn.sm { padding:6px 14px; font-size:12.5px; }
+
+    /* ---------- Alerts ---------- */
+    .zap-ui .alert { border:0; border-radius:16px; font-weight:600; }
+    .zap-ui .alert-success { background:var(--ok-soft); color:var(--ok); }
+    .zap-ui .alert-danger { background:var(--bad-soft); color:var(--bad); }
+    .zap-ui .alert ul { font-weight:500; }
+
+    /* ---------- Section cards ---------- */
+    .zap-ui .zap-card {
+        background:#fff; border:0; border-radius:26px; padding:24px 26px; margin-bottom:1.3rem;
+        box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
+    }
+    .zap-ui .zap-section-title {
+        display:flex; align-items:center; gap:10px; margin:0 0 20px; padding-bottom:14px;
+        border-bottom:1px solid var(--line); font-family:var(--f-head); font-size:1.12rem; font-weight:700; color:var(--navy);
+    }
+    .zap-ui .zap-title-ico { width:34px; height:34px; display:inline-grid; place-items:center; border-radius:11px; background:var(--sky-lt); color:var(--blue); font-size:.9rem; }
+
+    /* ---------- Forms ---------- */
+    .zap-ui label { font-size:12.5px; font-weight:700; color:var(--navy-2); margin-bottom:6px; }
+    .zap-ui .required { color:var(--bad); }
+    .zap-ui .form-control, .zap-ui .form-select {
+        min-height:42px; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background-color:var(--mist); color:var(--navy-2); font-size:14px;
+    }
+    .zap-ui textarea.form-control { min-height:0; }
+    .zap-ui .form-control::placeholder { color:#8CA0B8; }
+    .zap-ui .form-control:focus, .zap-ui .form-select:focus { outline:none; border-color:var(--blue); background-color:#fff; box-shadow:0 0 0 .2rem rgba(63,115,173,.18); }
+    .zap-ui .form-control:disabled, .zap-ui .form-select:disabled { opacity:.6; cursor:not-allowed; }
+    .zap-ui select[multiple] { min-height:145px; padding:8px; }
+    .zap-ui select[multiple] option { padding:6px 10px; border-radius:8px; }
+    .zap-ui .help-text { margin-top:6px; font-size:12px; color:var(--muted); }
+
+    /* ---------- Notes & variants ---------- */
+    .zap-ui .zap-note {
+        display:flex; align-items:flex-start; gap:10px; padding:12px 16px; border-radius:16px;
+        background:var(--sky-lt); color:var(--royal); font-size:13px; line-height:1.5;
+    }
+    .zap-ui .zap-note i { margin-top:3px; color:var(--blue); }
+    .zap-ui .variant-card { background:var(--mist); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:14px; }
+    .zap-ui .variant-card h6 { display:flex; align-items:center; gap:8px; font-family:var(--f-head); font-weight:700; color:var(--navy); }
+    .zap-ui .variant-card h6 i { color:var(--blue); }
+    .zap-ui .variant-card .form-control, .zap-ui .variant-card .form-select { background-color:#fff; }
+    .zap-ui .variant-title { font-family:var(--f-head); font-weight:700; color:var(--navy); }
+    .zap-ui .generator-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+    .zap-ui #imagePreview {
+        display:none; max-width:220px; max-height:220px; object-fit:contain; margin-top:14px;
+        padding:8px; border:1px solid var(--line); border-radius:18px; background:#fff;
     }
 
-    .product-page .page-heading {
-        background: linear-gradient(120deg, #102542, #1E3A5F);
-        color: #fff;
-        padding: 25px 28px;
-        border-radius: 12px;
-        margin-bottom: 22px;
+    /* ---------- Sticky action bar ---------- */
+    .zap-ui .bottom-actions {
+        position:sticky; bottom:0; z-index:5; margin-top:20px; padding:14px 18px;
+        background:rgba(255,255,255,.92); backdrop-filter:blur(8px);
+        border:1px solid var(--line); border-radius:22px;
+        box-shadow:0 -10px 30px -22px rgba(18,41,74,.6);
     }
 
-    .product-page .page-heading h3 {
-        font-weight: 700;
-        margin-bottom: 5px;
+    @media (max-width:575.98px) {
+        .zap-ui .zap-hero { padding:1.2rem; }
+        .zap-ui .zap-card { padding:20px 18px; }
     }
-
-    .product-page .page-heading p {
-        margin: 0;
-        color: #e1e8f0;
-    }
-
-    .product-page .form-card {
-        background: #fff;
-        border: 1px solid #e9e4dc;
-        border-radius: 12px;
-        padding: 24px;
-        margin-bottom: 22px;
-        box-shadow: 0 3px 14px rgba(16,37,66,.04);
-    }
-
-    .product-page .section-heading {
-        font-size: 17px;
-        font-weight: 700;
-        color: var(--sapphire);
-        border-bottom: 1px solid #eee8df;
-        padding-bottom: 13px;
-        margin-bottom: 20px;
-    }
-
-    .product-page .section-heading i {
-        color: var(--brass);
-        margin-right: 8px;
-    }
-
-    .product-page label {
-        font-weight: 600;
-        font-size: 13px;
-        margin-bottom: 7px;
-        color: #34465c;
-    }
-
-    .product-page .form-control,
-    .product-page .form-select {
-        border: 1px solid #dedfe3;
-        border-radius: 7px;
-        min-height: 42px;
-        font-size: 14px;
-    }
-
-    .product-page .form-control:focus,
-    .product-page .form-select:focus {
-        border-color: var(--brass);
-        box-shadow: 0 0 0 .15rem rgba(199,156,90,.15);
-    }
-
-    .product-page .required {
-        color: #dc3545;
-    }
-
-    .product-page .variant-card {
-        background: var(--ivory);
-        border: 1px solid #e8e0d5;
-        border-radius: 9px;
-        padding: 18px;
-        margin-bottom: 14px;
-    }
-
-    .product-page .btn-sapphire {
-        background: var(--sapphire);
-        color: #fff;
-        border: 1px solid var(--sapphire);
-    }
-
-    .product-page .btn-sapphire:hover {
-        background: var(--navy);
-        color: #fff;
-    }
-
-    .product-page .btn-brass {
-        background: var(--brass);
-        color: #fff;
-        border: 1px solid var(--brass);
-    }
-
-    .product-page .help-text {
-        color: #788493;
-        font-size: 12px;
-        margin-top: 5px;
-    }
-
-    .product-page .image-note {
-        background: #f7f4ef;
-        border-left: 3px solid var(--brass);
-        padding: 11px 14px;
-        border-radius: 5px;
-        font-size: 13px;
-        color: #526174;
-    }
-
-    .product-page .bottom-actions {
-        position: sticky;
-        bottom: 0;
-        z-index: 5;
-        background: rgba(250,248,245,.96);
-        border-top: 1px solid #e8e0d5;
-        padding: 15px 0;
-        margin-top: 20px;
+    @media (prefers-reduced-motion:reduce) {
+        .zap-ui .zap-btn { transition:none; }
+        .zap-ui .zap-btn:hover { transform:none; }
     }
 </style>
 
-<div class="container-fluid product-page">
+<div class="container-fluid zap-ui product-page">
 
-    <div class="page-heading d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div>
-            <div class="small mb-2">
-                PRODUCT MANAGEMENT / ALL PRODUCTS / ADD PRODUCT
+    {{-- Page Header --}}
+    <div class="zap-hero">
+        <div class="zap-hero-main">
+            <div class="zap-hero-ico"><i class="fas fa-shoe-prints"></i></div>
+            <div>
+                <p class="zap-crumb">Product Management / All Products / Add Product</p>
+                <h3 class="zap-page-title">Add New Product</h3>
+                <p class="zap-page-sub">Create a product and configure its size and colour variants.</p>
             </div>
-            <h3><i class="fas fa-shoe-prints me-2"></i>Add New Product</h3>
-            <p>Create a product and configure its size and colour variants.</p>
         </div>
 
-        <a href="{{ route('products.index') }}" class="btn btn-light">
-            <i class="fas fa-arrow-left me-1"></i> Back to Products
-        </a>
+        <div class="zap-hero-actions">
+            <a href="{{ route('products.index') }}" class="zap-btn is-white">
+                <i class="fas fa-arrow-left"></i> Back to Products
+            </a>
+        </div>
     </div>
 
     @if(session('success'))
@@ -192,9 +193,9 @@
         @csrf
 
         {{-- BASIC INFORMATION --}}
-        <div class="form-card">
-            <div class="section-heading">
-                <i class="fas fa-info-circle"></i> Basic Product Information
+        <div class="zap-card">
+            <div class="zap-section-title">
+                <span class="zap-title-ico"><i class="fas fa-info-circle"></i></span> Basic Product Information
             </div>
 
             <div class="row">
@@ -317,9 +318,9 @@
         </div>
 
         {{-- PRICING --}}
-        <div class="form-card">
-            <div class="section-heading">
-                <i class="fas fa-tags"></i> Product Pricing & GST
+        <div class="zap-card">
+            <div class="zap-section-title">
+                <span class="zap-title-ico"><i class="fas fa-tags"></i></span> Product Pricing &amp; GST
             </div>
 
             <div class="row">
@@ -367,33 +368,38 @@
         </div>
 
         {{-- PRODUCT IMAGE --}}
-        <div class="form-card">
-            <div class="section-heading">
-                <i class="fas fa-image"></i> Product Image
+        <div class="zap-card">
+            <div class="zap-section-title">
+                <span class="zap-title-ico"><i class="fas fa-image"></i></span> Product Image
             </div>
 
             <div class="row align-items-center">
                 <div class="col-md-6 mb-3">
                     <label>Upload Product Image</label>
                     <input type="file" name="image"
+                           id="productImage"
                            class="form-control"
                            accept=".jpg,.jpeg,.png,.webp">
-                    <div class="help-text">Accepted formats: JPG, JPEG, PNG and WEBP. Maximum size: 5 MB.</div>
+                    <div class="help-text">
+                        Accepted formats: JPG, JPEG, PNG and WEBP. Maximum size: 5 MB.
+                    </div>
+
+                    <img id="imagePreview" alt="Product image preview">
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <div class="image-note">
-                        <i class="fas fa-cloud-upload-alt me-2"></i>
-                        Product images are uploaded to your configured Cloudinary account.
+                    <div class="zap-note">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span>Product images are compressed and uploaded to your configured Cloudinary account.</span>
                     </div>
                 </div>
             </div>
         </div>
 
         {{-- VARIANTS --}}
-        <div class="form-card">
-            <div class="section-heading">
-                <i class="fas fa-layer-group"></i> Product Variants
+        <div class="zap-card">
+            <div class="zap-section-title">
+                <span class="zap-title-ico"><i class="fas fa-layer-group"></i></span> Product Variants
             </div>
 
             <div class="row mb-3">
@@ -406,10 +412,61 @@
                 </div>
             </div>
 
-            <div class="image-note mb-3">
-                Each size and colour combination has its own SKU and barcode.
-                Leave SKU or barcode blank to generate it automatically.
-                A single-variant product will still receive one default variant.
+            <div class="zap-note mb-3">
+                <i class="fas fa-circle-info"></i>
+                <span>
+                    Each size and colour combination has its own SKU and barcode.
+                    Leave SKU or barcode blank to generate it automatically.
+                    A single-variant product will still receive one default variant.
+                </span>
+            </div>
+
+            {{-- AUTOMATIC VARIANT GENERATOR --}}
+            <div class="variant-card mb-4" id="variantGenerator">
+
+                <h6 class="mb-3">
+                    <i class="fas fa-magic"></i>
+                    Automatic Variant Generator
+                </h6>
+
+                <div class="row">
+                    <div class="col-md-5 mb-3">
+                        <label>Select Sizes</label>
+                        <select id="selectedSizes" class="form-select" multiple size="5">
+                            @foreach($sizes as $size)
+                                <option value="{{ $size->id }}">
+                                    {{ $size->size_name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="help-text">Hold Ctrl to select multiple sizes.</div>
+                    </div>
+
+                    <div class="col-md-5 mb-3">
+                        <label>Select Colours</label>
+                        <select id="selectedColours" class="form-select" multiple size="5">
+                            @foreach($colours as $colour)
+                                <option value="{{ $colour->id }}">
+                                    {{ $colour->colour_name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="help-text">Hold Ctrl to select multiple colours.</div>
+                    </div>
+
+                    <div class="col-md-2 mb-3 d-flex align-items-end">
+                        <button type="button" class="zap-btn is-primary w-100"
+                                id="generateVariants">
+                            <i class="fas fa-magic"></i> Generate
+                        </button>
+                    </div>
+                </div>
+
+                <div class="generator-actions">
+                    <span class="help-text" id="generatorMessage">
+                        Select sizes and colours, then generate combinations.
+                    </span>
+                </div>
             </div>
 
             <div id="variantContainer">
@@ -419,8 +476,8 @@
                             <strong class="variant-title">Variant {{ $index + 1 }}</strong>
 
                             <button type="button"
-                                    class="btn btn-sm btn-outline-danger remove-variant">
-                                <i class="fas fa-trash me-1"></i> Remove
+                                    class="zap-btn is-danger sm remove-variant">
+                                <i class="fas fa-trash"></i> Remove
                             </button>
                         </div>
 
@@ -505,15 +562,15 @@
                 @endforeach
             </div>
 
-            <button type="button" class="btn btn-outline-primary" id="addVariant">
-                <i class="fas fa-plus me-1"></i> Add Another Variant
+            <button type="button" class="zap-btn is-soft" id="addVariant">
+                <i class="fas fa-plus"></i> Add Another Variant
             </button>
         </div>
 
         {{-- STATUS --}}
-        <div class="form-card">
-            <div class="section-heading">
-                <i class="fas fa-toggle-on"></i> Product Status
+        <div class="zap-card">
+            <div class="zap-section-title">
+                <span class="zap-title-ico"><i class="fas fa-toggle-on"></i></span> Product Status
             </div>
 
             <div class="row">
@@ -529,12 +586,12 @@
 
         <div class="bottom-actions">
             <div class="d-flex justify-content-end gap-2">
-                <a href="{{ route('products.index') }}" class="btn btn-light border">
+                <a href="{{ route('products.index') }}" class="zap-btn is-ghost">
                     Cancel
                 </a>
 
-                <button type="submit" class="btn btn-sapphire px-4" id="saveProduct">
-                    <i class="fas fa-save me-1"></i> Save Product
+                <button type="submit" class="zap-btn is-primary" id="saveProduct">
+                    <i class="fas fa-save"></i> Save Product
                 </button>
             </div>
         </div>
@@ -547,6 +604,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const container = document.getElementById('variantContainer');
     const addButton = document.getElementById('addVariant');
     const hasVariants = document.getElementById('hasVariants');
+    const generateButton = document.getElementById('generateVariants');
+    const selectedSizes = document.getElementById('selectedSizes');
+    const selectedColours = document.getElementById('selectedColours');
+    const generator = document.getElementById('variantGenerator');
+    const generatorMessage = document.getElementById('generatorMessage');
+
+    const imageInput = document.getElementById('productImage');
+    const imagePreview = document.getElementById('imagePreview');
 
     const sizes = @json($sizes->map(fn($item) => [
         'id' => $item->id,
@@ -583,20 +648,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function updateVariantTitles() {
-        container.querySelectorAll('.variant-row').forEach(function (row, index) {
-            row.querySelector('.variant-title').textContent = 'Variant ' + (index + 1);
-        });
-
         const rows = container.querySelectorAll('.variant-row');
 
-        rows.forEach(function (row) {
-            const removeButton = row.querySelector('.remove-variant');
-            removeButton.disabled = rows.length === 1;
+        rows.forEach(function (row, index) {
+            row.querySelector('.variant-title').textContent = 'Variant ' + (index + 1);
+            row.querySelector('.remove-variant').disabled = rows.length === 1;
         });
     }
 
     function updateVariantMode() {
         const singleVariant = hasVariants.value === '0';
+
+        generator.style.display = singleVariant ? 'none' : '';
+        addButton.disabled = singleVariant;
 
         container.querySelectorAll('.variant-row').forEach(function (row) {
             const size = row.querySelector('.variant-size');
@@ -610,19 +674,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 colour.value = '';
             }
         });
-
-        addButton.disabled = singleVariant;
     }
 
-    function addVariantRow() {
+    function addVariantRow(data = {}) {
         const index = variantIndex++;
 
         const html = `
             <div class="variant-card variant-row">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <strong class="variant-title">Variant</strong>
-                    <button type="button" class="btn btn-sm btn-outline-danger remove-variant">
-                        <i class="fas fa-trash me-1"></i> Remove
+                    <button type="button" class="zap-btn is-danger sm remove-variant">
+                        <i class="fas fa-trash"></i> Remove
                     </button>
                 </div>
 
@@ -678,11 +740,106 @@ document.addEventListener('DOMContentLoaded', function () {
         `;
 
         container.insertAdjacentHTML('beforeend', html);
+
+        const row = container.lastElementChild;
+        row.querySelector('.variant-size').value = data.size_id || '';
+        row.querySelector('.variant-colour').value = data.colour_id || '';
+        row.querySelector('[name$="[sku]"]').value = data.sku || '';
+        row.querySelector('[name$="[barcode]"]').value = data.barcode || '';
+        row.querySelector('[name$="[purchase_price]"]').value = data.purchase_price || '';
+        row.querySelector('[name$="[selling_price]"]').value = data.selling_price || '';
+        row.querySelector('[name$="[mrp]"]').value = data.mrp || '';
+
         updateVariantTitles();
         updateVariantMode();
+
+        return row;
     }
 
-    addButton.addEventListener('click', addVariantRow);
+    function getCurrentVariants() {
+        return Array.from(container.querySelectorAll('.variant-row')).map(function (row) {
+            return {
+                size_id: row.querySelector('.variant-size').value,
+                colour_id: row.querySelector('.variant-colour').value,
+                sku: row.querySelector('[name$="[sku]"]').value,
+                barcode: row.querySelector('[name$="[barcode]"]').value,
+                purchase_price: row.querySelector('[name$="[purchase_price]"]').value,
+                selling_price: row.querySelector('[name$="[selling_price]"]').value,
+                mrp: row.querySelector('[name$="[mrp]"]').value
+            };
+        });
+    }
+
+    function generateVariantCombinations() {
+        if (hasVariants.value === '0') {
+            return;
+        }
+
+        const sizeIds = Array.from(selectedSizes.selectedOptions).map(option => option.value);
+        const colourIds = Array.from(selectedColours.selectedOptions).map(option => option.value);
+
+        if (!sizeIds.length || !colourIds.length) {
+            alert('Please select at least one size and one colour.');
+            return;
+        }
+
+        const existingRows = getCurrentVariants();
+        const existingMap = new Map();
+
+        existingRows.forEach(function (variant) {
+            if (variant.size_id && variant.colour_id) {
+                existingMap.set(
+                    `${variant.size_id}-${variant.colour_id}`,
+                    variant
+                );
+            }
+        });
+
+        const combinations = [];
+
+        sizeIds.forEach(function (sizeId) {
+            colourIds.forEach(function (colourId) {
+                const key = `${sizeId}-${colourId}`;
+
+                combinations.push(
+                    existingMap.get(key) || {
+                        size_id: sizeId,
+                        colour_id: colourId,
+                        sku: '',
+                        barcode: '',
+                        purchase_price: '',
+                        selling_price: '',
+                        mrp: ''
+                    }
+                );
+            });
+        });
+
+        if (!confirm(
+            'Generate ' + combinations.length +
+            ' size-colour combinations? Existing variant rows will be replaced, but matching variant details will be preserved.'
+        )) {
+            return;
+        }
+
+        container.innerHTML = '';
+        variantIndex = 0;
+
+        combinations.forEach(function (variant) {
+            addVariantRow(variant);
+        });
+
+        generatorMessage.textContent =
+            combinations.length + ' variants generated successfully. You can edit their details below.';
+
+        updateVariantTitles();
+    }
+
+    addButton.addEventListener('click', function () {
+        addVariantRow();
+    });
+
+    generateButton.addEventListener('click', generateVariantCombinations);
 
     container.addEventListener('click', function (event) {
         const removeButton = event.target.closest('.remove-variant');
@@ -698,6 +855,56 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     hasVariants.addEventListener('change', updateVariantMode);
+
+    imageInput.addEventListener('change', function () {
+        const file = this.files[0];
+
+        if (!file) {
+            imagePreview.removeAttribute('src');
+            imagePreview.style.display = 'none';
+            return;
+        }
+
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert('Please select a JPG, JPEG, PNG or WEBP image.');
+            this.value = '';
+            imagePreview.style.display = 'none';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Image size must not exceed 5 MB.');
+            this.value = '';
+            imagePreview.style.display = 'none';
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+            imagePreview.src = event.target.result;
+            imagePreview.style.display = 'block';
+        };
+
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById('productForm').addEventListener('submit', function () {
+        if (hasVariants.value === '1') {
+            const rows = container.querySelectorAll('.variant-row');
+
+            rows.forEach(function (row) {
+                row.querySelector('.variant-size').disabled = false;
+                row.querySelector('.variant-colour').disabled = false;
+            });
+        }
+    });
 
     updateVariantTitles();
     updateVariantMode();

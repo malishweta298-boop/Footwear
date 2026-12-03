@@ -50,7 +50,7 @@ class BranchReportController extends Controller
         // Base sales query
         $salesQuery = DB::table('sales')
             ->where('sales.company_id', $user->company_id)
-            ->where('sales.status', 'posted')
+            ->where('sales.status', 'completed')
             ->whereBetween('sales.sale_date', [$fromDate, $toDate])
             ->when($selectedBranchId, function ($query) use ($selectedBranchId) {
                 $query->where('sales.branch_id', $selectedBranchId);

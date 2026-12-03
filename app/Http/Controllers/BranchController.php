@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\User;
+use App\Models\Company;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -59,17 +60,21 @@ class BranchController extends Controller
         return view('branches.index', compact('branches'));
     }
 
-    public function create()
-    {
-        $this->authorizeBranchManagement();
 
-        $users = User::where('company_id', auth()->user()->company_id)
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+public function create()
+{
+    $this->authorizeBranchManagement();
 
-        return view('branches.create', compact('users'));
-    }
+    $companies = Company::orderBy('name')->get();
+
+    $users = User::where('company_id', auth()->user()->company_id)
+        ->where('is_active', true)
+        ->orderBy('name')
+        ->get();
+
+    return view('branches.create', compact('users', 'companies'));
+}
+
 
     public function store(Request $request)
     {

@@ -1,30 +1,176 @@
-
 @extends('layouts.admin')
 
 @section('title', 'Branch-wise Expenses Report')
 
 @section('content')
-<div class="container-fluid py-3">
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div>
-            <h3 class="fw-bold mb-1" style="color:#102542;">
-                Branch-wise Expenses Report
-            </h3>
-            <p class="text-muted mb-0">
-                Monitor expenses, categories and payment methods across branches.
-            </p>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    .zap-ui {
+        --navy:#12294A; --navy-2:#17375C; --royal:#24507F; --blue:#3F73AD; --sky:#8DB2DA;
+        --sky-md:#B9D0EA; --sky-lt:#DCE8F4; --mist:#EEF4FB; --muted:#5F7592;
+        --line:rgba(141,178,218,.35);
+        --ok:#2E8B63; --ok-soft:#E1F3EA; --bad:#C0524F; --bad-soft:#FBE6E5;
+        --warn:#9A6A12; --warn-soft:#FFF1D6;
+        --f-head:'Outfit',system-ui,sans-serif; --f-body:'DM Sans',system-ui,sans-serif;
+        color:var(--navy-2); font-family:var(--f-body);
+    }
+    .zap-ui a { text-decoration:none; }
+
+    /* ---------- Hero banner ---------- */
+    .zap-ui .zap-hero {
+        position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between;
+        flex-wrap:wrap; gap:16px; padding:1.4rem 1.8rem; margin-bottom:1.3rem; border-radius:28px;
+        background:linear-gradient(135deg,#DCE8F4 0%,#A9C5E6 100%);
+    }
+    .zap-ui .zap-hero::before {
+        content:""; position:absolute; right:-70px; top:-120px; width:320px; height:320px; border-radius:50%;
+        background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(255,255,255,.2));
+    }
+    .zap-ui .zap-hero::after {
+        content:""; position:absolute; left:42%; bottom:-130px; width:210px; height:210px; border-radius:50%;
+        background:rgba(255,255,255,.3);
+    }
+    .zap-ui .zap-hero > * { position:relative; z-index:1; }
+    .zap-ui .zap-hero-main { display:flex; align-items:center; gap:16px; }
+    .zap-ui .zap-hero-ico {
+        width:60px; height:60px; flex:none; display:grid; place-items:center; border-radius:20px;
+        background:#fff; color:var(--blue); font-size:1.5rem; box-shadow:0 12px 22px -14px rgba(18,41,74,.6);
+    }
+    .zap-ui .zap-crumb { margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--royal); }
+    .zap-ui .zap-page-title { margin:0 0 3px; font-family:var(--f-head); font-weight:700; letter-spacing:-.02em; font-size:clamp(1.4rem,2.3vw,1.9rem); color:var(--navy); line-height:1.1; }
+    .zap-ui .zap-page-sub { margin:0; font-size:13.5px; color:#34527A; }
+    .zap-ui .zap-hero-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .zap-ui .zap-hero-tag { padding:8px 18px; border-radius:999px; background:#fff; color:var(--royal); font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; box-shadow:0 10px 20px -14px rgba(18,41,74,.6); }
+
+    /* ---------- Buttons ---------- */
+    .zap-ui .zap-btn {
+        display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 22px; border:0; border-radius:999px;
+        font:700 13.5px var(--f-body); cursor:pointer;
+        transition:transform .2s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+    }
+    .zap-ui .zap-btn:hover { transform:translateY(-2px); }
+    .zap-ui .zap-btn:focus-visible { outline:2px solid var(--royal); outline-offset:3px; }
+    .zap-ui .zap-btn.is-primary { background:linear-gradient(145deg,var(--blue),var(--royal)); color:#fff; box-shadow:0 12px 22px -14px rgba(36,80,127,.9); }
+    .zap-ui .zap-btn.is-primary:hover { color:#fff; box-shadow:0 16px 26px -14px rgba(36,80,127,1); }
+    .zap-ui .zap-btn.is-ghost { background:var(--mist); color:var(--royal); border:1px solid var(--line); }
+    .zap-ui .zap-btn.is-ghost:hover { background:var(--sky-lt); color:var(--royal); }
+
+    /* ---------- Card ---------- */
+    .zap-ui .card {
+        border:0; border-radius:26px; background:#fff; overflow:hidden;
+        box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
+    }
+    .zap-ui .card-header { padding:18px 24px; background:#fff; border-bottom:1px solid var(--line); }
+    .zap-ui .card-title, .zap-ui .card-header h5, .zap-ui .card-header h6 { margin:0; font-family:var(--f-head); font-size:1.12rem; font-weight:700; color:var(--navy); display:flex; align-items:center; gap:10px; }
+    .zap-ui .card-header h6 { font-size:1rem; }
+    .zap-ui .zap-title-ico { width:34px; height:34px; display:inline-grid; place-items:center; border-radius:11px; background:var(--sky-lt); color:var(--blue); font-size:.9rem; }
+    .zap-ui .card-body { padding:24px; }
+    .zap-ui .card-body.flush, .zap-ui .zap-card-body { padding:0 !important; }
+    .zap-ui .zap-section { margin-bottom:1.3rem; }
+    .zap-ui .zap-filter-card .card-body { padding:20px 24px; }
+
+    /* ---------- Forms ---------- */
+    .zap-ui .form-label { font-size:12.5px; font-weight:700; color:var(--navy-2); margin-bottom:6px; }
+    .zap-ui .form-control, .zap-ui .form-select {
+        padding:10px 14px; border:1px solid var(--line); border-radius:12px; background-color:var(--mist); color:var(--navy-2); font-size:14px;
+    }
+    .zap-ui .form-control:focus, .zap-ui .form-select:focus { outline:none; border-color:var(--blue); background-color:#fff; box-shadow:0 0 0 .2rem rgba(63,115,173,.18); }
+
+    /* ---------- KPI cards ---------- */
+    .zap-ui .zap-kpi { height:100%; border-radius:24px; }
+    .zap-ui .zap-kpi .card-body { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 22px; }
+    .zap-ui .zap-kpi-label { margin:0 0 6px; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+    .zap-ui .zap-kpi-value { margin:0 0 4px; font-family:var(--f-head); font-size:1.55rem; font-weight:700; letter-spacing:-.01em; color:var(--navy); line-height:1.15; }
+    .zap-ui .zap-kpi-value.is-ok { color:var(--ok); }
+    .zap-ui .zap-kpi-value.is-bad { color:var(--bad); }
+    .zap-ui .zap-kpi-value.is-warn { color:var(--warn); }
+    .zap-ui .zap-kpi-note { font-size:12.5px; color:var(--muted); }
+    .zap-ui .zap-kpi-ico { width:42px; height:42px; flex:none; display:grid; place-items:center; border-radius:14px; background:var(--sky-lt); color:var(--blue); font-size:1rem; }
+    .zap-ui .zap-kpi-ico.is-ok { background:var(--ok-soft); color:var(--ok); }
+    .zap-ui .zap-kpi-ico.is-bad { background:var(--bad-soft); color:var(--bad); }
+    .zap-ui .zap-kpi-ico.is-warn { background:var(--warn-soft); color:var(--warn); }
+
+    /* ---------- Summary lists ---------- */
+    .zap-ui .zap-list-card { height:100%; }
+    .zap-ui .zap-list-card .card-body { padding:8px 24px 14px; }
+    .zap-ui .zap-list-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+    .zap-ui .zap-list-row:last-child { border-bottom:0; }
+    .zap-ui .zap-list-row span { color:var(--navy-2); font-weight:500; }
+    .zap-ui .zap-list-row strong { font-family:var(--f-head); font-weight:700; color:var(--navy); white-space:nowrap; }
+    .zap-ui .zap-list-empty { padding:22px 0 10px; text-align:center; font-size:13px; color:var(--muted); }
+    .zap-ui .zap-list-empty i { display:block; margin-bottom:8px; font-size:24px; color:var(--sky); }
+
+    /* ---------- Table ---------- */
+    .zap-ui .table { --bs-table-bg:transparent; --bs-table-hover-bg:var(--mist); --bs-table-hover-color:var(--navy-2); margin-bottom:0; color:var(--navy-2); }
+    .zap-ui .table thead th {
+        padding:14px 20px; background:var(--mist); border-bottom:1px solid var(--line); color:var(--muted);
+        font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap;
+    }
+    .zap-ui .table td { padding:15px 20px; border-bottom:1px solid rgba(141,178,218,.22); vertical-align:middle; font-size:14px; }
+    .zap-ui .table tbody tr:last-child td { border-bottom:0; }
+    .zap-ui .table tbody tr { transition:background .15s ease; }
+    .zap-ui .zap-strong { font-weight:700; color:var(--navy); }
+    .zap-ui .zap-code { display:inline-block; padding:2px 10px; border-radius:8px; background:var(--sky-lt); color:var(--royal); font-size:11.5px; font-weight:700; letter-spacing:.05em; }
+    .zap-ui .zap-price { font-family:var(--f-head); font-weight:600; color:var(--navy); white-space:nowrap; }
+
+    /* ---------- Badges ---------- */
+    .zap-ui .zap-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+    .zap-ui .zap-badge.has-dot::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .zap-ui .zap-badge.is-active { background:var(--ok-soft); color:var(--ok); }
+    .zap-ui .zap-badge.is-inactive { background:var(--bad-soft); color:var(--bad); }
+    .zap-ui .zap-badge.is-warn { background:var(--warn-soft); color:var(--warn); }
+    .zap-ui .zap-badge.is-info { background:var(--sky-lt); color:var(--royal); }
+    .zap-ui .zap-badge.is-muted { background:var(--mist); color:var(--muted); }
+
+    /* ---------- Empty state, footer & note ---------- */
+    .zap-ui .zap-empty { padding:48px 20px !important; text-align:center; color:var(--muted); }
+    .zap-ui .zap-empty i.big { display:block; margin-bottom:12px; font-size:34px; color:var(--sky); }
+    .zap-ui .zap-empty h6 { font-family:var(--f-head); font-weight:700; color:var(--navy); font-size:1.05rem; }
+    .zap-ui .zap-table-foot { padding:16px 24px; border-top:1px solid var(--line); background:var(--mist); }
+    .zap-ui .pagination { margin:0; gap:4px; }
+    .zap-ui .page-link { border:0; border-radius:10px !important; background:#fff; color:var(--royal); font-weight:600; }
+    .zap-ui .page-link:hover { background:var(--sky-lt); color:var(--royal); }
+    .zap-ui .page-item.active .page-link { background:var(--blue); color:#fff; }
+    .zap-ui .page-item.disabled .page-link { background:transparent; color:var(--muted); }
+    .zap-ui .zap-note {
+        display:flex; align-items:flex-start; gap:12px; margin-top:1.3rem; padding:14px 18px; border-radius:18px;
+        background:var(--sky-lt); color:var(--royal); font-size:13px; line-height:1.55;
+    }
+    .zap-ui .zap-note i { margin-top:3px; color:var(--blue); }
+
+    @media (max-width:575.98px) {
+        .zap-ui .zap-hero { padding:1.2rem; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+        .zap-ui .zap-btn, .zap-ui .table tbody tr { transition:none; }
+        .zap-ui .zap-btn:hover { transform:none; }
+    }
+</style>
+
+<div class="container-fluid zap-ui zap-reports">
+
+    {{-- Page Header --}}
+    <div class="zap-hero">
+        <div class="zap-hero-main">
+            <div class="zap-hero-ico"><i class="fas fa-receipt"></i></div>
+            <div>
+                <p class="zap-crumb">Reports</p>
+                <h3 class="zap-page-title">Branch-wise Expenses Report</h3>
+                <p class="zap-page-sub">Monitor expenses, categories and payment methods across branches.</p>
+            </div>
         </div>
-        <span class="badge px-3 py-2"
-              style="background:#D8C3A5;color:#102542;">
-            EXPENSE ANALYTICS
-        </span>
+
+        <div class="zap-hero-actions">
+            <span class="zap-hero-tag">Expense Analytics</span>
+        </div>
     </div>
 
     {{-- Filters --}}
-    <div class="card border-0 shadow-sm rounded-3 mb-4">
-        <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-semibold" style="color:#102542;">
+    <div class="card zap-section zap-filter-card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <span class="zap-title-ico"><i class="fas fa-filter"></i></span>
                 Report Filters
             </h5>
         </div>
@@ -35,7 +181,7 @@
 
                     @if(auth()->user()->branch_id === null)
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Branch</label>
+                            <label class="form-label">Branch</label>
                             <select name="branch_id" class="form-select">
                                 <option value="">All Branches</option>
                                 @foreach($branches as $branch)
@@ -49,19 +195,19 @@
                     @endif
 
                     <div class="col-md-2">
-                        <label class="form-label fw-semibold">From Date</label>
+                        <label class="form-label">From Date</label>
                         <input type="date" name="from_date"
                                value="{{ $fromDate }}" class="form-control">
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label fw-semibold">To Date</label>
+                        <label class="form-label">To Date</label>
                         <input type="date" name="to_date"
                                value="{{ $toDate }}" class="form-control">
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label fw-semibold">Status</label>
+                        <label class="form-label">Status</label>
                         <select name="status" class="form-select">
                             <option value="">All Statuses</option>
                             @foreach(['draft', 'approved', 'cancelled'] as $status)
@@ -74,7 +220,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">Category</label>
+                        <label class="form-label">Category</label>
                         <select name="category_id" class="form-select">
                             <option value="">All Categories</option>
                             @foreach($categories as $category)
@@ -87,7 +233,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">Payment Method</label>
+                        <label class="form-label">Payment Method</label>
                         <select name="payment_method" class="form-select">
                             <option value="">All Payment Methods</option>
                             @foreach(['cash', 'bank', 'upi', 'cheque', 'other'] as $method)
@@ -100,13 +246,11 @@
                     </div>
 
                     <div class="col-md-9 d-flex align-items-end gap-2">
-                        <button type="submit" class="btn px-4"
-                                style="background:#102542;color:white;">
-                            <i class="fas fa-filter me-1"></i> Apply Filters
+                        <button type="submit" class="zap-btn is-primary">
+                            <i class="fas fa-filter"></i> Apply Filters
                         </button>
 
-                        <a href="{{ route('reports.expenses.index') }}"
-                           class="btn btn-outline-secondary px-4">
+                        <a href="{{ route('reports.expenses.index') }}" class="zap-btn is-ghost">
                             Reset
                         </a>
                     </div>
@@ -117,54 +261,66 @@
     </div>
 
     {{-- Summary Cards --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 zap-section">
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card zap-kpi">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Total Expenses</p>
-                    <h4 class="fw-bold mb-1" style="color:#102542;">
-                        ₹{{ number_format($summary->total_expenses ?? 0, 2) }}
-                    </h4>
-                    <small class="text-muted">
-                        {{ $summary->expense_count ?? 0 }} records
-                    </small>
+                    <div>
+                        <p class="zap-kpi-label">Total Expenses</p>
+                        <h4 class="zap-kpi-value">
+                            ₹{{ number_format($summary->total_expenses ?? 0, 2) }}
+                        </h4>
+                        <span class="zap-kpi-note">
+                            {{ $summary->expense_count ?? 0 }} records
+                        </span>
+                    </div>
+                    <span class="zap-kpi-ico"><i class="fas fa-wallet"></i></span>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card zap-kpi">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Approved Expenses</p>
-                    <h4 class="fw-bold mb-1 text-success">
-                        ₹{{ number_format($summary->approved_amount ?? 0, 2) }}
-                    </h4>
-                    <small class="text-muted">Approved amount</small>
+                    <div>
+                        <p class="zap-kpi-label">Approved Expenses</p>
+                        <h4 class="zap-kpi-value is-ok">
+                            ₹{{ number_format($summary->approved_amount ?? 0, 2) }}
+                        </h4>
+                        <span class="zap-kpi-note">Approved amount</span>
+                    </div>
+                    <span class="zap-kpi-ico is-ok"><i class="fas fa-circle-check"></i></span>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card zap-kpi">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Draft Expenses</p>
-                    <h4 class="fw-bold mb-1" style="color:#C79C5A;">
-                        ₹{{ number_format($summary->draft_amount ?? 0, 2) }}
-                    </h4>
-                    <small class="text-muted">Awaiting approval</small>
+                    <div>
+                        <p class="zap-kpi-label">Draft Expenses</p>
+                        <h4 class="zap-kpi-value is-warn">
+                            ₹{{ number_format($summary->draft_amount ?? 0, 2) }}
+                        </h4>
+                        <span class="zap-kpi-note">Awaiting approval</span>
+                    </div>
+                    <span class="zap-kpi-ico is-warn"><i class="fas fa-pen-ruler"></i></span>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card zap-kpi">
                 <div class="card-body">
-                    <p class="text-muted mb-2">Cancelled Expenses</p>
-                    <h4 class="fw-bold mb-1 text-danger">
-                        ₹{{ number_format($summary->cancelled_amount ?? 0, 2) }}
-                    </h4>
-                    <small class="text-muted">Cancelled amount</small>
+                    <div>
+                        <p class="zap-kpi-label">Cancelled Expenses</p>
+                        <h4 class="zap-kpi-value is-bad">
+                            ₹{{ number_format($summary->cancelled_amount ?? 0, 2) }}
+                        </h4>
+                        <span class="zap-kpi-note">Cancelled amount</span>
+                    </div>
+                    <span class="zap-kpi-ico is-bad"><i class="fas fa-ban"></i></span>
                 </div>
             </div>
         </div>
@@ -172,63 +328,75 @@
     </div>
 
     {{-- Branch, Category and Payment Summaries --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 zap-section">
 
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
-                <div class="card-header bg-white py-3">
-                    <h6 class="fw-bold mb-0" style="color:#102542;">
+            <div class="card zap-list-card">
+                <div class="card-header">
+                    <h6>
+                        <span class="zap-title-ico"><i class="fas fa-store"></i></span>
                         Branch-wise Expenses
                     </h6>
                 </div>
                 <div class="card-body">
                     @forelse($branchSummary as $item)
-                        <div class="d-flex justify-content-between border-bottom py-2">
+                        <div class="zap-list-row">
                             <span>{{ $item->branch_name }}</span>
                             <strong>₹{{ number_format($item->total, 2) }}</strong>
                         </div>
                     @empty
-                        <p class="text-muted mb-0">No expense records found.</p>
+                        <div class="zap-list-empty">
+                            <i class="fas fa-store"></i>
+                            No expense records found.
+                        </div>
                     @endforelse
                 </div>
             </div>
         </div>
 
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
-                <div class="card-header bg-white py-3">
-                    <h6 class="fw-bold mb-0" style="color:#102542;">
+            <div class="card zap-list-card">
+                <div class="card-header">
+                    <h6>
+                        <span class="zap-title-ico"><i class="fas fa-tags"></i></span>
                         Category-wise Expenses
                     </h6>
                 </div>
                 <div class="card-body">
                     @forelse($categorySummary as $item)
-                        <div class="d-flex justify-content-between border-bottom py-2">
+                        <div class="zap-list-row">
                             <span>{{ $item->category_name }}</span>
                             <strong>₹{{ number_format($item->total, 2) }}</strong>
                         </div>
                     @empty
-                        <p class="text-muted mb-0">No category records found.</p>
+                        <div class="zap-list-empty">
+                            <i class="fas fa-tags"></i>
+                            No category records found.
+                        </div>
                     @endforelse
                 </div>
             </div>
         </div>
 
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-3 h-100">
-                <div class="card-header bg-white py-3">
-                    <h6 class="fw-bold mb-0" style="color:#102542;">
+            <div class="card zap-list-card">
+                <div class="card-header">
+                    <h6>
+                        <span class="zap-title-ico"><i class="fas fa-credit-card"></i></span>
                         Payment Method Summary
                     </h6>
                 </div>
                 <div class="card-body">
                     @forelse($paymentSummary as $item)
-                        <div class="d-flex justify-content-between border-bottom py-2">
+                        <div class="zap-list-row">
                             <span>{{ strtoupper($item->payment_method) }}</span>
                             <strong>₹{{ number_format($item->total, 2) }}</strong>
                         </div>
                     @empty
-                        <p class="text-muted mb-0">No payment records found.</p>
+                        <div class="zap-list-empty">
+                            <i class="fas fa-credit-card"></i>
+                            No payment records found.
+                        </div>
                     @endforelse
                 </div>
             </div>
@@ -237,86 +405,95 @@
     </div>
 
     {{-- Expense Register --}}
-    <div class="card border-0 shadow-sm rounded-3">
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0" style="color:#102542;">
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <span class="zap-title-ico"><i class="fas fa-receipt"></i></span>
                 Expense Register
             </h5>
         </div>
 
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead style="background:#F3F0EA;">
-                        <tr>
-                            <th class="px-3">Expense No.</th>
-                            <th>Date</th>
-                            <th>Branch</th>
-                            <th>Title</th>
-                            <th>Category</th>
-                            <th>Payment</th>
-                            <th>Status</th>
-                            <th class="text-end px-3">Total Amount</th>
-                        </tr>
-                    </thead>
+        <div class="card-body zap-card-body table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Expense No.</th>
+                        <th>Date</th>
+                        <th>Branch</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th class="text-end">Total Amount</th>
+                    </tr>
+                </thead>
 
-                    <tbody>
-                        @forelse($expenses as $expense)
-                            <tr>
-                                <td class="px-3 fw-semibold">
-                                    {{ $expense->expense_number }}
-                                </td>
-                                <td>
-                                    {{ \Carbon\Carbon::parse($expense->expense_date)->format('d-m-Y') }}
-                                </td>
-                                <td>{{ $expense->branch_name }}</td>
-                                <td>{{ $expense->expense_title }}</td>
-                                <td>{{ $expense->category_name }}</td>
-                                <td>{{ strtoupper($expense->payment_method) }}</td>
-                                <td>
-                                    @php
-                                        $statusColors = [
-                                            'approved' => 'success',
-                                            'draft' => 'warning',
-                                            'cancelled' => 'danger',
-                                        ];
-                                    @endphp
-                                    <span class="badge bg-{{ $statusColors[$expense->status] ?? 'secondary' }}">
-                                        {{ ucfirst($expense->status) }}
-                                    </span>
-                                </td>
-                                <td class="text-end px-3 fw-semibold">
-                                    ₹{{ number_format($expense->total_amount, 2) }}
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8" class="text-center py-5">
-                                    <i class="fas fa-receipt fa-2x text-muted mb-3"></i>
-                                    <h6 class="text-muted">No expenses found</h6>
-                                    <p class="text-muted mb-0">
-                                        No expense records match the selected filters.
-                                    </p>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                <tbody>
+                    @forelse($expenses as $expense)
+                        @php
+                            $statusClasses = [
+                                'approved'  => 'is-active',
+                                'draft'     => 'is-warn',
+                                'cancelled' => 'is-inactive',
+                            ];
+                        @endphp
+
+                        <tr>
+                            <td><span class="zap-code">{{ $expense->expense_number }}</span></td>
+
+                            <td>
+                                {{ \Carbon\Carbon::parse($expense->expense_date)->format('d-m-Y') }}
+                            </td>
+
+                            <td>{{ $expense->branch_name }}</td>
+
+                            <td><span class="zap-strong">{{ $expense->expense_title }}</span></td>
+
+                            <td>{{ $expense->category_name }}</td>
+
+                            <td><span class="zap-badge is-info">{{ strtoupper($expense->payment_method) }}</span></td>
+
+                            <td>
+                                <span class="zap-badge has-dot {{ $statusClasses[$expense->status] ?? 'is-muted' }}">
+                                    {{ ucfirst($expense->status) }}
+                                </span>
+                            </td>
+
+                            <td class="text-end">
+                                <span class="zap-price">₹{{ number_format($expense->total_amount, 2) }}</span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="zap-empty">
+                                <i class="fas fa-receipt big"></i>
+                                <h6>No expenses found</h6>
+                                <p class="mb-0">
+                                    No expense records match the selected filters.
+                                </p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
         @if($expenses->hasPages())
-            <div class="card-footer bg-white">
+            <div class="zap-table-foot">
                 {{ $expenses->links() }}
             </div>
         @endif
     </div>
 
-    <div class="text-muted small mt-3">
-        Report period: {{ \Carbon\Carbon::parse($fromDate)->format('d M Y') }}
-        to {{ \Carbon\Carbon::parse($toDate)->format('d M Y') }}.
-        Cancelled and draft expenses are shown separately from approved expenses.
+    <div class="zap-note">
+        <i class="fas fa-circle-info"></i>
+        <span>
+            Report period: {{ \Carbon\Carbon::parse($fromDate)->format('d M Y') }}
+            to {{ \Carbon\Carbon::parse($toDate)->format('d M Y') }}.
+            Cancelled and draft expenses are shown separately from approved expenses.
+        </span>
     </div>
 
 </div>
+
 @endsection
