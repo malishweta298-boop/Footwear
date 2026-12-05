@@ -52,4 +52,64 @@ class User extends Authenticatable
             ->withPivot('branch_id', 'assigned_by')
             ->withTimestamps();
     }
+
+    /**
+     * Check whether the user has a specific permission.
+     */
+    public function hasPermission(string $permissionCode): bool
+    {
+        if (!$this->exists || !$this->company_id || !$this->is_active) {
+            return false;
+        }
+
+        $assignedRoles = $this->roles()
+            ->where('roles.company_id', $this->company_id)
+            ->where('roles.is_active', true)
+            ->with('permissions')
+            ->get();
+
+        foreach ($assignedRoles as $role) {
+
+            // Super Admin has complete access.
+            if (strtoupper($role->role_code) === 'SUPER_ADMIN') {
+                return true;
+            }
+
+            // Check branch-specific role assignment.
+            $assignedBranchId = $role->pivot->branch_id;
+
+            if (
+                $assignedBranchId !== null &&
+                (int) $assignedBranchId !== (int) $this->branch_id
+            ) {
+                continue;
+            }
+
+            // Check permissions assigned to this role.
+            if (
+                $role->permissions->contains(
+                    'permission_code',
+                    $permissionCode
+                )
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Check whether the user has at least one permission.
+     */
+    public function hasAnyPermission(array $permissionCodes): bool
+    {
+        foreach ($permissionCodes as $permissionCode) {
+            if ($this->hasPermission($permissionCode)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

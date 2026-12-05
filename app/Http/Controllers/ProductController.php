@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\PurchaseItem;
 use App\Models\SaleItem;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -258,6 +259,23 @@ class ProductController extends Controller
                     ]);
                 }
             });
+
+                    
+
+            $product = Product::where('company_id', $companyId)
+                ->where('product_code', trim($data['product_code']))
+                ->first();
+
+            if ($product) {
+                app(ActivityLogger::class)->log(
+                    'Products',
+                    'Created',
+                    'Product '.$product->product_name.
+                    ' ('.$product->product_code.') created with '.
+                    count($data['variants']).' variant(s).',
+                    $product
+                );
+            }
 
             return redirect()
                 ->route('products.index')
@@ -599,7 +617,21 @@ class ProductController extends Controller
             }
         }
 
-        $oldPublicId = $product->cloudinary_public_id;
+$oldValues = $product->only([
+    'product_name',
+    'product_code',
+    'model_number',
+    'category_id',
+    'brand_id',
+    'unit_id',
+    'default_purchase_price',
+    'default_selling_price',
+    'wholesale_selling_price',
+    'default_mrp',
+    'gst_rate',
+    'minimum_stock',
+    'is_active',
+]);
         $newPublicId = null;
         $uploadedImage = null;
 
@@ -727,6 +759,33 @@ class ProductController extends Controller
                     $variant->delete();
                 }
             });
+
+            $product->refresh();
+
+$newValues = $product->only([
+    'product_name',
+    'product_code',
+    'model_number',
+    'category_id',
+    'brand_id',
+    'unit_id',
+    'default_purchase_price',
+    'default_selling_price',
+    'wholesale_selling_price',
+    'default_mrp',
+    'gst_rate',
+    'minimum_stock',
+    'is_active',
+]);
+
+app(ActivityLogger::class)->log(
+    'Products',
+    'Updated',
+    'Product '.$product->product_name.' ('.$product->product_code.') updated.',
+    $product,
+    $oldValues,
+    $newValues
+);
 
             // Remove the previous Cloudinary image after successful database update.
             if ($uploadedImage && $oldPublicId) {

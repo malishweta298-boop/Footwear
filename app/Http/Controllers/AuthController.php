@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -30,11 +31,23 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        app(ActivityLogger::class)->log(
+            'Authentication',
+            'Login',
+            'User logged in successfully.'
+        );
+
         return redirect()->intended(route('dashboard'));
     }
 
     public function logout(Request $request)
     {
+        app(ActivityLogger::class)->log(
+            'Authentication',
+            'Logout',
+            'User logged out successfully.'
+        );
+
         Auth::logout();
 
         $request->session()->invalidate();

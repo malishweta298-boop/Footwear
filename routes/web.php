@@ -2,9 +2,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ApprovalRequestController;
 use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\CashFlowReportController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\SessionManagementController;
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\BranchInvoiceSequenceController;
 use App\Http\Controllers\BranchReportController;
@@ -19,7 +22,7 @@ use App\Http\Controllers\ColourController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
-
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\ProductAttributeController;
 use App\Http\Controllers\ProductController;
@@ -38,270 +41,636 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
 
-// Public Authentication Routes
-Route::middleware('guest')->group(function () {
 
+// ======================================================
+// PUBLIC AUTHENTICATION ROUTES
+// ======================================================
+
+Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.submit');
-
 });
 
-// Protected Admin Routes
+
+// ======================================================
+// SIGNED PUBLIC INVOICE
+// Keep accessible without login through valid signed URL
+// ======================================================
+
+Route::get('/shared/retail-invoice/{sale}', [RetailPosController::class, 'shareA4Invoice'])
+    ->middleware('signed')
+    ->name('retail-pos.invoice.a4.share');
+
+
+// ======================================================
+// PROTECTED APPLICATION ROUTES
+// ======================================================
+
 Route::middleware('auth')->group(function () {
 
-    // Dashboard
+    // --------------------------------------------------
+    // DASHBOARD & LOGOUT
+    // --------------------------------------------------
+
     Route::get('/', function () {
         return redirect()->route('dashboard');
     });
 
     Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->middleware('permission:DASHBOARD_VIEW')
         ->name('dashboard');
 
-    // Logout
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
-    // Branch Management
-    Route::resource('branches', BranchController::class);
+
+    // --------------------------------------------------
+    // BRANCH MANAGEMENT
+    // --------------------------------------------------
+
+    Route::get('/branches', [BranchController::class, 'index'])
+        ->middleware('permission:BRANCHES_VIEW')
+        ->name('branches.index');
+
+    Route::get('/branches/create', [BranchController::class, 'create'])
+        ->middleware('permission:BRANCHES_CREATE')
+        ->name('branches.create');
+
+    Route::post('/branches', [BranchController::class, 'store'])
+        ->middleware('permission:BRANCHES_CREATE')
+        ->name('branches.store');
+
+    Route::get('/branches/{branch}', [BranchController::class, 'show'])
+        ->middleware('permission:BRANCHES_VIEW')
+        ->name('branches.show');
+
+    Route::get('/branches/{branch}/edit', [BranchController::class, 'edit'])
+        ->middleware('permission:BRANCHES_EDIT')
+        ->name('branches.edit');
+
+    Route::put('/branches/{branch}', [BranchController::class, 'update'])
+        ->middleware('permission:BRANCHES_EDIT')
+        ->name('branches.update');
+
+    Route::patch('/branches/{branch}', [BranchController::class, 'update'])
+        ->middleware('permission:BRANCHES_EDIT')
+        ->name('branches.update.patch');
+
+    Route::delete('/branches/{branch}', [BranchController::class, 'destroy'])
+        ->middleware('permission:BRANCHES_DELETE')
+        ->name('branches.destroy');
 
     Route::patch('/branches/{branch}/toggle-status', [BranchController::class, 'toggleStatus'])
+        ->middleware('permission:BRANCHES_EDIT')
         ->name('branches.toggle-status');
 
-    // Branch Invoice Series
-    Route::get('/branches/{branch}/invoice-sequences',
-        [BranchInvoiceSequenceController::class, 'index'])
+
+    // --------------------------------------------------
+    // BRANCH INVOICE SERIES
+    // --------------------------------------------------
+
+    Route::get('/branches/{branch}/invoice-sequences', [BranchInvoiceSequenceController::class, 'index'])
+        ->middleware('permission:BRANCHES_VIEW')
         ->name('branches.invoice-sequences.index');
 
-    Route::post('/branches/{branch}/invoice-sequences',
-        [BranchInvoiceSequenceController::class, 'store'])
+    Route::post('/branches/{branch}/invoice-sequences', [BranchInvoiceSequenceController::class, 'store'])
+        ->middleware('permission:BRANCHES_EDIT')
         ->name('branches.invoice-sequences.store');
 
-    Route::get('/branches/{branch}/invoice-sequences/{invoiceSequence}/edit',
-        [BranchInvoiceSequenceController::class, 'edit'])
+    Route::get('/branches/{branch}/invoice-sequences/{invoiceSequence}/edit', [BranchInvoiceSequenceController::class, 'edit'])
+        ->middleware('permission:BRANCHES_EDIT')
         ->name('branches.invoice-sequences.edit');
 
-    Route::put('/branches/{branch}/invoice-sequences/{invoiceSequence}',
-        [BranchInvoiceSequenceController::class, 'update'])
+    Route::put('/branches/{branch}/invoice-sequences/{invoiceSequence}', [BranchInvoiceSequenceController::class, 'update'])
+        ->middleware('permission:BRANCHES_EDIT')
         ->name('branches.invoice-sequences.update');
 
-    Route::delete('/branches/{branch}/invoice-sequences/{invoiceSequence}',
-        [BranchInvoiceSequenceController::class, 'destroy'])
+    Route::delete('/branches/{branch}/invoice-sequences/{invoiceSequence}', [BranchInvoiceSequenceController::class, 'destroy'])
+        ->middleware('permission:BRANCHES_EDIT')
         ->name('branches.invoice-sequences.destroy');
 
-    // Company Settings
+
+    // --------------------------------------------------
+    // COMPANY SETTINGS
+    // --------------------------------------------------
+
     Route::get('/settings/company', [CompanySettingsController::class, 'edit'])
+        ->middleware('permission:COMPANY_SETTINGS_VIEW')
         ->name('settings.company.edit');
 
     Route::put('/settings/company', [CompanySettingsController::class, 'update'])
+        ->middleware('permission:COMPANY_SETTINGS_EDIT')
         ->name('settings.company.update');
 
-    // Staff Management
-    Route::resource('staff', StaffController::class)->except(['show']);
 
-    // Product Management
+    // --------------------------------------------------
+    // STAFF MANAGEMENT
+    // --------------------------------------------------
+
+    Route::get('/staff', [StaffController::class, 'index'])
+        ->middleware('permission:USER_MANAGEMENT_VIEW')
+        ->name('staff.index');
+
+    Route::get('/staff/create', [StaffController::class, 'create'])
+        ->middleware('permission:USER_MANAGEMENT_CREATE')
+        ->name('staff.create');
+
+    Route::post('/staff', [StaffController::class, 'store'])
+        ->middleware('permission:USER_MANAGEMENT_CREATE')
+        ->name('staff.store');
+
+    Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])
+        ->middleware('permission:USER_MANAGEMENT_EDIT')
+        ->name('staff.edit');
+
+    Route::put('/staff/{staff}', [StaffController::class, 'update'])
+        ->middleware('permission:USER_MANAGEMENT_EDIT')
+        ->name('staff.update');
+
+    // Keep bulk-delete before the dynamic staff delete route.
+    Route::delete('/staff/bulk-delete', [StaffController::class, 'bulkDestroy'])
+        ->middleware('permission:USER_MANAGEMENT_DELETE')
+        ->name('staff.bulkDestroy');
+
+    Route::delete('/staff/{staff}', [StaffController::class, 'destroy'])
+        ->middleware('permission:USER_MANAGEMENT_DELETE')
+        ->name('staff.destroy');
+
+
+    // --------------------------------------------------
+    // PRODUCT MANAGEMENT
+    // --------------------------------------------------
+
     Route::get('/products/export', [ProductController::class, 'export'])
+        ->middleware('permission:PRODUCTS_VIEW')
         ->name('products.export');
 
     Route::get('/products/import-template', [ProductController::class, 'downloadTemplate'])
+        ->middleware('permission:PRODUCTS_CREATE')
         ->name('products.import-template');
 
     Route::post('/products/import', [ProductController::class, 'import'])
+        ->middleware('permission:PRODUCTS_CREATE')
         ->name('products.import');
 
-    Route::resource('products', ProductController::class);
+    Route::get('/products', [ProductController::class, 'index'])
+        ->middleware('permission:PRODUCTS_VIEW')
+        ->name('products.index');
 
-    // Category Management
-    Route::resource('categories', CategoryController::class);
+    Route::get('/products/create', [ProductController::class, 'create'])
+        ->middleware('permission:PRODUCTS_CREATE')
+        ->name('products.create');
 
-    // Brand Management
-    Route::resource('brands', BrandController::class);
+    Route::post('/products', [ProductController::class, 'store'])
+        ->middleware('permission:PRODUCTS_CREATE')
+        ->name('products.store');
 
-    // Branch-wise Stock
+    Route::get('/products/{product}', [ProductController::class, 'show'])
+        ->middleware('permission:PRODUCTS_VIEW')
+        ->name('products.show');
+
+    Route::get('/products/{product}/edit', [ProductController::class, 'edit'])
+        ->middleware('permission:PRODUCTS_EDIT')
+        ->name('products.edit');
+
+    Route::put('/products/{product}', [ProductController::class, 'update'])
+        ->middleware('permission:PRODUCTS_EDIT')
+        ->name('products.update');
+
+    Route::patch('/products/{product}', [ProductController::class, 'update'])
+        ->middleware('permission:PRODUCTS_EDIT')
+        ->name('products.update.patch');
+
+    Route::delete('/products/{product}', [ProductController::class, 'destroy'])
+        ->middleware('permission:PRODUCTS_DELETE')
+        ->name('products.destroy');
+
+
+    // --------------------------------------------------
+    // CATEGORY & BRAND MANAGEMENT
+    // Use existing product permission codes
+    // --------------------------------------------------
+
+    Route::resource('categories', CategoryController::class)
+        ->middlewareFor(['index', 'show'], 'permission:PRODUCTS_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:PRODUCTS_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:PRODUCTS_EDIT')
+        ->middlewareFor('destroy', 'permission:PRODUCTS_DELETE');
+
+    Route::resource('brands', BrandController::class)
+        ->middlewareFor(['index', 'show'], 'permission:PRODUCTS_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:PRODUCTS_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:PRODUCTS_EDIT')
+        ->middlewareFor('destroy', 'permission:PRODUCTS_DELETE');
+
+
+    // --------------------------------------------------
+    // BRANCH-WISE STOCK
+    // Keep controller's action-specific ADD / REMOVE /
+    // CORRECT checks in place.
+    // --------------------------------------------------
+
     Route::get('/inventory/stock', [BranchStockController::class, 'index'])
+        ->middleware('permission:INVENTORY_VIEW')
         ->name('inventory.stock.index');
 
-    // Stock Movement History
     Route::get('/inventory/stock-movements', [StockMovementController::class, 'index'])
+        ->middleware('permission:INVENTORY_VIEW')
         ->name('inventory.stock-movements.index');
 
+    Route::post('/inventory/stock/{stock}/update', [BranchStockController::class, 'updateStock'])
+        ->middleware('permission:INVENTORY_VIEW')
+        ->name('inventory.stock.update');
 
-        Route::post('/inventory/stock/{stock}/update', [BranchStockController::class, 'updateStock'])
-    ->name('inventory.stock.update');
+    Route::post('/inventory/stock/{stock}/minimum', [BranchStockController::class, 'updateMinimumStock'])
+        ->middleware('permission:INVENTORY_MANAGE_MINIMUM_STOCK')
+        ->name('inventory.stock.minimum');
 
-Route::post('/inventory/stock/{stock}/minimum', [BranchStockController::class, 'updateMinimumStock'])
-    ->name('inventory.stock.minimum');
 
-    // Stock Adjustment Management
-    Route::resource('inventory/adjustments', StockAdjustmentController::class)
-        ->only(['index', 'create', 'store', 'show'])
-        ->names('inventory.adjustments');
+    // --------------------------------------------------
+    // STOCK ADJUSTMENT MANAGEMENT
+    // --------------------------------------------------
 
-    Route::post('/inventory/adjustments/{adjustment}/approve',
-        [StockAdjustmentController::class, 'approve'])
+    Route::get('/inventory/adjustments', [StockAdjustmentController::class, 'index'])
+        ->middleware('permission:STOCK_ADJUSTMENTS_VIEW')
+        ->name('inventory.adjustments.index');
+
+    Route::get('/inventory/adjustments/create', [StockAdjustmentController::class, 'create'])
+        ->middleware('permission:STOCK_ADJUSTMENTS_CREATE')
+        ->name('inventory.adjustments.create');
+
+    Route::post('/inventory/adjustments', [StockAdjustmentController::class, 'store'])
+        ->middleware('permission:STOCK_ADJUSTMENTS_CREATE')
+        ->name('inventory.adjustments.store');
+
+    Route::get('/inventory/adjustments/{adjustment}', [StockAdjustmentController::class, 'show'])
+        ->middleware('permission:STOCK_ADJUSTMENTS_VIEW')
+        ->name('inventory.adjustments.show');
+
+    Route::post('/inventory/adjustments/{adjustment}/approve', [StockAdjustmentController::class, 'approve'])
+        ->middleware('permission:STOCK_ADJUSTMENTS_APPROVE')
         ->name('inventory.adjustments.approve');
 
-    // Stock Transfer Management
-    Route::resource('inventory/transfers', StockTransferController::class)
-        ->only(['index', 'create', 'store', 'show'])
-        ->names('inventory.transfers');
 
-    Route::post('/inventory/transfers/{transfer}/approve',
-        [StockTransferController::class, 'approve'])
+    // --------------------------------------------------
+    // STOCK TRANSFER MANAGEMENT
+    // --------------------------------------------------
+
+    Route::get('/inventory/transfers', [StockTransferController::class, 'index'])
+        ->middleware('permission:INVENTORY_VIEW')
+        ->name('inventory.transfers.index');
+
+    Route::get('/inventory/transfers/create', [StockTransferController::class, 'create'])
+        ->middleware('permission:INVENTORY_TRANSFER_STOCK')
+        ->name('inventory.transfers.create');
+
+    Route::post('/inventory/transfers', [StockTransferController::class, 'store'])
+        ->middleware('permission:INVENTORY_TRANSFER_STOCK')
+        ->name('inventory.transfers.store');
+
+    Route::get('/inventory/transfers/{transfer}', [StockTransferController::class, 'show'])
+        ->middleware('permission:INVENTORY_VIEW')
+        ->name('inventory.transfers.show');
+
+    Route::post('/inventory/transfers/{transfer}/approve', [StockTransferController::class, 'approve'])
+        ->middleware('permission:INVENTORY_TRANSFER_STOCK')
         ->name('inventory.transfers.approve');
 
-    Route::post('/inventory/transfers/{transfer}/dispatch',
-        [StockTransferController::class, 'dispatch'])
+    Route::post('/inventory/transfers/{transfer}/dispatch', [StockTransferController::class, 'dispatch'])
+        ->middleware('permission:INVENTORY_TRANSFER_STOCK')
         ->name('inventory.transfers.dispatch');
 
-    Route::post('/inventory/transfers/{transfer}/receive',
-        [StockTransferController::class, 'receive'])
+    Route::post('/inventory/transfers/{transfer}/receive', [StockTransferController::class, 'receive'])
+        ->middleware('permission:INVENTORY_TRANSFER_STOCK')
         ->name('inventory.transfers.receive');
 
-    // Branch-wise Sales Report
+
+    // --------------------------------------------------
+    // REPORTS
+    // --------------------------------------------------
+
     Route::get('/reports/sales', [SalesReportController::class, 'index'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.sales.index');
 
-    // Branch-wise Expense Report
     Route::get('/reports/expenses', [ExpenseReportController::class, 'index'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.expenses.index');
 
-    // Branch Reports
     Route::get('/reports/branches', [BranchReportController::class, 'index'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.branches.index');
 
-    // Purchase Reports
     Route::get('/reports/purchases', [PurchaseReportController::class, 'index'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.purchases.index');
 
     Route::get('/reports/purchases/supplier-wise', [PurchaseReportController::class, 'supplierWise'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.purchases.supplier-wise');
 
     Route::get('/reports/purchases/returns', [PurchaseReportController::class, 'returns'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.purchases.returns');
 
     Route::get('/reports/purchases/pending-payments', [PurchaseReportController::class, 'pendingPayments'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.purchases.pending-payments');
-    // Purchase Return Management
+
+
+    // --------------------------------------------------
+    // PURCHASE RETURN MANAGEMENT
+    // --------------------------------------------------
+
     Route::get('/purchase-returns', [PurchaseReturnController::class, 'index'])
+        ->middleware('permission:PURCHASE_RETURNS_VIEW')
         ->name('purchase-returns.index');
 
     Route::get('/purchase-returns/create', [PurchaseReturnController::class, 'create'])
+        ->middleware('permission:PURCHASE_RETURNS_CREATE')
         ->name('purchase-returns.create');
 
     Route::post('/purchase-returns', [PurchaseReturnController::class, 'store'])
+        ->middleware('permission:PURCHASE_RETURNS_CREATE')
         ->name('purchase-returns.store');
 
     Route::get('/purchase-returns/{purchaseReturn}', [PurchaseReturnController::class, 'show'])
+        ->middleware('permission:PURCHASE_RETURNS_VIEW')
         ->name('purchase-returns.show');
 
     Route::post('/purchase-returns/{purchaseReturn}/complete', [PurchaseReturnController::class, 'complete'])
+        ->middleware('permission:PURCHASE_RETURNS_APPROVE')
         ->name('purchase-returns.complete');
 
-});
 
-// Unit Management
-Route::resource('units', UnitController::class)->except(['show']);
+    // --------------------------------------------------
+    // UNIT MANAGEMENT
+    // --------------------------------------------------
 
-// Barcode Management
-Route::get('/barcodes', [BarcodeController::class, 'index'])
-    ->name('barcodes.index');
-
-Route::post('/barcodes/print', [BarcodeController::class, 'print'])
-    ->name('barcodes.print');
-
-// Size Management
-Route::resource('sizes', SizeController::class)->except(['show']);
-
-// Colour Management
-Route::resource('colours', ColourController::class)->except(['show']);
-
-Route::get('/product-attributes', [ProductAttributeController::class, 'index'])
-    ->name('product-attributes.index');
-
-// Purchase Management
-Route::resource('purchases', PurchaseController::class)
-    ->only(['index', 'create', 'store', 'show', 'edit', 'update']);
-
-Route::post('/purchases/{purchase}/receive', [PurchaseController::class, 'receive'])
-    ->name('purchases.receive');
-
-Route::post('/purchases/{purchase}/payment', [PurchaseController::class, 'payment'])
-    ->name('purchases.payment');
-
-// Supplier Management
-Route::resource('suppliers', SupplierController::class);
-
-// Customer Management
-Route::resource('customers', CustomerController::class);
-
-// Retail POS Billing
-Route::get('/retail-pos', [RetailPosController::class, 'index'])
-    ->name('retail-pos.index');
-
-Route::get('/retail-pos/product-lookup', [RetailPosController::class, 'productLookup'])
-    ->name('retail-pos.product-lookup');
-
-Route::post('/retail-pos/checkout', [RetailPosController::class, 'checkout'])
-    ->name('retail-pos.checkout');
-
-Route::get('/retail-pos/{sale}/invoice', [RetailPosController::class, 'invoice'])
-    ->name('retail-pos.invoice');
-
-Route::get('/retail-pos/{sale}/invoice/a4/download', [RetailPosController::class, 'downloadA4Invoice'])
-    ->name('retail-pos.invoice.a4.download');
-
-Route::get('/retail-pos/{sale}/invoice/receipt/download', [RetailPosController::class, 'downloadReceiptInvoice'])
-    ->name('retail-pos.invoice.receipt.download');
-
-    Route::get(
-    '/shared/retail-invoice/{sale}',
-    [RetailPosController::class, 'shareA4Invoice']
-)
-    ->middleware('signed')
-    ->name('retail-pos.invoice.a4.share');
-
-// Sales History
-Route::get('/sales', [SalesController::class, 'index'])
-    ->name('sales.index');
+    Route::resource('units', UnitController::class)
+        ->except(['show'])
+        ->middlewareFor('index', 'permission:PRODUCTS_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:PRODUCTS_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:PRODUCTS_EDIT')
+        ->middlewareFor('destroy', 'permission:PRODUCTS_DELETE');
 
 
-// Inventory Reports
-Route::get('/reports/inventory/stock-summary', [InventoryReportController::class, 'stockSummary'])
-    ->name('reports.inventory.stock-summary');
+    // --------------------------------------------------
+    // BARCODE MANAGEMENT
+    // --------------------------------------------------
 
-    // Inventory Stock Distribution
-    Route::get('/reports/inventory/stock-distribution',
-        [InventoryReportController::class, 'stockDistribution'])
+    Route::get('/barcodes', [BarcodeController::class, 'index'])
+        ->middleware('permission:PRODUCTS_VIEW')
+        ->name('barcodes.index');
+
+    Route::post('/barcodes/print', [BarcodeController::class, 'print'])
+        ->middleware('permission:PRODUCTS_VIEW')
+        ->name('barcodes.print');
+
+
+    // --------------------------------------------------
+    // SIZE MANAGEMENT
+    // --------------------------------------------------
+
+    Route::resource('sizes', SizeController::class)
+        ->except(['show'])
+        ->middlewareFor('index', 'permission:PRODUCTS_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:PRODUCTS_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:PRODUCTS_EDIT')
+        ->middlewareFor('destroy', 'permission:PRODUCTS_DELETE');
+
+
+    // --------------------------------------------------
+    // COLOUR MANAGEMENT
+    // --------------------------------------------------
+
+    Route::resource('colours', ColourController::class)
+        ->except(['show'])
+        ->middlewareFor('index', 'permission:PRODUCTS_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:PRODUCTS_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:PRODUCTS_EDIT')
+        ->middlewareFor('destroy', 'permission:PRODUCTS_DELETE');
+
+
+    // --------------------------------------------------
+    // PRODUCT ATTRIBUTES
+    // --------------------------------------------------
+
+    Route::get('/product-attributes', [ProductAttributeController::class, 'index'])
+        ->middleware('permission:PRODUCTS_VIEW')
+        ->name('product-attributes.index');
+
+
+    // --------------------------------------------------
+    // PURCHASE MANAGEMENT
+    // --------------------------------------------------
+
+    Route::resource('purchases', PurchaseController::class)
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update'])
+        ->middlewareFor(['index', 'show'], 'permission:PURCHASES_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:PURCHASES_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:PURCHASES_EDIT');
+
+    Route::post('/purchases/{purchase}/receive', [PurchaseController::class, 'receive'])
+        ->middleware('permission:PURCHASES_RECEIVE_STOCK')
+        ->name('purchases.receive');
+
+    Route::post('/purchases/{purchase}/payment', [PurchaseController::class, 'payment'])
+        ->middleware('permission:PURCHASES_EDIT')
+        ->name('purchases.payment');
+
+
+    // --------------------------------------------------
+    // SUPPLIER MANAGEMENT
+    // --------------------------------------------------
+
+    Route::resource('suppliers', SupplierController::class)
+        ->middlewareFor(['index', 'show'], 'permission:SUPPLIERS_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:SUPPLIERS_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:SUPPLIERS_EDIT')
+        ->middlewareFor('destroy', 'permission:SUPPLIERS_DELETE');
+
+
+    // --------------------------------------------------
+    // CUSTOMER MANAGEMENT
+    // --------------------------------------------------
+
+    Route::resource('customers', CustomerController::class)
+        ->middlewareFor(['index', 'show'], 'permission:CUSTOMERS_VIEW')
+        ->middlewareFor(['create', 'store'], 'permission:CUSTOMERS_CREATE')
+        ->middlewareFor(['edit', 'update'], 'permission:CUSTOMERS_EDIT')
+        ->middlewareFor('destroy', 'permission:CUSTOMERS_DELETE');
+
+
+    // --------------------------------------------------
+    // RETAIL POS BILLING
+    // --------------------------------------------------
+
+    Route::get('/retail-pos', [RetailPosController::class, 'index'])
+        ->middleware('permission:RETAIL_POS_VIEW')
+        ->name('retail-pos.index');
+
+    Route::get('/retail-pos/product-lookup', [RetailPosController::class, 'productLookup'])
+        ->middleware('permission:RETAIL_POS_VIEW')
+        ->name('retail-pos.product-lookup');
+
+    Route::post('/retail-pos/checkout', [RetailPosController::class, 'checkout'])
+        ->middleware([
+            'permission:RETAIL_POS_CREATE_SALE',
+            'permission:RETAIL_POS_ACCEPT_PAYMENT',
+        ])
+        ->name('retail-pos.checkout');
+
+    Route::get('/retail-pos/{sale}/invoice', [RetailPosController::class, 'invoice'])
+        ->middleware('permission:RETAIL_POS_VIEW')
+        ->name('retail-pos.invoice');
+
+    Route::get('/retail-pos/{sale}/invoice/a4/download', [RetailPosController::class, 'downloadA4Invoice'])
+        ->middleware('permission:RETAIL_POS_VIEW')
+        ->name('retail-pos.invoice.a4.download');
+
+    Route::get('/retail-pos/{sale}/invoice/receipt/download', [RetailPosController::class, 'downloadReceiptInvoice'])
+        ->middleware('permission:RETAIL_POS_VIEW')
+        ->name('retail-pos.invoice.receipt.download');
+
+
+    // --------------------------------------------------
+    // SALES HISTORY
+    // --------------------------------------------------
+
+    Route::get('/sales', [SalesController::class, 'index'])
+        ->middleware('permission:RETAIL_POS_VIEW')
+        ->name('sales.index');
+
+
+    // --------------------------------------------------
+    // INVENTORY REPORTS
+    // --------------------------------------------------
+
+    Route::get('/reports/inventory/stock-summary', [InventoryReportController::class, 'stockSummary'])
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.inventory.stock-summary');
+
+    Route::get('/reports/inventory/stock-distribution', [InventoryReportController::class, 'stockDistribution'])
+        ->middleware('permission:REPORTS_VIEW')
         ->name('reports.inventory.stock-distribution');
 
-// Inventory Stock Exceptions
-Route::get('/reports/inventory/stock-exceptions',
-    [InventoryReportController::class, 'stockExceptions'])
-    ->name('reports.inventory.stock-exceptions');
+    Route::get('/reports/inventory/stock-exceptions', [InventoryReportController::class, 'stockExceptions'])
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.inventory.stock-exceptions');
 
-    // Financial Reports Dashboard
-Route::view('/reports/financial', 'reports.financial.index')
-    ->name('reports.financial.index');
 
-    // GST Report
-Route::get('/reports/gst', [GstReportController::class, 'index'])
-    ->name('reports.financial.gst');
+    // --------------------------------------------------
+    // FINANCIAL REPORTS
+    // --------------------------------------------------
+
+    Route::view('/reports/financial', 'reports.financial.index')
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.financial.index');
+
+    Route::get('/reports/gst', [GstReportController::class, 'index'])
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.financial.gst');
 
     Route::get('/reports/cash-flow', [CashFlowReportController::class, 'index'])
-    ->name('reports.financial.cash-flow');
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.financial.cash-flow');
 
     Route::get('/reports/profit-loss', [ProfitLossReportController::class, 'index'])
-    ->name('reports.financial.profit-loss');
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.financial.profit-loss');
 
-    Route::get('/reports/profit-loss', [ProfitLossReportController::class, 'index'])
-    ->name('reports.financial.profit-loss');
-
-    // Customer Outstanding Report
-Route::get('/reports/customer-outstanding', [CustomerOutstandingReportController::class, 'index'])
-    ->name('reports.financial.customer-outstanding');
+    Route::get('/reports/customer-outstanding', [CustomerOutstandingReportController::class, 'index'])
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.financial.customer-outstanding');
 
     Route::get('/reports/supplier-outstanding', [SupplierOutstandingReportController::class, 'index'])
-    ->name('reports.financial.supplier-outstanding');
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.financial.supplier-outstanding');
+
+
+    // --------------------------------------------------
+    // REPORTS DASHBOARD
+    // --------------------------------------------------
+
+    Route::get('/reports', function () {
+        return view('reports.index');
+    })
+        ->middleware('permission:REPORTS_VIEW')
+        ->name('reports.index');
+
+
+    // --------------------------------------------------
+    // ROLES & PERMISSIONS
+    // --------------------------------------------------
+
+    Route::resource('roles', RoleController::class)
+        ->except(['show'])
+        ->middlewareFor('index', 'permission:ROLES_PERMISSIONS_VIEW')
+        ->middlewareFor('create', 'permission:ROLES_PERMISSIONS_CREATE')
+        ->middlewareFor('store', [
+            'permission:ROLES_PERMISSIONS_CREATE',
+            'permission:ROLES_PERMISSIONS_MANAGE_PERMISSIONS',
+        ])
+        ->middlewareFor('edit', 'permission:ROLES_PERMISSIONS_EDIT')
+        ->middlewareFor('update', [
+            'permission:ROLES_PERMISSIONS_EDIT',
+            'permission:ROLES_PERMISSIONS_MANAGE_PERMISSIONS',
+        ])
+        ->middlewareFor('destroy', 'permission:ROLES_PERMISSIONS_DELETE');
+
+
+    // --------------------------------------------------
+    // ACTIVITY LOGS
+    // --------------------------------------------------
+
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+        ->middleware('permission:ACTIVITY_LOGS_VIEW')
+        ->name('activity-logs.index');
+
+
+    // --------------------------------------------------
+    // WORK & TIME LOGS - TASKS
+    // --------------------------------------------------
+
+ 
+});
+
+
+    // ACTIVITY LOGS
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+        ->middleware('permission:ACTIVITY_LOGS_VIEW')
+        ->name('activity-logs.index');
+
+
+        // SESSION MANAGEMENT
+Route::get('/session-management', [SessionManagementController::class, 'index'])
+    ->middleware('permission:ACTIVITY_LOGS_VIEW')
+    ->name('session-management.index');
+
+Route::delete('/session-management/{sessionId}', [SessionManagementController::class, 'destroy'])
+    ->middleware('permission:ACTIVITY_LOGS_VIEW')
+    ->name('session-management.destroy');
+
+Route::delete('/session-management/user/{userId}', [SessionManagementController::class, 'destroyUser'])
+    ->middleware('permission:ACTIVITY_LOGS_VIEW')
+    ->name('session-management.user.destroy');
+
+
+    // Approval Requests
+Route::middleware('permission:ACTIVITY_LOGS_VIEW')->group(function () {
+    Route::get('/approval-requests', [ApprovalRequestController::class, 'index'])
+        ->name('approval-requests.index');
+
+    Route::post('/approval-requests', [ApprovalRequestController::class, 'store'])
+        ->name('approval-requests.store');
+
+    Route::post('/approval-requests/{approvalRequest}/approve', [ApprovalRequestController::class, 'approve'])
+        ->name('approval-requests.approve');
+
+    Route::post('/approval-requests/{approvalRequest}/reject', [ApprovalRequestController::class, 'reject'])
+        ->name('approval-requests.reject');
+});

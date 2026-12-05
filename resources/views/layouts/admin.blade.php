@@ -356,6 +356,21 @@
             color: var(--zap-blue);
         }
 
+        /* Keep Staff & Role Management parent unhighlighted */
+        .zap-sidebar .sidebar-menu > .staff-role-menu > .nav-link,
+        .zap-sidebar .sidebar-menu > .staff-role-menu.menu-open > .nav-link,
+        .zap-sidebar .sidebar-menu > .staff-role-menu > .nav-link.active {
+            background: transparent !important;
+            color: rgba(255, 255, 255, .88) !important;
+            font-weight: 500 !important;
+            box-shadow: none !important;
+        }
+
+        .zap-sidebar .sidebar-menu > .staff-role-menu > .nav-link .nav-icon {
+            background: rgba(255, 255, 255, .12) !important;
+            color: var(--zap-sky-md) !important;
+        }
+
         /* Sub menu */
         .zap-sidebar .sidebar-menu .nav-treeview {
             margin: 2px 12px 8px 30px;
@@ -552,432 +567,411 @@
         <div class="sidebar-wrapper">
             <nav class="mt-2">
 
+                @php
+                    $user = auth()->user();
+                @endphp
+
                 <ul class="nav sidebar-menu flex-column"
                     data-lte-toggle="treeview"
                     role="menu">
 
-                    <!-- Dashboard -->
-                    <li class="nav-item">
-                        <a href="{{ route('dashboard') }}"
-                           class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-tachometer-alt"></i>
-                            <p>Dashboard</p>
-                        </a>
-                    </li>
-
-                    <li class="nav-header">MASTER MANAGEMENT</li>
-
-                    <!-- Branch Management -->
-<li class="nav-item {{ request()->routeIs('branches.*') ? 'menu-open' : '' }}">
-                      <li class="nav-item {{ request()->routeIs('branches.*') ? 'menu-open' : '' }}">
-    <a href="#"
-       class="nav-link {{ request()->routeIs('branches.*') ? 'active' : '' }}">
-        <i class="nav-icon fas fa-store"></i>
-        <p>
-            Branch Management
-            <i class="right fas fa-angle-right"></i>
-        </p>
-    </a>
-
-                        <ul class="nav nav-treeview">
-
-                            <li class="nav-item">
-                                <a href="{{ route('branches.index') }}"
-                                   class="nav-link {{ request()->routeIs('branches.index') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>All Branches</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('branches.index') }}"
-                                   class="nav-link">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Invoice Series (Select Branch)</p>
-                                </a>
-                            </li>
-
-                          
-                        </ul>
-                    </li>
-
-                    <!-- Product Management -->
-                    <li class="nav-item {{ request()->routeIs('products.*', 'sizes.*', 'colours.*') ? 'menu-open' : '' }}">
-                        <a href="#"
-                           class="nav-link {{ request()->routeIs('products.*', 'sizes.*', 'colours.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-shoe-prints"></i>
-                            <p>
-                                Product Management
-                                  <i class="right fas fa-angle-right "></i>
-                            </p>
-                        </a>
-
-                        <ul class="nav nav-treeview">
-
-                            <li class="nav-item">
-                                <a href="{{ route('products.index') }}"
-                                   class="nav-link {{ request()->routeIs('products.index') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>All Products</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('products.create') }}"
-                                   class="nav-link {{ request()->routeIs('products.create') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Add Products</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('sizes.index') }}"
-                                   class="nav-link {{ request()->routeIs('sizes.*') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Size Management</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('colours.index') }}"
-                                   class="nav-link {{ request()->routeIs('colours.*') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Colour Management</p>
-                                </a>
-                            </li>
-
-                        </ul>
-                    </li>
-
-                    <!-- Categories, Brands & Units -->
-                    <li class="nav-item {{ request()->routeIs('categories.*') || request()->routeIs('brands.*') || request()->routeIs('units.*') ? 'menu-open' : '' }}">
-                        <a href="#"
-                           class="nav-link {{ request()->routeIs('categories.*') || request()->routeIs('brands.*') || request()->routeIs('units.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-tags"></i>
-                            <p>
-                                Categories, Brands & Units
-                                  <i class="right fas fa-angle-right "></i>
-                            </p>
-                        </a>
-
-                        <ul class="nav nav-treeview">
-
-                            <li class="nav-item">
-                                <a href="{{ route('categories.index') }}"
-                                   class="nav-link {{ request()->routeIs('categories.index') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>All Categories</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('categories.create') }}"
-                                   class="nav-link {{ request()->routeIs('categories.create') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Add Category</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('brands.index') }}"
-                                   class="nav-link {{ request()->routeIs('brands.index') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>All Brands</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('brands.create') }}"
-                                   class="nav-link {{ request()->routeIs('brands.create') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Add Brand</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('units.index') }}"
-                                   class="nav-link {{ request()->routeIs('units.index', 'units.edit') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>All Units</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('units.create') }}"
-                                   class="nav-link {{ request()->routeIs('units.create') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Add Unit</p>
-                                </a>
-                            </li>
-
-                        </ul>
-                    </li>
-
-                    <!-- Barcode Management -->
-                    <li class="nav-item">
-                        <a href="{{ route('barcodes.index') }}"
-                           class="nav-link {{ request()->routeIs('barcodes.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-barcode"></i>
-                            <p>Barcode Management</p>
-                        </a>
-                    </li>
-
-                    <li class="nav-header">BUSINESS OPERATIONS</li>
-
-                    <!-- Retail POS Billing -->
-                    <li class="nav-item">
-                        <a href="{{ route('retail-pos.index') }}"
-                           class="nav-link {{ request()->routeIs('retail-pos.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-cash-register"></i>
-                            <p>Retail POS Billing</p>
-                        </a>
-                    </li>
-
-                    <!-- Wholesale Billing -->
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="nav-icon fas fa-file-invoice"></i>
-                            <p>Wholesale Billing</p>
-                        </a>
-                    </li>
-
-                    <!-- Purchase Management -->
-                    <li class="nav-item">
-                        <a href="{{ route('purchases.index') }}"
-                           class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-cart-shopping"></i>
-                            <p>Purchase</p>
-                        </a>
-                    </li>
-
-                    <!-- Supplier Management -->
-                    <li class="nav-item">
-                        <a href="{{ route('suppliers.index') }}"
-                           class="nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-truck-field"></i>
-                            <p>Suppliers</p>
-                        </a>
-                    </li>
-
-                    <!-- Customer Management -->
-                    <li class="nav-item">
-                        <a href="{{ route('customers.index') }}"
-                           class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-users"></i>
-                            <p>Customer Management</p>
-                        </a>
-                    </li>
-
-                    <!-- Sales History -->
-                    <li class="nav-item">
-                        <a href="{{ route('sales.index') }}"
-                           class="nav-link {{ request()->routeIs('sales.index') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-file-invoice"></i>
-                            <p>Sales History</p>
-                        </a>
-                    </li>
-
-                    <!-- INVENTORY MANAGEMENT -->
-<li class="nav-item has-treeview {{ request()->routeIs('inventory.stock.*', 'inventory.stock-movements.*', 'inventory.transfers.*') ? 'menu-open' : '' }}">
-
-    <a href="#"
-       class="nav-link {{ request()->routeIs('inventory.stock.*', 'inventory.stock-movements.*', 'inventory.transfers.*') ? 'active' : '' }}">
-        <i class="nav-icon fas fa-boxes-stacked"></i>
-        <p>
-            Inventory Management
-            <i class="right fas fa-angle-left"></i>
-        </p>
-    </a>
-
-    <ul class="nav nav-treeview">
-
-        <li class="nav-item">
-            <a href="{{ route('inventory.stock.index') }}"
-               class="nav-link {{ request()->routeIs('inventory.stock.index') ? 'active' : '' }}">
-                <i class="far fa-circle nav-icon"></i>
-                <p>Branch-wise Stock</p>
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a href="{{ route('inventory.stock-movements.index') }}"
-               class="nav-link {{ request()->routeIs('inventory.stock-movements.*') ? 'active' : '' }}">
-                <i class="far fa-circle nav-icon"></i>
-                <p>Stock History</p>
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a href="{{ route('inventory.transfers.index') }}"
-               class="nav-link {{ request()->routeIs('inventory.transfers.*') ? 'active' : '' }}">
-                <i class="far fa-circle nav-icon"></i>
-                <p>Stock Transfers</p>
-            </a>
-        </li>
-
-    </ul>
-</li>
-
-                    <li class="nav-header">REPORTS & SETTINGS</li>
-
-                   
-<!-- REPORTS -->
-<li class="nav-item has-treeview {{ request()->routeIs('reports.*') ? 'menu-open' : '' }}">
-
-    <a href="#" class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
-        <i class="nav-icon fas fa-chart-pie"></i>
-        <p>
-            Reports
-               <i class="right fas fa-angle-right "></i>
-        </p>
-    </a>
-
-    <ul class="nav nav-treeview">
-
-        <!-- SALES REPORTS -->
-        <li class="nav-item">
-            <a href="{{ route('reports.sales.index') }}"
-               class="nav-link {{ request()->routeIs('reports.sales.*') ? 'active' : '' }}">
-                <i class="far fa-circle nav-icon"></i>
-                <p>Sales Reports</p>
-            </a>
-        </li>
-
-       
-        <!-- INVENTORY REPORTS -->
-        <li class="nav-item has-treeview {{ request()->routeIs('reports.expenses.*', 'reports.branches.*', 'reports.inventory.*') ? 'menu-open' : '' }}">
-
-            <a href="#"
-               class="nav-link {{ request()->routeIs('reports.expenses.*', 'reports.branches.*', 'reports.inventory.*') ? 'active' : '' }}">
-                <i class="nav-icon fas fa-boxes-stacked"></i>
-                <p>
-                    Inventory Reports
-                    <i class="right fas fa-angle-right"></i>
-                </p>
-            </a>
-
-            <ul class="nav nav-treeview">
-
-                <!-- EXPENSE REPORTS -->
-                <li class="nav-item">
-                    <a href="{{ route('reports.expenses.index') }}"
-                       class="nav-link {{ request()->routeIs('reports.expenses.*') ? 'active' : '' }}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>Expense Reports</p>
-                    </a>
-                </li>
-
-                <!-- BRANCH REPORTS -->
-                <li class="nav-item">
-                    <a href="{{ route('reports.branches.index') }}"
-                       class="nav-link {{ request()->routeIs('reports.branches.*') ? 'active' : '' }}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>Branch Reports Dashboard</p>
-                    </a>
-                </li>
-
-                <!-- STOCK DISTRIBUTION -->
-                <li class="nav-item">
-                    <a href="{{ route('reports.inventory.stock-distribution') }}"
-                       class="nav-link {{ request()->routeIs('reports.inventory.stock-distribution') ? 'active' : '' }}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>Stock Distribution</p>
-                    </a>
-                </li>
-
-<!-- STOCK EXCEPTIONS -->
-<li class="nav-item">
-    <a href="{{ route('reports.inventory.stock-exceptions') }}"
-       class="nav-link {{ request()->routeIs('reports.inventory.stock-exceptions') ? 'active' : '' }}">
-        <i class="fas fa-exclamation-triangle nav-icon"></i>
-        <p>Stock Exceptions</p>
-    </a>
-</li>
-
-
-            </ul>
-        </li>
-
-
-        <!-- PURCHASE REPORTS -->
-        <li class="nav-item has-treeview
-            {{ request()->routeIs('reports.purchases.*') ? 'menu-open' : '' }}">
-
-            <a href="#"
-               class="nav-link {{ request()->routeIs('reports.purchases.*') ? 'active' : '' }}">
-                <i class="nav-icon fas fa-shopping-cart"></i>
-                <p>
-                    Purchase Reports
-                <i class="right fas fa-angle-right "></i>
-                </p>
-            </a>
-
-            <ul class="nav nav-treeview">
-
-                <!-- PURCHASE REGISTER -->
-                <li class="nav-item">
-                    <a href="{{ route('reports.purchases.index') }}"
-                       class="nav-link {{ request()->routeIs('reports.purchases.index') ? 'active' : '' }}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>Purchase Register</p>
-                    </a>
-                </li>
-
-                <!-- SUPPLIER-WISE PURCHASE -->
-                <li class="nav-item">
-                    <a href="{{ route('reports.purchases.supplier-wise') }}"
-                       class="nav-link {{ request()->routeIs('reports.purchases.supplier-wise') ? 'active' : '' }}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>Supplier-wise Purchase</p>
-                    </a>
-                </li>
-
-                <!-- PURCHASE RETURNS -->
-                <li class="nav-item">
-                    <a href="{{ route('reports.purchases.returns') }}"
-                       class="nav-link {{ request()->routeIs('reports.purchases.returns') ? 'active' : '' }}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>Purchase Return Report</p>
-                    </a>
-                </li>
-
-                <!-- PENDING SUPPLIER PAYMENTS -->
-                <li class="nav-item">
-                    <a href="{{ route('reports.purchases.pending-payments') }}"
-                       class="nav-link {{ request()->routeIs('reports.purchases.pending-payments') ? 'active' : '' }}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>Pending Supplier Payments</p>
-                    </a>
-                </li>
-
-            </ul>
-        </li>
-
-    </ul>
-</li>
-
-
-                    <!-- System Settings -->
-                    <li class="nav-item {{ request()->routeIs('settings.*') ? 'menu-open' : '' }}">
-                        <a href="#"
-                           class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-gear"></i>
-                            <p>
-                                System Settings
-                                   <i class="right fas fa-angle-right "></i>
-                            </p>
-                        </a>
-
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ route('settings.company.edit') }}"
-                                   class="nav-link {{ request()->routeIs('settings.company.*') ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Company Profile</p>
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
+                    {{-- Dashboard --}}
+                    @if($user && $user->hasPermission('DASHBOARD_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('dashboard') }}"
+                               class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-tachometer-alt"></i>
+                                <p>Dashboard</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- MASTER MANAGEMENT --}}
+                    @if($user && $user->hasAnyPermission(['BRANCHES_VIEW', 'PRODUCTS_VIEW', 'PRODUCTS_CREATE', 'PRODUCTS_EDIT', 'PRODUCTS_DELETE']))
+                        <li class="nav-header">MASTER MANAGEMENT</li>
+                    @endif
+
+                    {{-- Branch Management --}}
+                    @if($user && $user->hasPermission('BRANCHES_VIEW'))
+                        <li class="nav-item {{ request()->routeIs('branches.*') ? 'menu-open' : '' }}">
+                            <a href="#" class="nav-link {{ request()->routeIs('branches.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-store"></i>
+                                <p>Branch Management <i class="right fas fa-angle-right"></i></p>
+                            </a>
+
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item">
+                                    <a href="{{ route('branches.index') }}"
+                                       class="nav-link {{ request()->routeIs('branches.index') ? 'active' : '' }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>All Branches</p>
+                                    </a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a href="{{ route('branches.index') }}" class="nav-link">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Invoice Series (Select Branch)</p>
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    @endif
+
+                    {{-- Product Management --}}
+                    @if($user && $user->hasAnyPermission(['PRODUCTS_VIEW', 'PRODUCTS_CREATE', 'PRODUCTS_EDIT', 'PRODUCTS_DELETE']))
+                        <li class="nav-item {{ request()->routeIs('products.*', 'sizes.*', 'colours.*') ? 'menu-open' : '' }}">
+                            <a href="#"
+                               class="nav-link {{ request()->routeIs('products.*', 'sizes.*', 'colours.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-shoe-prints"></i>
+                                <p>Product Management <i class="right fas fa-angle-right"></i></p>
+                            </a>
+
+                            <ul class="nav nav-treeview">
+                                @if($user->hasPermission('PRODUCTS_VIEW'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('products.index') }}"
+                                           class="nav-link {{ request()->routeIs('products.index') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>All Products</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                @if($user->hasPermission('PRODUCTS_CREATE'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('products.create') }}"
+                                           class="nav-link {{ request()->routeIs('products.create') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Add Products</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                @if($user->hasPermission('PRODUCTS_VIEW'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('sizes.index') }}"
+                                           class="nav-link {{ request()->routeIs('sizes.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Size Management</p>
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('colours.index') }}"
+                                           class="nav-link {{ request()->routeIs('colours.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Colour Management</p>
+                                        </a>
+                                    </li>
+                                @endif
+                            </ul>
+                        </li>
+                    @endif
+
+                    {{-- Categories, Brands & Units --}}
+                    @if($user && $user->hasAnyPermission(['PRODUCTS_VIEW', 'PRODUCTS_CREATE']))
+                        <li class="nav-item {{ request()->routeIs('categories.*', 'brands.*', 'units.*') ? 'menu-open' : '' }}">
+                            <a href="#"
+                               class="nav-link {{ request()->routeIs('categories.*', 'brands.*', 'units.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-tags"></i>
+                                <p>Categories, Brands & Units <i class="right fas fa-angle-right"></i></p>
+                            </a>
+
+                            <ul class="nav nav-treeview">
+                                @if($user->hasPermission('PRODUCTS_VIEW'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('categories.index') }}"
+                                           class="nav-link {{ request()->routeIs('categories.index') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>All Categories</p>
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('brands.index') }}"
+                                           class="nav-link {{ request()->routeIs('brands.index') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>All Brands</p>
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('units.index') }}"
+                                           class="nav-link {{ request()->routeIs('units.index', 'units.edit') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>All Units</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                @if($user->hasPermission('PRODUCTS_CREATE'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('categories.create') }}"
+                                           class="nav-link {{ request()->routeIs('categories.create') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Add Category</p>
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('brands.create') }}"
+                                           class="nav-link {{ request()->routeIs('brands.create') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Add Brand</p>
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('units.create') }}"
+                                           class="nav-link {{ request()->routeIs('units.create') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Add Unit</p>
+                                        </a>
+                                    </li>
+                                @endif
+                            </ul>
+                        </li>
+                    @endif
+
+                    {{-- Barcode has no matching permission code in the current permission list, so it is hidden. --}}
+
+                    {{-- BUSINESS OPERATIONS --}}
+                    @if($user && $user->hasAnyPermission(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW', 'PURCHASES_VIEW', 'SUPPLIERS_VIEW', 'CUSTOMERS_VIEW']))
+                        <li class="nav-header">BUSINESS OPERATIONS</li>
+                    @endif
+
+                    {{-- Retail POS Billing --}}
+                    @if($user && $user->hasPermission('RETAIL_POS_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('retail-pos.index') }}"
+                               class="nav-link {{ request()->routeIs('retail-pos.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-cash-register"></i>
+                                <p>Retail POS Billing</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Wholesale Billing --}}
+                    @if($user && $user->hasPermission('WHOLESALE_SALES_VIEW'))
+                        <li class="nav-item">
+                            <a href="#" class="nav-link">
+                                <i class="nav-icon fas fa-file-invoice"></i>
+                                <p>Wholesale Billing</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Purchase --}}
+                    @if($user && $user->hasPermission('PURCHASES_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('purchases.index') }}"
+                               class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-cart-shopping"></i>
+                                <p>Purchase</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Suppliers --}}
+                    @if($user && $user->hasPermission('SUPPLIERS_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('suppliers.index') }}"
+                               class="nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-truck-field"></i>
+                                <p>Suppliers</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Customers --}}
+                    @if($user && $user->hasPermission('CUSTOMERS_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('customers.index') }}"
+                               class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-users"></i>
+                                <p>Customer Management</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Sales History --}}
+                    @if($user && $user->hasAnyPermission(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW']))
+                        <li class="nav-item">
+                            <a href="{{ route('sales.index') }}"
+                               class="nav-link {{ request()->routeIs('sales.index') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-file-invoice"></i>
+                                <p>Sales History</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Inventory Management --}}
+                    @if($user && $user->hasAnyPermission(['INVENTORY_VIEW', 'TRANSFER_STOCK']))
+                        <li class="nav-item {{ request()->routeIs('inventory.stock.*', 'inventory.stock-movements.*', 'inventory.transfers.*') ? 'menu-open' : '' }}">
+                            <a href="#"
+                               class="nav-link {{ request()->routeIs('inventory.stock.*', 'inventory.stock-movements.*', 'inventory.transfers.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-boxes-stacked"></i>
+                                <p>Inventory Management <i class="right fas fa-angle-right"></i></p>
+                            </a>
+
+                            <ul class="nav nav-treeview">
+                                @if($user->hasPermission('INVENTORY_VIEW'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('inventory.stock.index') }}"
+                                           class="nav-link {{ request()->routeIs('inventory.stock.index') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Branch-wise Stock</p>
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('inventory.stock-movements.index') }}"
+                                           class="nav-link {{ request()->routeIs('inventory.stock-movements.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Stock History</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                @if($user->hasPermission('TRANSFER_STOCK'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('inventory.transfers.index') }}"
+                                           class="nav-link {{ request()->routeIs('inventory.transfers.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Stock Transfers</p>
+                                        </a>
+                                    </li>
+                                @endif
+                            </ul>
+                        </li>
+                    @endif
+
+                    {{-- REPORTS & SETTINGS --}}
+                    @if($user && $user->hasAnyPermission(['REPORTS_VIEW', 'COMPANY_SETTINGS_VIEW', 'COMPANY_SETTINGS_EDIT']))
+                        <li class="nav-header">REPORTS & SETTINGS</li>
+                    @endif
+
+                    {{-- Reports --}}
+                    @if($user && $user->hasPermission('REPORTS_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('reports.index') }}"
+                               class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-chart-pie"></i>
+                                <p>Reports</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- STAFF & ROLE MANAGEMENT --}}
+                    @if($user && $user->hasAnyPermission([
+                        'USER_MANAGEMENT_VIEW',
+                        'USER_MANAGEMENT_CREATE',
+                        'ROLES_PERMISSIONS_VIEW',
+                        'ROLES_PERMISSIONS_CREATE',
+                        'ROLES_PERMISSIONS_EDIT',
+                        'ROLES_PERMISSIONS_DELETE',
+                        'ROLES_PERMISSIONS_MANAGE_PERMISSIONS',
+                        'ACTIVITY_LOGS_VIEW'
+                    ]))
+                        <li class="nav-item staff-role-menu {{ request()->routeIs('staff.*', 'roles.*', 'approval-requests.*') ? 'menu-open' : '' }}">
+
+                            {{-- Parent intentionally has no active class --}}
+                            <a href="#" class="nav-link">
+                                <i class="nav-icon fas fa-users-cog"></i>
+                                <p>
+                                    Staff & Role Management
+                                    <i class="right fas fa-angle-right"></i>
+                                </p>
+                            </a>
+
+                            <ul class="nav nav-treeview">
+
+                                {{-- User Management --}}
+                                @if($user->hasAnyPermission(['USER_MANAGEMENT_VIEW', 'USER_MANAGEMENT_CREATE']))
+                                    <li class="nav-item">
+                                        <a href="{{ route('staff.index') }}"
+                                           class="nav-link {{ request()->routeIs('staff.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>User Management</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                {{-- Roles & Permissions --}}
+                                @if($user->hasAnyPermission([
+                                    'ROLES_PERMISSIONS_VIEW',
+                                    'ROLES_PERMISSIONS_CREATE',
+                                    'ROLES_PERMISSIONS_EDIT',
+                                    'ROLES_PERMISSIONS_DELETE',
+                                    'ROLES_PERMISSIONS_MANAGE_PERMISSIONS'
+                                ]))
+                                    <li class="nav-item">
+                                        <a href="{{ route('roles.index') }}"
+                                           class="nav-link {{ request()->routeIs('roles.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Roles & Permissions</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                {{-- Approval Requests --}}
+                                @if($user->hasPermission('ACTIVITY_LOGS_VIEW'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('approval-requests.index') }}"
+                                           class="nav-link {{ request()->routeIs('approval-requests.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Approval Requests</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                            </ul>
+                        </li>
+                    @endif
+
+                    {{-- Activity Logs --}}
+                    @if($user && $user->hasPermission('ACTIVITY_LOGS_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('activity-logs.index') }}"
+                               class="nav-link {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-history"></i>
+                                <p>Activity Logs</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Session Management --}}
+                    @if($user && $user->hasPermission('ACTIVITY_LOGS_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('session-management.index') }}"
+                               class="nav-link {{ request()->routeIs('session-management.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-desktop"></i>
+                                <p>Session Management</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- System Settings --}}
+                    @if($user && $user->hasAnyPermission(['COMPANY_SETTINGS_VIEW', 'COMPANY_SETTINGS_EDIT']))
+                        <li class="nav-item {{ request()->routeIs('settings.*') ? 'menu-open' : '' }}">
+                            <a href="#"
+                               class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-gear"></i>
+                                <p>System Settings <i class="right fas fa-angle-right"></i></p>
+                            </a>
+
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item">
+                                    <a href="{{ route('settings.company.edit') }}"
+                                       class="nav-link {{ request()->routeIs('settings.company.*') ? 'active' : '' }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Company Profile</p>
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    @endif
 
                 </ul>
             </nav>

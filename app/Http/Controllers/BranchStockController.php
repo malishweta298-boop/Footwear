@@ -7,6 +7,7 @@ use App\Models\BranchStock;
 use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BranchStockController extends Controller
 {
@@ -94,6 +95,18 @@ class BranchStockController extends Controller
             'remarks' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $user = auth()->user();
+
+        $requiredPermission = match ($validated['action']) {
+            'add' => 'INVENTORY_ADD_STOCK',
+            'remove' => 'INVENTORY_REMOVE_STOCK',
+            'correct' => 'INVENTORY_CORRECT_STOCK',
+        };
+
+        if (!$user->hasPermission($requiredPermission)) {
+            abort(403, 'You do not have permission to perform this stock action.');
+        }
+
         if (
             $validated['action'] !== 'correct'
             && (float) $validated['quantity'] <= 0
@@ -102,8 +115,6 @@ class BranchStockController extends Controller
                 ->withErrors(['quantity' => 'Enter a quantity greater than zero.'])
                 ->withInput();
         }
-
-        $user = auth()->user();
 
         $changed = DB::transaction(function () use ($stock, $validated, $user) {
             $lockedStock = BranchStock::query()
@@ -135,7 +146,7 @@ class BranchStockController extends Controller
             $newQuantity = round($newQuantity, 3);
 
             if ($newQuantity < (float) $lockedStock->reserved_quantity) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'quantity' => 'Stock cannot be lower than the reserved quantity.',
                 ]);
             }
