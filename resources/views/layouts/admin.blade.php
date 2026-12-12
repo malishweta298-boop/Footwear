@@ -6,8 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard') | {{ $company?->name ?? 'ZAPCODEX Footwear' }}</title>
 
+    {{-- Circular favicon image --}}
     @if($company?->logo)
-        <link rel="icon" href="{{ asset('storage/' . $company->logo) }}">
+        <link rel="icon" type="image/png" href="{{ asset('storage/' . $company->logo) }}">
         <link rel="apple-touch-icon" href="{{ asset('storage/' . $company->logo) }}">
     @else
         <link rel="icon" href="{{ asset('favicon.ico') }}">
@@ -183,52 +184,63 @@
             font-weight: 800;
             box-shadow: 0 10px 20px -10px rgba(0, 0, 0, .5);
         }
+/* SIDEBAR LOGO - BIGGER CIRCULAR SIZE */
+.zap-brand-logo {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    min-height: 52px !important;
+    flex: 0 0 52px !important;
 
-        .zap-brand-logo {
-            width: 64px;
-            height: 52px;
-            min-width: 64px;
-            max-width: 150px;
-            flex: 0 1 auto;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            border-radius: 12px;
-            background: #FFFFFF;
-            padding: 4px;
-            box-shadow: 0 10px 20px -10px rgba(0, 0, 0, .35);
-        }
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 
-        .zap-brand-logo img {
-            display: block;
-            width: auto;
-            height: auto;
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-            object-position: center;
-        }
+    overflow: hidden;
+    border-radius: 50% !important;
+    background: #fff;
+    padding: 0 !important;
 
+    box-shadow: 0 5px 14px rgba(0, 0, 0, .25);
+}
+
+.zap-brand-logo img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+
+    object-fit: cover !important;
+    object-position: center;
+    transform: scale(1.5);
+
+    border-radius: 50% !important;
+}
+
+        /* CIRCULAR HEADER LOGO - 32x32 */
         .zap-header-logo {
-            width: 22px;
-            height: 22px;
-            flex: none;
+            width: 32px !important;
+            height: 32px !important;
+            min-width: 32px !important;
+            min-height: 32px !important;
+            flex: 0 0 32px !important;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            border-radius: 5px;
+            border-radius: 50% !important;
             background: #FFFFFF;
-            padding: 2px;
+            padding: 0 !important;
         }
 
         .zap-header-logo img {
             display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover;
             object-position: center;
+            border-radius: 50% !important;
         }
 
         .zap-brand-copy {
@@ -447,11 +459,14 @@
                 font-size: 12px;
             }
 
+            /* Keep sidebar logo circular on mobile too */
             .zap-brand-logo {
-                width: 54px;
-                min-width: 54px;
-                max-width: 100px;
-                height: 46px;
+                width: 32px !important;
+                height: 32px !important;
+                min-width: 32px !important;
+                max-width: 32px !important;
+                min-height: 32px !important;
+                flex: 0 0 32px !important;
             }
 
             .zap-logout-btn {
@@ -755,8 +770,9 @@
                     {{-- Wholesale Billing --}}
                     @if($user && $user->hasPermission('WHOLESALE_SALES_VIEW'))
                         <li class="nav-item">
-                            <a href="#" class="nav-link">
-                                <i class="nav-icon fas fa-file-invoice"></i>
+                            <a href="{{ route('wholesale-sales.index') }}"
+                               class="nav-link {{ request()->routeIs('wholesale-sales.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-file-invoice-dollar"></i>
                                 <p>Wholesale Billing</p>
                             </a>
                         </li>
@@ -791,6 +807,17 @@
                                class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-users"></i>
                                 <p>Customer Management</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    {{-- Expense Management --}}
+                    @if($user && $user->hasPermission('EXPENSES_VIEW'))
+                        <li class="nav-item">
+                            <a href="{{ route('expenses.index') }}"
+                               class="nav-link {{ request()->routeIs('expenses.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-wallet"></i>
+                                <p>Expense Management</p>
                             </a>
                         </li>
                     @endif
@@ -876,7 +903,6 @@
                     ]))
                         <li class="nav-item staff-role-menu {{ request()->routeIs('staff.*', 'roles.*', 'approval-requests.*') ? 'menu-open' : '' }}">
 
-                            {{-- Parent intentionally has no active class --}}
                             <a href="#" class="nav-link">
                                 <i class="nav-icon fas fa-users-cog"></i>
                                 <p>
@@ -967,6 +993,14 @@
                                        class="nav-link {{ request()->routeIs('settings.company.*') ? 'active' : '' }}">
                                         <i class="far fa-circle nav-icon"></i>
                                         <p>Company Profile</p>
+                                    </a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a href="{{ route('settings.security') }}"
+                                       class="nav-link {{ request()->routeIs('settings.security') ? 'active' : '' }}">
+                                        <i class="fas fa-shield-alt nav-icon"></i>
+                                        <p>Security</p>
                                     </a>
                                 </li>
                             </ul>

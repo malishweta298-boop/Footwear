@@ -21,10 +21,12 @@
             font-family:'DM Sans',sans-serif;
         }
 
-        .zap-ui h3,.zap-ui h5 {
+        .zap-ui h3,
+        .zap-ui h5 {
             font-family:'Outfit',sans-serif;
         }
 
+        /* HERO */
         .zap-hero {
             position:relative;
             overflow:hidden;
@@ -34,7 +36,8 @@
             margin-bottom:25px;
         }
 
-        .zap-hero::before,.zap-hero::after {
+        .zap-hero::before,
+        .zap-hero::after {
             content:"";
             position:absolute;
             border-radius:50%;
@@ -43,13 +46,17 @@
         }
 
         .zap-hero::before {
-            width:190px;height:190px;
-            right:8%;top:-105px;
+            width:190px;
+            height:190px;
+            right:8%;
+            top:-105px;
         }
 
         .zap-hero::after {
-            width:130px;height:130px;
-            right:25%;bottom:-85px;
+            width:130px;
+            height:130px;
+            right:25%;
+            bottom:-85px;
         }
 
         .zap-hero-content {
@@ -80,7 +87,8 @@
         }
 
         .zap-hero-icon {
-            width:54px;height:54px;
+            width:54px;
+            height:54px;
             display:flex;
             align-items:center;
             justify-content:center;
@@ -91,6 +99,7 @@
             box-shadow:0 5px 15px rgba(18,41,74,.08);
         }
 
+        /* CARDS */
         .zap-card {
             background:#fff;
             border:1px solid var(--line);
@@ -110,7 +119,8 @@
         }
 
         .zap-section-icon {
-            width:40px;height:40px;
+            width:40px;
+            height:40px;
             display:flex;
             align-items:center;
             justify-content:center;
@@ -136,6 +146,7 @@
             padding:24px;
         }
 
+        /* FORM */
         .zap-label {
             display:block;
             color:var(--navy-2);
@@ -144,7 +155,9 @@
             margin-bottom:8px;
         }
 
-        .zap-required {color:#C0524F;}
+        .zap-required {
+            color:#C0524F;
+        }
 
         .zap-control {
             width:100%;
@@ -178,6 +191,7 @@
             margin-top:7px;
         }
 
+        /* BRAND PREVIEW */
         .zap-brand-preview {
             display:flex;
             align-items:center;
@@ -189,15 +203,20 @@
             margin-bottom:22px;
         }
 
+        /* CIRCULAR LOGO - EXACT 32 x 32 */
         .zap-logo-preview {
-            width:82px;
-            height:82px;
-            flex-shrink:0;
+            width:32px;
+            height:32px;
+            min-width:32px;
+            min-height:32px;
+            flex:0 0 32px;
+
             display:flex;
             align-items:center;
             justify-content:center;
+
             border:1px solid var(--line);
-            border-radius:18px;
+            border-radius:50%;
             background:#fff;
             overflow:hidden;
         }
@@ -205,13 +224,16 @@
         .zap-logo-preview img {
             width:100%;
             height:100%;
-            object-fit:contain;
-            padding:8px;
+            display:block;
+            object-fit:cover;
+            object-position:center;
+            padding:0;
+            border-radius:50%;
         }
 
         .zap-logo-placeholder {
             color:var(--sky);
-            font-size:28px;
+            font-size:15px;
         }
 
         .zap-brand-name {
@@ -233,6 +255,7 @@
             background:#F8FAFD;
         }
 
+        /* REMOVE LOGO */
         .zap-remove {
             padding:12px 14px;
             border:1px solid rgba(192,82,79,.2);
@@ -242,6 +265,7 @@
             font-size:12px;
         }
 
+        /* TAX POLICY */
         .zap-policy {
             padding:18px;
             background:var(--mist);
@@ -261,6 +285,7 @@
             margin:5px 0 15px;
         }
 
+        /* BUTTONS */
         .zap-btn {
             display:inline-flex;
             align-items:center;
@@ -273,6 +298,7 @@
             text-decoration:none;
             transition:.2s ease;
             border:1px solid transparent;
+            cursor:pointer;
         }
 
         .zap-btn-primary {
@@ -298,6 +324,7 @@
             background:var(--sky-lt);
         }
 
+        /* ALERTS */
         .zap-alert {
             padding:14px 18px;
             border-radius:14px;
@@ -317,6 +344,7 @@
             color:#A33D3A;
         }
 
+        /* FOOTER */
         .zap-footer {
             display:flex;
             justify-content:flex-end;
@@ -327,35 +355,65 @@
         }
 
         @media(max-width:767px) {
-            .zap-hero {padding:22px;}
-            .zap-hero h3 {font-size:23px;}
-            .zap-card-body {padding:18px;}
-            .zap-card-header {padding:16px 18px;}
-            .zap-brand-preview {align-items:flex-start;}
-            .zap-footer {padding:15px;flex-wrap:wrap;}
-            .zap-footer .zap-btn {flex:1;}
+            .zap-hero {
+                padding:22px;
+            }
+
+            .zap-hero h3 {
+                font-size:23px;
+            }
+
+            .zap-card-body {
+                padding:18px;
+            }
+
+            .zap-card-header {
+                padding:16px 18px;
+            }
+
+            .zap-brand-preview {
+                align-items:center;
+            }
+
+            .zap-footer {
+                padding:15px;
+                flex-wrap:wrap;
+            }
+
+            .zap-footer .zap-btn {
+                flex:1;
+            }
         }
 
         @media(prefers-reduced-motion:reduce) {
-            .zap-ui * {transition:none !important;}
+            .zap-ui * {
+                transition:none !important;
+            }
         }
     </style>
 
-    {{-- Hero --}}
+    {{-- HERO --}}
     <div class="zap-hero">
         <div class="zap-hero-content d-flex align-items-center gap-3">
             <div class="zap-hero-icon">
                 <i class="fas fa-building"></i>
             </div>
+
             <div>
-                <div class="zap-breadcrumb">Settings / Business Configuration</div>
+                <div class="zap-breadcrumb">
+                    Settings / Business Configuration
+                </div>
+
                 <h3>Company Profile</h3>
-                <p>Manage your ZAPCODEX company identity, contact details and billing preferences.</p>
+
+                <p>
+                    Manage your ZAPCODEX company identity, contact details and billing preferences.
+                </p>
             </div>
         </div>
     </div>
 
-    {{-- Alerts --}}
+    {{-- ALERTS --}}
     @if(session('success'))
         <div class="zap-alert zap-alert-success">
             <i class="fas fa-check-circle me-2"></i>
@@ -365,7 +423,11 @@
 
     @if($errors->any())
         <div class="zap-alert zap-alert-danger">
-            <strong><i class="fas fa-exclamation-circle me-2"></i>Please correct the following errors:</strong>
+            <strong>
+                <i class="fas fa-exclamation-circle me-2"></i>
+                Please correct the following errors:
+            </strong>
+
             <ul class="mb-0 mt-2">
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -377,15 +439,18 @@
     <form method="POST"
           action="{{ route('settings.company.update') }}"
           enctype="multipart/form-data">
+
         @csrf
         @method('PUT')
 
-        {{-- Company Branding --}}
+        {{-- COMPANY BRANDING --}}
         <div class="zap-card">
+
             <div class="zap-card-header">
                 <div class="zap-section-icon">
                     <i class="fas fa-image"></i>
                 </div>
+
                 <div>
                     <h5>Company Branding</h5>
                     <small>Your company name and visual identity</small>
@@ -394,34 +459,44 @@
 
             <div class="zap-card-body">
 
+                {{-- BRAND PREVIEW --}}
                 <div class="zap-brand-preview">
+
                     <div class="zap-logo-preview">
+
                         <img
                             id="companyLogoPreview"
                             src="{{ $company?->logo ? asset('storage/' . $company->logo) : '' }}"
                             alt="Company Logo"
                             style="{{ $company?->logo ? '' : 'display:none;' }}"
                         >
+
                         <i id="companyLogoPlaceholder"
                            class="fas fa-building zap-logo-placeholder"
-                           style="{{ $company?->logo ? 'display:none;' : '' }}"></i>
+                           style="{{ $company?->logo ? 'display:none;' : '' }}">
+                        </i>
+
                     </div>
 
                     <div>
                         <div class="zap-brand-name" id="companyNamePreview">
                             {{ old('name', $company?->name ?? 'ZAPCODEX') }}
                         </div>
+
                         <div class="zap-brand-caption">
                             Company identity preview
                         </div>
                     </div>
+
                 </div>
 
                 <div class="row g-4">
+
                     <div class="col-md-6">
                         <label class="zap-label">
                             Company Name <span class="zap-required">*</span>
                         </label>
+
                         <input type="text"
                                name="name"
                                id="companyNameInput"
@@ -432,7 +507,10 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label class="zap-label">Company Code <span class="zap-required">*</span></label>
+                        <label class="zap-label">
+                            Company Code <span class="zap-required">*</span>
+                        </label>
+
                         <input type="text"
                                name="company_code"
                                class="zap-control"
@@ -442,25 +520,36 @@
                     </div>
 
                     <div class="col-12">
-                        <label class="zap-label">Company Logo</label>
+
+                        <label class="zap-label">
+                            Company Logo
+                        </label>
 
                         @if($company?->logo)
+
                             <div class="zap-remove mb-3">
+
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="fas fa-check-circle"></i>
                                     <span>Current company logo is uploaded.</span>
                                 </div>
+
                                 <div class="form-check mt-2 mb-0">
+
                                     <input type="checkbox"
                                            name="remove_logo"
                                            id="remove_logo"
                                            value="1"
                                            class="form-check-input">
+
                                     <label for="remove_logo" class="form-check-label">
                                         Remove current logo
                                     </label>
+
                                 </div>
+
                             </div>
+
                         @endif
 
                         <input type="file"
@@ -474,19 +563,25 @@
                         </small>
 
                         @error('logo')
-                            <div class="text-danger small mt-1">{{ $message }}</div>
+                            <div class="text-danger small mt-1">
+                                {{ $message }}
+                            </div>
                         @enderror
+
                     </div>
+
                 </div>
             </div>
         </div>
 
-        {{-- Contact Information --}}
+        {{-- CONTACT INFORMATION --}}
         <div class="zap-card">
+
             <div class="zap-card-header">
                 <div class="zap-section-icon">
                     <i class="fas fa-address-card"></i>
                 </div>
+
                 <div>
                     <h5>Contact Information</h5>
                     <small>Company communication and registration details</small>
@@ -494,11 +589,14 @@
             </div>
 
             <div class="zap-card-body">
+
                 <div class="row g-4">
 
                     <div class="col-md-6">
                         <label class="zap-label">Email Address</label>
-                        <input type="email" name="email"
+
+                        <input type="email"
+                               name="email"
                                class="zap-control"
                                value="{{ old('email', $company?->email) }}"
                                placeholder="company@example.com">
@@ -506,7 +604,9 @@
 
                     <div class="col-md-6">
                         <label class="zap-label">Phone Number</label>
-                        <input type="text" name="phone"
+
+                        <input type="text"
+                               name="phone"
                                class="zap-control"
                                value="{{ old('phone', $company?->phone) }}"
                                placeholder="Enter phone number">
@@ -514,7 +614,9 @@
 
                     <div class="col-md-6">
                         <label class="zap-label">GST Number</label>
-                        <input type="text" name="gst_number"
+
+                        <input type="text"
+                               name="gst_number"
                                class="zap-control text-uppercase"
                                value="{{ old('gst_number', $company?->gst_number) }}"
                                placeholder="Enter GST number">
@@ -522,7 +624,9 @@
 
                     <div class="col-md-6">
                         <label class="zap-label">PAN Number</label>
-                        <input type="text" name="pan_number"
+
+                        <input type="text"
+                               name="pan_number"
                                class="zap-control text-uppercase"
                                value="{{ old('pan_number', $company?->pan_number) }}"
                                placeholder="Enter PAN number">
@@ -532,12 +636,14 @@
             </div>
         </div>
 
-        {{-- Address --}}
+        {{-- COMPANY ADDRESS --}}
         <div class="zap-card">
+
             <div class="zap-card-header">
                 <div class="zap-section-icon">
                     <i class="fas fa-location-dot"></i>
                 </div>
+
                 <div>
                     <h5>Company Address</h5>
                     <small>Registered business address and location</small>
@@ -545,10 +651,12 @@
             </div>
 
             <div class="zap-card-body">
+
                 <div class="row g-4">
 
                     <div class="col-12">
                         <label class="zap-label">Full Address</label>
+
                         <textarea name="address"
                                   class="zap-control"
                                   rows="3"
@@ -557,7 +665,9 @@
 
                     <div class="col-md-4">
                         <label class="zap-label">City</label>
-                        <input type="text" name="city"
+
+                        <input type="text"
+                               name="city"
                                class="zap-control"
                                value="{{ old('city', $company?->city) }}"
                                placeholder="City">
@@ -565,7 +675,9 @@
 
                     <div class="col-md-4">
                         <label class="zap-label">State</label>
-                        <input type="text" name="state"
+
+                        <input type="text"
+                               name="state"
                                class="zap-control"
                                value="{{ old('state', $company?->state) }}"
                                placeholder="State">
@@ -573,7 +685,9 @@
 
                     <div class="col-md-4">
                         <label class="zap-label">Pincode</label>
-                        <input type="text" name="pincode"
+
+                        <input type="text"
+                               name="pincode"
                                class="zap-control"
                                value="{{ old('pincode', $company?->pincode) }}"
                                placeholder="Pincode">
@@ -583,12 +697,14 @@
             </div>
         </div>
 
-        {{-- POS Tax Policy --}}
+        {{-- POS TAX POLICY --}}
         <div class="zap-card">
+
             <div class="zap-card-header">
                 <div class="zap-section-icon">
                     <i class="fas fa-receipt"></i>
                 </div>
+
                 <div>
                     <h5>POS Tax Pricing Policy</h5>
                     <small>Configure how GST is treated during retail billing</small>
@@ -596,7 +712,9 @@
             </div>
 
             <div class="zap-card-body">
+
                 <div class="zap-policy">
+
                     <div class="zap-policy-title">
                         <i class="fas fa-calculator me-2"></i>
                         Tax Calculation Preference
@@ -614,6 +732,7 @@
                             id="tax_pricing_policy"
                             class="zap-control"
                             required>
+
                         <option value="exclusive"
                             {{ old('tax_pricing_policy', $taxPricingPolicy) === 'exclusive' ? 'selected' : '' }}>
                             Tax Exclusive — Add GST to product price
@@ -623,53 +742,82 @@
                             {{ old('tax_pricing_policy', $taxPricingPolicy) === 'inclusive' ? 'selected' : '' }}>
                             Tax Inclusive — GST is already included in product price
                         </option>
+
                     </select>
+
                 </div>
             </div>
         </div>
 
-        {{-- Actions --}}
+        {{-- SAVE ACTION --}}
         <div class="zap-card">
+
             <div class="zap-footer">
+
                 <button type="submit" class="zap-btn zap-btn-primary">
                     <i class="fas fa-save"></i>
                     Save Company Profile
                 </button>
+
             </div>
         </div>
 
     </form>
 </div>
 
+{{-- LIVE PREVIEW --}}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
     const nameInput = document.getElementById('companyNameInput');
     const namePreview = document.getElementById('companyNamePreview');
+
     const logoInput = document.getElementById('logo');
     const logoPreview = document.getElementById('companyLogoPreview');
+
     const logoPlaceholder = document.getElementById('companyLogoPlaceholder');
     const removeLogo = document.getElementById('remove_logo');
 
+    // COMPANY NAME LIVE PREVIEW
     if (nameInput && namePreview) {
+
         nameInput.addEventListener('input', function () {
             namePreview.textContent = this.value.trim() || 'ZAPCODEX';
         });
+
     }
 
+    // LOGO LIVE PREVIEW
     if (logoInput) {
+
         logoInput.addEventListener('change', function () {
+
             const file = this.files && this.files[0];
 
             if (!file) return;
 
-            if (!file.type.startsWith('image/')) {
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+
+                alert('Please upload a JPG, PNG or WebP image.');
+
                 this.value = '';
                 return;
+
+            }
+
+            if (file.size > 2 * 1024 * 1024) {
+
+                alert('Logo size must not exceed 2 MB.');
+
+                this.value = '';
+                return;
+
             }
 
             const reader = new FileReader();
 
             reader.onload = function (event) {
+
                 logoPreview.src = event.target.result;
                 logoPreview.style.display = 'block';
 
@@ -680,15 +828,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (removeLogo) {
                     removeLogo.checked = false;
                 }
+
             };
 
             reader.readAsDataURL(file);
+
         });
+
     }
 
+    // REMOVE CURRENT LOGO
     if (removeLogo) {
+
         removeLogo.addEventListener('change', function () {
+
             if (this.checked) {
+
                 logoPreview.style.display = 'none';
 
                 if (logoPlaceholder) {
@@ -698,15 +853,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (logoInput) {
                     logoInput.value = '';
                 }
-            } else {
-                logoPreview.style.display = 'block';
 
-                if (logoPlaceholder) {
-                    logoPlaceholder.style.display = 'none';
+            } else {
+
+                if (logoPreview.src) {
+                    logoPreview.style.display = 'block';
+
+                    if (logoPlaceholder) {
+                        logoPlaceholder.style.display = 'none';
+                    }
                 }
+
             }
+
         });
+
     }
+
 });
 </script>
+
 @endsection

@@ -31,13 +31,24 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        // Clear previous 2FA verification.
+        $request->session()->forget('two_factor_verified');
+
         app(ActivityLogger::class)->log(
             'Authentication',
-            'Login',
-            'User logged in successfully.'
+            'Login Initiated',
+            'Password accepted. Security verification is pending.'
         );
 
-        return redirect()->intended(route('dashboard'));
+        $user = Auth::user();
+
+        // If 2FA is already enabled, ask for authenticator verification.
+        if ($user->two_factor_confirmed_at) {
+            return redirect()->route('two-factor.challenge');
+        }
+
+        // If 2FA is not enabled, open Security Settings first.
+        return redirect()->route('settings.security');
     }
 
     public function logout(Request $request)

@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\AuthController;
@@ -11,6 +10,8 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\BranchInvoiceSequenceController;
 use App\Http\Controllers\BranchReportController;
+use App\Http\Controllers\WholesaleSalesController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\GstReportController;
 use App\Http\Controllers\BranchStockController;
 use App\Http\Controllers\CustomerOutstandingReportController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ExpenseReportController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ProductAttributeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
@@ -47,17 +49,46 @@ use Illuminate\Support\Facades\Route;
 // ======================================================
 
 Route::middleware('guest')->group(function () {
+
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.submit');
+
+});
+
+
+// ======================================================
+// TWO-FACTOR AUTHENTICATION ROUTES
+// These routes require login, but NOT completed 2FA.
+// ======================================================
+
+Route::middleware('auth')->group(function () {
+
+    Route::get('/security/setup', [TwoFactorController::class, 'showSetup'])
+        ->name('two-factor.setup');
+
+    Route::post('/security/setup', [TwoFactorController::class, 'confirmSetup'])
+        ->middleware('throttle:5,1')
+        ->name('two-factor.confirm');
+
+    Route::get('/security/recovery-codes', [TwoFactorController::class, 'showRecoveryCodes'])
+        ->name('two-factor.recovery');
+
+    Route::get('/security/verify', [TwoFactorController::class, 'showChallenge'])
+        ->name('two-factor.challenge');
+
+    Route::post('/security/verify', [TwoFactorController::class, 'verifyChallenge'])
+        ->middleware('throttle:5,1')
+        ->name('two-factor.verify');
+
 });
 
 
 // ======================================================
 // SIGNED PUBLIC INVOICE
-// Keep accessible without login through valid signed URL
+// Accessible without login through a valid signed URL.
 // ======================================================
 
 Route::get('/shared/retail-invoice/{sale}', [RetailPosController::class, 'shareA4Invoice'])
@@ -66,13 +97,24 @@ Route::get('/shared/retail-invoice/{sale}', [RetailPosController::class, 'shareA
 
 
 // ======================================================
-// PROTECTED APPLICATION ROUTES
+// LOGOUT ROUTE
+// Logout must work even if 2FA is not completed.
 // ======================================================
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->post('/logout', [AuthController::class, 'logout'])
+    ->name('logout');
+
+
+// ======================================================
+// PROTECTED APPLICATION ROUTES
+// Every application page requires completed 2FA.
+// ======================================================
+
+Route::middleware(['auth', '2fa'])->group(function () {
+
 
     // --------------------------------------------------
-    // DASHBOARD & LOGOUT
+    // DASHBOARD
     // --------------------------------------------------
 
     Route::get('/', function () {
@@ -82,9 +124,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:DASHBOARD_VIEW')
         ->name('dashboard');
-
-    Route::post('/logout', [AuthController::class, 'logout'])
-        ->name('logout');
 
 
     // --------------------------------------------------
@@ -164,6 +203,21 @@ Route::middleware('auth')->group(function () {
     Route::put('/settings/company', [CompanySettingsController::class, 'update'])
         ->middleware('permission:COMPANY_SETTINGS_EDIT')
         ->name('settings.company.update');
+
+        // --------------------------------------------------
+// PERSONAL SECURITY SETTINGS (2FA)
+// --------------------------------------------------
+
+Route::get('/settings/security', [TwoFactorController::class, 'showSecuritySettings'])
+    ->name('settings.security');
+
+Route::post('/settings/security/enable', [TwoFactorController::class, 'startSetup'])
+    ->middleware('throttle:5,1')
+    ->name('settings.security.enable');
+
+Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'])
+    ->middleware('throttle:5,1')
+    ->name('settings.security.disable');
 
 
     // --------------------------------------------------
@@ -251,7 +305,6 @@ Route::middleware('auth')->group(function () {
 
     // --------------------------------------------------
     // CATEGORY & BRAND MANAGEMENT
-    // Use existing product permission codes
     // --------------------------------------------------
 
     Route::resource('categories', CategoryController::class)
@@ -269,8 +322,6 @@ Route::middleware('auth')->group(function () {
 
     // --------------------------------------------------
     // BRANCH-WISE STOCK
-    // Keep controller's action-specific ADD / REMOVE /
-    // CORRECT checks in place.
     // --------------------------------------------------
 
     Route::get('/inventory/stock', [BranchStockController::class, 'index'])
@@ -406,6 +457,48 @@ Route::middleware('auth')->group(function () {
         ->name('purchase-returns.complete');
 
 
+
+
+    // --------------------------------------------------
+    // EXPENSE MANAGEMENT
+    // --------------------------------------------------
+
+    Route::get('/expenses', [ExpenseController::class, 'index'])
+        ->middleware('permission:EXPENSES_VIEW')
+        ->name('expenses.index');
+
+    Route::get('/expenses/create', [ExpenseController::class, 'create'])
+        ->middleware('permission:EXPENSES_CREATE')
+        ->name('expenses.create');
+
+    Route::post('/expenses', [ExpenseController::class, 'store'])
+        ->middleware('permission:EXPENSES_CREATE')
+        ->name('expenses.store');
+
+    Route::get('/expenses/{expense}', [ExpenseController::class, 'show'])
+        ->middleware('permission:EXPENSES_VIEW')
+        ->name('expenses.show');
+
+    Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])
+        ->middleware('permission:EXPENSES_EDIT')
+        ->name('expenses.edit');
+
+    Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])
+        ->middleware('permission:EXPENSES_EDIT')
+        ->name('expenses.update');
+
+    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])
+        ->middleware('permission:EXPENSES_DELETE')
+        ->name('expenses.destroy');
+
+    Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])
+        ->middleware('permission:EXPENSES_APPROVE')
+        ->name('expenses.approve');
+
+    Route::post('/expenses/{expense}/cancel', [ExpenseController::class, 'cancel'])
+        ->middleware('permission:EXPENSES_APPROVE')
+        ->name('expenses.cancel');
+
     // --------------------------------------------------
     // UNIT MANAGEMENT
     // --------------------------------------------------
@@ -538,6 +631,31 @@ Route::middleware('auth')->group(function () {
 
 
     // --------------------------------------------------
+    // WHOLESALE BILLING
+    // --------------------------------------------------
+
+    Route::get('/wholesale-sales', [WholesaleSalesController::class, 'index'])
+        ->middleware('permission:WHOLESALE_SALES_VIEW')
+        ->name('wholesale-sales.index');
+
+    Route::get('/wholesale-sales/product-lookup', [WholesaleSalesController::class, 'productLookup'])
+        ->middleware('permission:WHOLESALE_SALES_VIEW')
+        ->name('wholesale-sales.product-lookup');
+
+    Route::post('/wholesale-sales/checkout', [WholesaleSalesController::class, 'checkout'])
+        ->middleware('permission:WHOLESALE_SALES_CREATE')
+        ->name('wholesale-sales.checkout');
+
+    Route::get('/wholesale-sales/{sale}/invoice', [WholesaleSalesController::class, 'invoice'])
+        ->middleware('permission:WHOLESALE_SALES_VIEW')
+        ->name('wholesale-sales.invoice');
+
+    Route::get('/wholesale-sales/category-lookup', [WholesaleSalesController::class, 'categoryLookup'])
+        ->middleware('permission:WHOLESALE_SALES_VIEW')
+        ->name('wholesale-sales.category-lookup');
+
+
+    // --------------------------------------------------
     // SALES HISTORY
     // --------------------------------------------------
 
@@ -631,46 +749,49 @@ Route::middleware('auth')->group(function () {
         ->middleware('permission:ACTIVITY_LOGS_VIEW')
         ->name('activity-logs.index');
 
-
-    // --------------------------------------------------
-    // WORK & TIME LOGS - TASKS
-    // --------------------------------------------------
-
- 
 });
 
 
-    // ACTIVITY LOGS
-    Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+// ======================================================
+// ADDITIONAL PROTECTED ROUTES
+// ======================================================
+
+Route::middleware(['auth', '2fa'])->group(function () {
+
+
+    // --------------------------------------------------
+    // SESSION MANAGEMENT
+    // --------------------------------------------------
+
+    Route::get('/session-management', [SessionManagementController::class, 'index'])
         ->middleware('permission:ACTIVITY_LOGS_VIEW')
-        ->name('activity-logs.index');
+        ->name('session-management.index');
+
+    Route::delete('/session-management/{sessionId}', [SessionManagementController::class, 'destroy'])
+        ->middleware('permission:ACTIVITY_LOGS_VIEW')
+        ->name('session-management.destroy');
+
+    Route::delete('/session-management/user/{userId}', [SessionManagementController::class, 'destroyUser'])
+        ->middleware('permission:ACTIVITY_LOGS_VIEW')
+        ->name('session-management.user.destroy');
 
 
-        // SESSION MANAGEMENT
-Route::get('/session-management', [SessionManagementController::class, 'index'])
-    ->middleware('permission:ACTIVITY_LOGS_VIEW')
-    ->name('session-management.index');
+    // --------------------------------------------------
+    // APPROVAL REQUESTS
+    // --------------------------------------------------
+    // --------------------------------------------------
+    // APPROVAL REQUESTS
+    // --------------------------------------------------
 
-Route::delete('/session-management/{sessionId}', [SessionManagementController::class, 'destroy'])
-    ->middleware('permission:ACTIVITY_LOGS_VIEW')
-    ->name('session-management.destroy');
-
-Route::delete('/session-management/user/{userId}', [SessionManagementController::class, 'destroyUser'])
-    ->middleware('permission:ACTIVITY_LOGS_VIEW')
-    ->name('session-management.user.destroy');
-
-
-    // Approval Requests
-Route::middleware('permission:ACTIVITY_LOGS_VIEW')->group(function () {
     Route::get('/approval-requests', [ApprovalRequestController::class, 'index'])
+        ->middleware('permission:APPROVAL_REQUESTS_VIEW')
         ->name('approval-requests.index');
 
-    Route::post('/approval-requests', [ApprovalRequestController::class, 'store'])
-        ->name('approval-requests.store');
-
     Route::post('/approval-requests/{approvalRequest}/approve', [ApprovalRequestController::class, 'approve'])
+        ->middleware('permission:APPROVAL_REQUESTS_APPROVE')
         ->name('approval-requests.approve');
 
     Route::post('/approval-requests/{approvalRequest}/reject', [ApprovalRequestController::class, 'reject'])
+        ->middleware('permission:APPROVAL_REQUESTS_REJECT')
         ->name('approval-requests.reject');
 });

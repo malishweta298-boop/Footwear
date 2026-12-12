@@ -71,6 +71,10 @@ class PermissionSeeder extends Seeder
                 'View', 'Create', 'Edit', 'Delete', 'Approve',
             ],
 
+            'Approval Requests' => [
+                'View', 'Approve', 'Reject',
+            ],
+
             'Reports' => [
                 'View', 'Export', 'Print',
             ],
@@ -91,7 +95,11 @@ class PermissionSeeder extends Seeder
         foreach ($modules as $module => $actions) {
             foreach ($actions as $action) {
                 $code = strtoupper(
-                    preg_replace('/[^A-Za-z0-9]+/', '_', $module . '_' . $action)
+                    preg_replace(
+                        '/[^A-Za-z0-9]+/',
+                        '_',
+                        $module . '_' . $action
+                    )
                 );
 
                 DB::table('permissions')->updateOrInsert(

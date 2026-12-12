@@ -119,16 +119,20 @@ class ExpenseReportController extends Controller
             ")
             ->first();
 
-        $expenses = (clone $expenseQuery)
-            ->select(
-                'expenses.*',
-                'branches.branch_name',
-                'expense_categories.category_name'
-            )
-            ->orderByDesc('expenses.expense_date')
-            ->orderByDesc('expenses.id')
-            ->paginate(15)
-            ->withQueryString();
+        $isPrint = $request->boolean('print');
+
+$expensesQuery = (clone $expenseQuery)
+    ->select(
+        'expenses.*',
+        'branches.branch_name',
+        'expense_categories.category_name'
+    )
+    ->orderByDesc('expenses.expense_date')
+    ->orderByDesc('expenses.id');
+
+$expenses = $isPrint
+    ? $expensesQuery->get()
+    : $expensesQuery->paginate(15)->withQueryString();
 
         $categorySummary = (clone $expenseQuery)
             ->select('expense_categories.category_name')
@@ -171,7 +175,8 @@ class ExpenseReportController extends Controller
             'categorySummary',
             'paymentSummary',
             'branchSummary',
-            'validated'
+            'validated',
+'isPrint'
         ));
     }
 }

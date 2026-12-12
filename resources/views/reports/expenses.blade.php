@@ -139,6 +139,52 @@
     }
     .zap-ui .zap-note i { margin-top:3px; color:var(--blue); }
 
+    .print-heading { display:none; }
+
+    @media print {
+        @page { size: A4 landscape; margin: 12mm; }
+        html, body { background:#fff !important; color:#172B45 !important; font-family:Arial, sans-serif !important; }
+        body { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+        .main-header, .main-sidebar, .main-footer, .control-sidebar, .breadcrumb,
+        .no-print, .zap-filter-card, .zap-section, .zap-note, .zap-table-foot, .pagination { display:none !important; }
+        .content-wrapper, .content, .container-fluid { margin:0 !important; padding:0 !important; width:100% !important; }
+        .print-heading { display:block !important; margin:0 0 16px !important; padding:0 0 12px !important; border-bottom:3px solid #17375C !important; }
+        .print-company-row { display:flex; align-items:center; gap:13px; min-height:62px; margin-bottom:12px; }
+        .print-logo-wrap { width:58px; height:58px; flex:0 0 58px; display:flex; align-items:center; justify-content:center; }
+        .print-company-logo { max-width:58px; max-height:58px; object-fit:contain; }
+        .print-logo-fallback { width:52px; height:52px; display:flex; align-items:center; justify-content:center; border:2px solid #17375C; color:#17375C !important; font-size:25px; font-weight:800; }
+        .print-company-details { flex:1; }
+        .print-brand { color:#12294A !important; font-size:17px; font-weight:800; letter-spacing:.3px; }
+        .print-document-label { margin-top:3px; color:#64748B !important; font-size:8px; font-weight:700; letter-spacing:2px; }
+        .print-report-title { text-align:right; }
+        .print-heading h1 { margin:0; color:#12294A !important; font-size:23px; font-weight:800; }
+        .print-report-title span { display:block; margin-top:3px; color:#64748B !important; font-size:9px; }
+        .print-meta { display:grid; grid-template-columns:2fr 1.5fr 1fr 1.5fr; gap:10px; padding:10px 12px; background:#F1F5F9 !important; border:1px solid #D5DEE8; font-size:9px; }
+        .print-meta div { min-width:0; }
+        .print-meta small { display:block; margin-bottom:4px; color:#64748B !important; font-size:7px; font-weight:700; letter-spacing:.8px; }
+        .print-meta strong { display:block; color:#17375C !important; font-size:9px; font-weight:700; }
+        .zap-ui .zap-hero { display:none !important; }
+        .zap-ui .card { border:0 !important; border-radius:0 !important; box-shadow:none !important; overflow:visible !important; }
+        .zap-ui .card-header { padding:8px 0 !important; background:#EAF0F7 !important; border-top:1px solid #B9C9DA !important; border-bottom:1px solid #B9C9DA !important; }
+        .zap-ui .card-title { color:#12294A !important; font-size:11px !important; text-transform:uppercase; letter-spacing:.6px; }
+        .zap-ui .card-body { padding:0 !important; }
+        .zap-ui .table-responsive { overflow:visible !important; }
+        .zap-ui .table { width:100% !important; border-collapse:collapse !important; table-layout:auto !important; }
+        .zap-ui .table thead { display:table-header-group; }
+        .zap-ui .table th:nth-child(6), .zap-ui .table td:nth-child(6),
+        .zap-ui .table th:nth-child(7), .zap-ui .table td:nth-child(7) { display:none !important; }
+        .zap-ui .table thead th { padding:9px 8px !important; background:#17375C !important; color:#fff !important; border:1px solid #17375C !important; font-size:9px !important; }
+        .zap-ui .table td { padding:8px !important; border:1px solid #D5DEE8 !important; color:#263B55 !important; font-size:9px !important; }
+        .zap-ui .table tbody tr { break-inside:avoid; }
+        .zap-ui .table tfoot .print-total { display:table-row !important; }
+        .zap-ui .table tfoot th { padding:9px 8px !important; border:1px solid #17375C !important; background:#EAF0F7 !important; color:#12294A !important; font-size:10px !important; font-weight:800 !important; }
+        .zap-ui .zap-code { padding:0 !important; background:transparent !important; color:#17375C !important; font-size:9px !important; }
+        .zap-ui .zap-price { color:#12294A !important; font-size:9px !important; }
+        .print-signatures { display:grid !important; grid-template-columns:1fr 1fr 1fr; gap:35px; margin-top:55px; page-break-inside:avoid; }
+        .print-signature { padding-top:7px; border-top:1px solid #718096; text-align:center; color:#52657D !important; font-size:9px; }
+        a { color:inherit !important; text-decoration:none !important; }
+    }
+
     @media (max-width:575.98px) {
         .zap-ui .zap-hero { padding:1.2rem; }
     }
@@ -149,6 +195,43 @@
 </style>
 
 <div class="container-fluid zap-ui zap-reports">
+
+    @if($isPrint)
+        @php
+            $printBranch = $selectedBranchId
+                ? $branches->firstWhere('id', (int) $selectedBranchId)
+                : null;
+            $printBranchName = $printBranch->branch_name ?? 'All Branches';
+            $companyName = $company?->name ?? 'ZAPCODEX Footwear';
+        @endphp
+
+        <div class="print-heading">
+            <div class="print-company-row">
+                <div class="print-logo-wrap">
+                    @if(!empty($company?->logo))
+                        <img src="{{ asset('storage/' . $company->logo) }}" alt="{{ $companyName }} Logo" class="print-company-logo">
+                    @else
+                        <div class="print-logo-fallback">{{ strtoupper(substr($companyName, 0, 1)) }}</div>
+                    @endif
+                </div>
+                <div class="print-company-details">
+                    <div class="print-brand">{{ $companyName }}</div>
+                    <div class="print-document-label">FINANCIAL REPORT</div>
+                </div>
+                <div class="print-report-title">
+                    <h1>Expense Report</h1>
+                    <span>Branch-wise Expense Register</span>
+                </div>
+            </div>
+
+            <div class="print-meta">
+                <div><small>REPORTING PERIOD</small><strong>{{ \Carbon\Carbon::parse($fromDate)->format('d M Y') }} – {{ \Carbon\Carbon::parse($toDate)->format('d M Y') }}</strong></div>
+                <div><small>BRANCH</small><strong>{{ $printBranchName }}</strong></div>
+                <div><small>TOTAL RECORDS</small><strong>{{ $expenses->count() }}</strong></div>
+                <div><small>GENERATED ON</small><strong>{{ now()->format('d M Y, h:i A') }}</strong></div>
+            </div>
+        </div>
+    @endif
 
     {{-- Page Header --}}
     <div class="zap-hero">
@@ -161,7 +244,10 @@
             </div>
         </div>
 
-        <div class="zap-hero-actions">
+        <div class="zap-hero-actions no-print">
+            <a href="{{ route('reports.expenses.index', array_merge(request()->query(), ['print' => 1])) }}" class="zap-btn is-primary">
+                <i class="fas fa-print"></i> Print Report
+            </a>
             <span class="zap-hero-tag">Expense Analytics</span>
         </div>
     </div>
@@ -475,25 +561,49 @@
                         </tr>
                     @endforelse
                 </tbody>
+                <tfoot>
+                    <tr class="print-total">
+                        <th colspan="5">Grand Total</th>
+                        <th class="text-end">₹{{ number_format($summary->total_expenses ?? 0, 2) }}</th>
+                    </tr>
+                </tfoot>
             </table>
         </div>
 
-        @if($expenses->hasPages())
+        @if(!$isPrint && $expenses->hasPages())
             <div class="zap-table-foot">
                 {{ $expenses->links() }}
             </div>
         @endif
     </div>
 
-    <div class="zap-note">
-        <i class="fas fa-circle-info"></i>
-        <span>
-            Report period: {{ \Carbon\Carbon::parse($fromDate)->format('d M Y') }}
-            to {{ \Carbon\Carbon::parse($toDate)->format('d M Y') }}.
-            Cancelled and draft expenses are shown separately from approved expenses.
-        </span>
-    </div>
+    @if($isPrint)
+        <div class="print-signatures">
+            <div class="print-signature">Prepared By</div>
+            <div class="print-signature">Checked By</div>
+            <div class="print-signature">Authorised Signatory</div>
+        </div>
+    @endif
+
+    @unless($isPrint)
+        <div class="zap-note">
+            <i class="fas fa-circle-info"></i>
+            <span>
+                Report period: {{ \Carbon\Carbon::parse($fromDate)->format('d M Y') }}
+                to {{ \Carbon\Carbon::parse($toDate)->format('d M Y') }}.
+                Cancelled and draft expenses are shown separately from approved expenses.
+            </span>
+        </div>
+    @endunless
 
 </div>
+
+@if($isPrint)
+    <script>
+        window.addEventListener('load', function () {
+            window.setTimeout(function () { window.print(); }, 300);
+        });
+    </script>
+@endif
 
 @endsection

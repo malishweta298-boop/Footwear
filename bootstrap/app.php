@@ -12,9 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias([
-            'permission' => CheckPermission::class,
-        ]);
+       $middleware->alias([
+    'permission' => CheckPermission::class,
+    '2fa' => \App\Http\Middleware\EnsureTwoFactorVerified::class,
+]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

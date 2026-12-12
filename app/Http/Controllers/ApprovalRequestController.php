@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\ApprovalRequest;
+use App\Models\Expense;
+use App\Models\BankAccount;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ApprovalRequestController extends Controller
 {
@@ -74,13 +77,109 @@ class ApprovalRequestController extends Controller
             return back()->with('error', 'You cannot review your own request.');
         }
 
-        $approvalRequest->update([
-            'status' => $status,
-            'reviewed_by' => $user->id,
-            'reviewed_at' => now(),
-            'review_remarks' => request('review_remarks'),
-        ]);
+        $result = DB::transaction(function () use ($approvalRequest, $status, $user) {
 
-        return back()->with('success', 'Request ' . $status . ' successfully.');
+            $approvalRequest = ApprovalRequest::whereKey($approvalRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($approvalRequest->status !== 'pending') {
+                return 'already_reviewed';
+            }
+
+            if ($approvalRequest->module_name === 'Expenses') {
+
+                $expenseId = $approvalRequest->request_data['expense_id'] ?? null;
+
+                if (!$expenseId) {
+                    return 'expense_missing';
+                }
+
+                $expense = Expense::where('company_id', $user->company_id)
+                    ->where('branch_id', $approvalRequest->branch_id)
+                    ->whereKey($expenseId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$expense || $expense->status !== 'draft') {
+                    return 'expense_unavailable';
+                }
+
+                if ($status === 'approved') {
+
+                    // Deduct only expenses paid through a bank account.
+                    if ($expense->payment_method === 'bank') {
+
+                        $bankAccount = BankAccount::where('company_id', $user->company_id)
+                            ->whereKey($expense->bank_account_id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (!$bankAccount) {
+                            return 'bank_account_missing';
+                        }
+
+                        $balanceInPaise = (int) round(
+                            (float) $bankAccount->current_balance * 100
+                        );
+
+                        $expenseInPaise = (int) round(
+                            (float) $expense->total_amount * 100
+                        );
+
+                        if ($balanceInPaise < $expenseInPaise) {
+                            return 'insufficient_balance';
+                        }
+
+                        $bankAccount->decrement(
+                            'current_balance',
+                            $expense->total_amount
+                        );
+                    }
+
+                    $expense->update([
+                        'status' => 'approved',
+                        'approved_by' => $user->id,
+                        'approved_at' => now(),
+                    ]);
+                }
+            }
+
+            $approvalRequest->update([
+                'status' => $status,
+                'reviewed_by' => $user->id,
+                'reviewed_at' => now(),
+                'review_remarks' => request('review_remarks'),
+            ]);
+
+            return 'success';
+        });
+
+        if ($result === 'already_reviewed') {
+            return back()->with('error', 'This request has already been reviewed.');
+        }
+
+        if ($result === 'expense_missing') {
+            return back()->with('error', 'The expense linked to this request could not be found.');
+        }
+
+        if ($result === 'expense_unavailable') {
+            return back()->with('error', 'The linked expense is unavailable or is no longer a draft.');
+        }
+
+        if ($result === 'bank_account_missing') {
+            return back()->with('error', 'The selected bank account could not be found.');
+        }
+
+        if ($result === 'insufficient_balance') {
+            return back()->with('error', 'Insufficient bank balance. Expense was not approved.');
+        }
+
+        return back()->with(
+            'success',
+            $status === 'approved'
+                ? 'Request approved successfully.'
+                : 'Request rejected successfully.'
+        );
     }
 }

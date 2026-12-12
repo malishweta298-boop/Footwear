@@ -59,4 +59,9 @@ class ProductVariant extends Model
     {
         return $this->hasMany(StockMovement::class);
     }
+
+    public function productPrices(): HasMany
+    {
+        return $this->hasMany(ProductPrice::class);
+    }
 }
