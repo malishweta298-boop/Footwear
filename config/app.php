@@ -117,9 +117,11 @@ return [
     |
     */
 
-    'maintenance' => [
-        'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
-        'store' => env('APP_MAINTENANCE_STORE', 'database'),
-    ],
+   'maintenance' => [
+    'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
+    'store' => env('APP_MAINTENANCE_STORE', 'database'),
+],
+
+'backup_restore_password' => env('BACKUP_RESTORE_PASSWORD'),
 
 ];

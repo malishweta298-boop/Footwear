@@ -28,6 +28,7 @@ use App\Http\Controllers\ExpenseReportController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ProductAttributeController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseReportController;
 use App\Http\Controllers\PurchaseReturnController;
@@ -218,6 +219,40 @@ Route::post('/settings/security/enable', [TwoFactorController::class, 'startSetu
 Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'])
     ->middleware('throttle:5,1')
     ->name('settings.security.disable');
+
+
+
+    // --------------------------------------------------
+    // BACKUP MANAGEMENT
+    // --------------------------------------------------
+
+    Route::get('/settings/backups', [BackupController::class, 'index'])
+        ->middleware('permission:BACKUP_MANAGEMENT_VIEW')
+        ->name('backups.index');
+
+    Route::post('/settings/backups', [BackupController::class, 'store'])
+        ->middleware('permission:BACKUP_MANAGEMENT_CREATE')
+        ->name('backups.store');
+
+        Route::delete('/settings/backups/bulk-delete', [BackupController::class, 'bulkDestroy'])
+    ->middleware('permission:BACKUP_MANAGEMENT_DELETE')
+    ->name('backups.bulk-destroy');
+
+    Route::get('/settings/backups/{backup}/download', [BackupController::class, 'download'])
+        ->middleware('permission:BACKUP_MANAGEMENT_VIEW')
+        ->name('backups.download');
+
+    Route::delete('/settings/backups/{backup}', [BackupController::class, 'destroy'])
+        ->middleware('permission:BACKUP_MANAGEMENT_DELETE')
+        ->name('backups.destroy');
+
+    Route::post('/settings/backups/{backup}/restore', [BackupController::class, 'restore'])
+        ->middleware('permission:BACKUP_MANAGEMENT_DELETE')
+        ->name('backups.restore');
+
+    Route::put('/settings/backups/settings', [BackupController::class, 'updateSettings'])
+        ->middleware('permission:BACKUP_SETTINGS_EDIT')
+        ->name('backups.settings.update');
 
 
     // --------------------------------------------------
@@ -795,3 +830,5 @@ Route::middleware(['auth', '2fa'])->group(function () {
         ->middleware('permission:APPROVAL_REQUESTS_REJECT')
         ->name('approval-requests.reject');
 });
+
+Route::get('/php-runtime-check', function () { return response()->json(['binary' => PHP_BINARY, 'sapi' => PHP_SAPI, 'ini' => php_ini_loaded_file()]); });

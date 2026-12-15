@@ -486,10 +486,78 @@
                 transform: none;
             }
         }
+
+
+/* =====================================
+   ZAPCODEX GLOBAL PAGE LOADER
+===================================== */
+
+#zap-page-loader {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 999999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+#zap-page-loader.active {
+    opacity: 1;
+}
+
+#zap-page-loader .zap-loader-bar {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(
+        90deg,
+        #24507F,
+        #8DB2DA,
+        #3F73AD
+    );
+    border-radius: 0 5px 5px 0;
+    box-shadow: 0 0 10px rgba(63, 115, 173, .45);
+    transition: width .35s ease;
+}
+
+#zap-page-loader.active .zap-loader-bar {
+    width: 85%;
+    animation: zap-loader-progress 1.5s ease-in-out infinite;
+}
+
+@keyframes zap-loader-progress {
+    0% {
+        width: 10%;
+        margin-left: 0;
+    }
+    50% {
+        width: 65%;
+        margin-left: 20%;
+    }
+    100% {
+        width: 10%;
+        margin-left: 90%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #zap-page-loader,
+    #zap-page-loader .zap-loader-bar {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
     </style>
 </head>
 
 <body class="layout-fixed sidebar-expand-lg sidebar-open bg-body-tertiary">
+    <!-- ZAPCODEX Global Page Loader -->
+<div id="zap-page-loader" aria-hidden="true">
+    <div class="zap-loader-bar"></div>
+</div>
 
 <div class="app-wrapper">
 
@@ -979,30 +1047,47 @@
                     @endif
 
                     {{-- System Settings --}}
-                    @if($user && $user->hasAnyPermission(['COMPANY_SETTINGS_VIEW', 'COMPANY_SETTINGS_EDIT']))
-                        <li class="nav-item {{ request()->routeIs('settings.*') ? 'menu-open' : '' }}">
+                    @if($user && $user->hasAnyPermission([
+                        'COMPANY_SETTINGS_VIEW',
+                        'COMPANY_SETTINGS_EDIT',
+                        'BACKUP_MANAGEMENT_VIEW'
+                    ]))
+                        <li class="nav-item {{ request()->routeIs('settings.*', 'backups.*') ? 'menu-open' : '' }}">
                             <a href="#"
-                               class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
+                               class="nav-link {{ request()->routeIs('settings.*', 'backups.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-gear"></i>
                                 <p>System Settings <i class="right fas fa-angle-right"></i></p>
                             </a>
 
                             <ul class="nav nav-treeview">
-                                <li class="nav-item">
-                                    <a href="{{ route('settings.company.edit') }}"
-                                       class="nav-link {{ request()->routeIs('settings.company.*') ? 'active' : '' }}">
-                                        <i class="far fa-circle nav-icon"></i>
-                                        <p>Company Profile</p>
-                                    </a>
-                                </li>
+                                @if($user->hasAnyPermission(['COMPANY_SETTINGS_VIEW', 'COMPANY_SETTINGS_EDIT']))
+                                    <li class="nav-item">
+                                        <a href="{{ route('settings.company.edit') }}"
+                                           class="nav-link {{ request()->routeIs('settings.company.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Company Profile</p>
+                                        </a>
+                                    </li>
 
-                                <li class="nav-item">
-                                    <a href="{{ route('settings.security') }}"
-                                       class="nav-link {{ request()->routeIs('settings.security') ? 'active' : '' }}">
-                                        <i class="fas fa-shield-alt nav-icon"></i>
-                                        <p>Security</p>
-                                    </a>
-                                </li>
+                                    <li class="nav-item">
+                                        <a href="{{ route('settings.security') }}"
+                                           class="nav-link {{ request()->routeIs('settings.security') ? 'active' : '' }}">
+                                            <i class="fas fa-shield-alt nav-icon"></i>
+                                            <p>Security</p>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                {{-- Backup Management --}}
+                                @if($user->hasPermission('BACKUP_MANAGEMENT_VIEW'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('backups.index') }}"
+                                           class="nav-link {{ request()->routeIs('backups.*') ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Backup Management</p>
+                                        </a>
+                                    </li>
+                                @endif
                             </ul>
                         </li>
                     @endif
@@ -1043,6 +1128,86 @@
     </footer>
 
 </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const loader = document.getElementById('zap-page-loader');
+
+    if (!loader) return;
+
+    let isLoading = false;
+
+    function showLoader() {
+        if (isLoading) return;
+
+        isLoading = true;
+        loader.classList.add('active');
+        loader.setAttribute('aria-hidden', 'false');
+    }
+
+    function hideLoader() {
+        isLoading = false;
+        loader.classList.remove('active');
+        loader.setAttribute('aria-hidden', 'true');
+    }
+
+    // Internal page navigation
+    document.addEventListener('click', function (event) {
+
+        const link = event.target.closest('a');
+
+        if (!link) return;
+
+        if (
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.metaKey ||
+            link.target ||
+            link.hasAttribute('download') ||
+            link.getAttribute('href')?.startsWith('#') ||
+            link.getAttribute('href')?.startsWith('javascript:')
+        ) {
+            return;
+        }
+
+        const url = new URL(link.href, window.location.href);
+
+        if (
+            url.origin !== window.location.origin ||
+            url.href === window.location.href
+        ) {
+            return;
+        }
+
+        showLoader();
+    });
+
+    // Form submissions
+    document.addEventListener('submit', function (event) {
+
+        if (!event.defaultPrevented) {
+            showLoader();
+        }
+
+    });
+
+    // Hide loader after browser back/forward navigation
+    window.addEventListener('pageshow', function () {
+        hideLoader();
+    });
+
+    // Hide loader when returning to the page
+    window.addEventListener('focus', function () {
+        hideLoader();
+    });
+
+});
+</script>
 
 </body>
 </html>

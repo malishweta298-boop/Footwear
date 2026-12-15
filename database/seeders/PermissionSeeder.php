@@ -87,6 +87,17 @@ class PermissionSeeder extends Seeder
                 'View',
             ],
 
+            'Backup Management' => [
+    'View',
+    'Create',
+    'Delete',
+    'Restore',
+],
+
+'Backup Settings' => [
+    'Edit',
+],
+
             'Login History' => [
                 'View',
             ],
