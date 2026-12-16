@@ -832,3 +832,78 @@ Route::middleware(['auth', '2fa'])->group(function () {
 });
 
 Route::get('/php-runtime-check', function () { return response()->json(['binary' => PHP_BINARY, 'sapi' => PHP_SAPI, 'ini' => php_ini_loaded_file()]); });
+
+
+
+use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuthController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\CompanyController as SuperAdminCompanyController;
+use App\Http\Controllers\SuperAdmin\SubscriptionDashboardController;
+use App\Http\Controllers\SuperAdmin\SubscriptionPlanController;
+use App\Http\Controllers\SuperAdmin\PlanFeatureController;
+use App\Http\Controllers\SuperAdmin\CompanySubscriptionController;
+
+Route::prefix('super-admin')->name('super-admin.')->group(function () {
+
+    // Login
+    Route::middleware('guest:super_admin')->group(function () {
+        Route::get('/login', [SuperAdminAuthController::class, 'showLogin'])
+            ->name('login');
+
+        Route::post('/login', [SuperAdminAuthController::class, 'login'])
+            ->name('login.submit');
+    });
+
+    // Protected dashboard and logout
+    Route::middleware('auth:super_admin')->group(function () {
+        Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])
+            ->name('dashboard');
+
+        Route::post('/logout', [SuperAdminAuthController::class, 'logout'])
+            ->name('logout');
+    });
+    Route::get('/companies', [SuperAdminCompanyController::class, 'index'])
+    ->name('companies.index');
+
+
+Route::get('/companies/create', [SuperAdminCompanyController::class, 'create'])
+    ->name('companies.create');
+
+Route::post('/companies', [SuperAdminCompanyController::class, 'store'])
+    ->name('companies.store');
+
+
+    // System Settings
+Route::get('/settings', [
+    \App\Http\Controllers\SuperAdmin\SystemSettingController::class,
+    'index'
+])->name('settings.index');
+
+Route::post('/settings', [
+    \App\Http\Controllers\SuperAdmin\SystemSettingController::class,
+    'update'
+])->name('settings.update');
+
+Route::get('/subscriptions', [SubscriptionDashboardController::class, 'index'])
+    ->name('subscriptions.dashboard');
+
+
+    Route::resource('/subscriptions/records', CompanySubscriptionController::class)
+    ->names('subscriptions.records');
+
+    Route::resource('/subscriptions/plans', SubscriptionPlanController::class)
+    ->names('subscriptions.plans');
+
+    // Plan Features
+Route::get('/subscriptions/features', [PlanFeatureController::class, 'index'])
+    ->name('subscriptions.features.index');
+
+Route::get('/subscriptions/features/{plan}/edit', [PlanFeatureController::class, 'edit'])
+    ->name('subscriptions.features.edit');
+
+Route::put('/subscriptions/features/{plan}', [PlanFeatureController::class, 'update'])
+    ->name('subscriptions.features.update');
+
+
+});
+

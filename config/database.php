@@ -63,6 +63,22 @@ return [
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
+'super_footwear' => [
+    'driver' => 'mysql',
+    'host' => env('SUPER_DB_HOST', '127.0.0.1'),
+    'port' => env('SUPER_DB_PORT', '3306'),
+    'database' => env('SUPER_DB_DATABASE', 'super_footwear'),
+    'username' => env('SUPER_DB_USERNAME', 'root'),
+    'password' => env('SUPER_DB_PASSWORD', ''),
+    'unix_socket' => '',
+    'charset' => 'utf8mb4',
+    'collation' => 'utf8mb4_unicode_ci',
+    'prefix' => '',
+    'prefix_indexes' => true,
+    'strict' => true,
+    'engine' => null,
+],
+
 
         'mariadb' => [
             'driver' => 'mariadb',
