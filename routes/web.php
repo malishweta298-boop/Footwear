@@ -1,4 +1,11 @@
+
 <?php
+
+use Illuminate\Support\Facades\Route;
+
+// ======================================================
+// COMPANY ADMIN CONTROLLER IMPORTS
+// ======================================================
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ApprovalRequestController;
@@ -42,11 +49,25 @@ use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UnitController;
-use Illuminate\Support\Facades\Route;
+
+// ======================================================
+// SUPER ADMIN CONTROLLER IMPORTS
+// ======================================================
+
+use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuthController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\CompanyController as SuperAdminCompanyController;
+use App\Http\Controllers\SuperAdmin\SubscriptionDashboardController;
+use App\Http\Controllers\SuperAdmin\SubscriptionPlanController;
+use App\Http\Controllers\SuperAdmin\PlanFeatureController;
+use App\Http\Controllers\SuperAdmin\CompanySubscriptionController;
+use App\Http\Controllers\SuperAdmin\SubscriptionPaymentController;
+use App\Http\Controllers\SuperAdmin\SystemSettingController;
+use App\Http\Controllers\SuperAdmin\SystemMonitoringController;
 
 
 // ======================================================
-// PUBLIC AUTHENTICATION ROUTES
+// PUBLIC COMPANY ADMIN AUTHENTICATION
 // ======================================================
 
 Route::middleware('guest')->group(function () {
@@ -61,8 +82,7 @@ Route::middleware('guest')->group(function () {
 
 
 // ======================================================
-// TWO-FACTOR AUTHENTICATION ROUTES
-// These routes require login, but NOT completed 2FA.
+// TWO-FACTOR AUTHENTICATION
 // ======================================================
 
 Route::middleware('auth')->group(function () {
@@ -88,8 +108,7 @@ Route::middleware('auth')->group(function () {
 
 
 // ======================================================
-// SIGNED PUBLIC INVOICE
-// Accessible without login through a valid signed URL.
+// SIGNED PUBLIC RETAIL INVOICE
 // ======================================================
 
 Route::get('/shared/retail-invoice/{sale}', [RetailPosController::class, 'shareA4Invoice'])
@@ -98,8 +117,7 @@ Route::get('/shared/retail-invoice/{sale}', [RetailPosController::class, 'shareA
 
 
 // ======================================================
-// LOGOUT ROUTE
-// Logout must work even if 2FA is not completed.
+// COMPANY ADMIN LOGOUT
 // ======================================================
 
 Route::middleware('auth')->post('/logout', [AuthController::class, 'logout'])
@@ -107,12 +125,10 @@ Route::middleware('auth')->post('/logout', [AuthController::class, 'logout'])
 
 
 // ======================================================
-// PROTECTED APPLICATION ROUTES
-// Every application page requires completed 2FA.
+// PROTECTED COMPANY ADMIN APPLICATION
 // ======================================================
 
 Route::middleware(['auth', '2fa'])->group(function () {
-
 
     // --------------------------------------------------
     // DASHBOARD
@@ -205,21 +221,21 @@ Route::middleware(['auth', '2fa'])->group(function () {
         ->middleware('permission:COMPANY_SETTINGS_EDIT')
         ->name('settings.company.update');
 
-        // --------------------------------------------------
-// PERSONAL SECURITY SETTINGS (2FA)
-// --------------------------------------------------
 
-Route::get('/settings/security', [TwoFactorController::class, 'showSecuritySettings'])
-    ->name('settings.security');
+    // --------------------------------------------------
+    // PERSONAL SECURITY SETTINGS
+    // --------------------------------------------------
 
-Route::post('/settings/security/enable', [TwoFactorController::class, 'startSetup'])
-    ->middleware('throttle:5,1')
-    ->name('settings.security.enable');
+    Route::get('/settings/security', [TwoFactorController::class, 'showSecuritySettings'])
+        ->name('settings.security');
 
-Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'])
-    ->middleware('throttle:5,1')
-    ->name('settings.security.disable');
+    Route::post('/settings/security/enable', [TwoFactorController::class, 'startSetup'])
+        ->middleware('throttle:5,1')
+        ->name('settings.security.enable');
 
+    Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'])
+        ->middleware('throttle:5,1')
+        ->name('settings.security.disable');
 
 
     // --------------------------------------------------
@@ -234,9 +250,9 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
         ->middleware('permission:BACKUP_MANAGEMENT_CREATE')
         ->name('backups.store');
 
-        Route::delete('/settings/backups/bulk-delete', [BackupController::class, 'bulkDestroy'])
-    ->middleware('permission:BACKUP_MANAGEMENT_DELETE')
-    ->name('backups.bulk-destroy');
+    Route::delete('/settings/backups/bulk-delete', [BackupController::class, 'bulkDestroy'])
+        ->middleware('permission:BACKUP_MANAGEMENT_DELETE')
+        ->name('backups.bulk-destroy');
 
     Route::get('/settings/backups/{backup}/download', [BackupController::class, 'download'])
         ->middleware('permission:BACKUP_MANAGEMENT_VIEW')
@@ -279,7 +295,6 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
         ->middleware('permission:USER_MANAGEMENT_EDIT')
         ->name('staff.update');
 
-    // Keep bulk-delete before the dynamic staff delete route.
     Route::delete('/staff/bulk-delete', [StaffController::class, 'bulkDestroy'])
         ->middleware('permission:USER_MANAGEMENT_DELETE')
         ->name('staff.bulkDestroy');
@@ -377,7 +392,7 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
 
 
     // --------------------------------------------------
-    // STOCK ADJUSTMENT MANAGEMENT
+    // STOCK ADJUSTMENTS
     // --------------------------------------------------
 
     Route::get('/inventory/adjustments', [StockAdjustmentController::class, 'index'])
@@ -402,7 +417,7 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
 
 
     // --------------------------------------------------
-    // STOCK TRANSFER MANAGEMENT
+    // STOCK TRANSFERS
     // --------------------------------------------------
 
     Route::get('/inventory/transfers', [StockTransferController::class, 'index'])
@@ -468,7 +483,7 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
 
 
     // --------------------------------------------------
-    // PURCHASE RETURN MANAGEMENT
+    // PURCHASE RETURNS
     // --------------------------------------------------
 
     Route::get('/purchase-returns', [PurchaseReturnController::class, 'index'])
@@ -490,8 +505,6 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
     Route::post('/purchase-returns/{purchaseReturn}/complete', [PurchaseReturnController::class, 'complete'])
         ->middleware('permission:PURCHASE_RETURNS_APPROVE')
         ->name('purchase-returns.complete');
-
-
 
 
     // --------------------------------------------------
@@ -533,6 +546,7 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
     Route::post('/expenses/{expense}/cancel', [ExpenseController::class, 'cancel'])
         ->middleware('permission:EXPENSES_APPROVE')
         ->name('expenses.cancel');
+
 
     // --------------------------------------------------
     // UNIT MANAGEMENT
@@ -634,7 +648,7 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
 
 
     // --------------------------------------------------
-    // RETAIL POS BILLING
+    // RETAIL POS
     // --------------------------------------------------
 
     Route::get('/retail-pos', [RetailPosController::class, 'index'])
@@ -666,7 +680,7 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
 
 
     // --------------------------------------------------
-    // WHOLESALE BILLING
+    // WHOLESALE SALES
     // --------------------------------------------------
 
     Route::get('/wholesale-sales', [WholesaleSalesController::class, 'index'])
@@ -788,15 +802,12 @@ Route::post('/settings/security/disable', [TwoFactorController::class, 'disable'
 
 
 // ======================================================
-// ADDITIONAL PROTECTED ROUTES
+// ADDITIONAL COMPANY ADMIN ROUTES
 // ======================================================
 
 Route::middleware(['auth', '2fa'])->group(function () {
 
-
-    // --------------------------------------------------
-    // SESSION MANAGEMENT
-    // --------------------------------------------------
+    // Session Management
 
     Route::get('/session-management', [SessionManagementController::class, 'index'])
         ->middleware('permission:ACTIVITY_LOGS_VIEW')
@@ -811,13 +822,7 @@ Route::middleware(['auth', '2fa'])->group(function () {
         ->name('session-management.user.destroy');
 
 
-    // --------------------------------------------------
-    // APPROVAL REQUESTS
-    // --------------------------------------------------
-    // --------------------------------------------------
-    // APPROVAL REQUESTS
-    // --------------------------------------------------
-
+    // Approval Requests
     Route::get('/approval-requests', [ApprovalRequestController::class, 'index'])
         ->middleware('permission:APPROVAL_REQUESTS_VIEW')
         ->name('approval-requests.index');
@@ -829,81 +834,165 @@ Route::middleware(['auth', '2fa'])->group(function () {
     Route::post('/approval-requests/{approvalRequest}/reject', [ApprovalRequestController::class, 'reject'])
         ->middleware('permission:APPROVAL_REQUESTS_REJECT')
         ->name('approval-requests.reject');
+
 });
 
-Route::get('/php-runtime-check', function () { return response()->json(['binary' => PHP_BINARY, 'sapi' => PHP_SAPI, 'ini' => php_ini_loaded_file()]); });
+
+// ======================================================
+// PHP RUNTIME CHECK
+// ======================================================
+
+Route::get('/php-runtime-check', function () {
+    return response()->json([
+        'binary' => PHP_BINARY,
+        'sapi' => PHP_SAPI,
+        'ini' => php_ini_loaded_file(),
+    ]);
+});
 
 
-
-use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuthController;
-use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
-use App\Http\Controllers\SuperAdmin\CompanyController as SuperAdminCompanyController;
-use App\Http\Controllers\SuperAdmin\SubscriptionDashboardController;
-use App\Http\Controllers\SuperAdmin\SubscriptionPlanController;
-use App\Http\Controllers\SuperAdmin\PlanFeatureController;
-use App\Http\Controllers\SuperAdmin\CompanySubscriptionController;
+// ======================================================
+// SUPER ADMIN ROUTES
+// ======================================================
 
 Route::prefix('super-admin')->name('super-admin.')->group(function () {
 
-    // Login
+    // --------------------------------------------------
+    // SUPER ADMIN LOGIN
+    // --------------------------------------------------
+
     Route::middleware('guest:super_admin')->group(function () {
+
         Route::get('/login', [SuperAdminAuthController::class, 'showLogin'])
             ->name('login');
 
         Route::post('/login', [SuperAdminAuthController::class, 'login'])
             ->name('login.submit');
+
     });
 
-    // Protected dashboard and logout
+
+    // --------------------------------------------------
+    // PROTECTED SUPER ADMIN PAGES
+    // --------------------------------------------------
+
     Route::middleware('auth:super_admin')->group(function () {
+
+        // Dashboard
         Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])
             ->name('dashboard');
 
+        // Logout
         Route::post('/logout', [SuperAdminAuthController::class, 'logout'])
             ->name('logout');
-    });
-    Route::get('/companies', [SuperAdminCompanyController::class, 'index'])
-    ->name('companies.index');
 
 
-Route::get('/companies/create', [SuperAdminCompanyController::class, 'create'])
-    ->name('companies.create');
+        // --------------------------------------------------
+        // COMPANY MANAGEMENT
+        // --------------------------------------------------
 
-Route::post('/companies', [SuperAdminCompanyController::class, 'store'])
-    ->name('companies.store');
+        Route::get('/companies', [SuperAdminCompanyController::class, 'index'])
+            ->name('companies.index');
+
+        Route::get('/companies/create', [SuperAdminCompanyController::class, 'create'])
+            ->name('companies.create');
+
+        Route::post('/companies', [SuperAdminCompanyController::class, 'store'])
+            ->name('companies.store');
 
 
-    // System Settings
-Route::get('/settings', [
-    \App\Http\Controllers\SuperAdmin\SystemSettingController::class,
+        // --------------------------------------------------
+        // SYSTEM SETTINGS
+        // --------------------------------------------------
+
+        Route::get('/settings', [SystemSettingController::class, 'index'])
+            ->name('settings.index');
+
+        Route::post('/settings', [SystemSettingController::class, 'update'])
+            ->name('settings.update');
+
+
+        // --------------------------------------------------
+        // SUBSCRIPTION DASHBOARD
+        // --------------------------------------------------
+
+        Route::get('/subscriptions', [SubscriptionDashboardController::class, 'index'])
+            ->name('subscriptions.dashboard');
+
+
+        // --------------------------------------------------
+        // SUBSCRIPTION RECORDS
+        // --------------------------------------------------
+
+        Route::resource('/subscriptions/records', CompanySubscriptionController::class)
+            ->names('subscriptions.records');
+
+
+        // --------------------------------------------------
+        // PLAN MANAGEMENT
+        // --------------------------------------------------
+
+        Route::resource('/subscriptions/plans', SubscriptionPlanController::class)
+            ->names('subscriptions.plans');
+
+
+        // --------------------------------------------------
+        // PLAN FEATURES / MODULE ACCESS CONTROL
+        // --------------------------------------------------
+
+        Route::get('/subscriptions/features', [PlanFeatureController::class, 'index'])
+            ->name('subscriptions.features.index');
+
+        Route::get('/subscriptions/features/{plan}/edit', [PlanFeatureController::class, 'edit'])
+            ->name('subscriptions.features.edit');
+
+        Route::put('/subscriptions/features/{plan}', [PlanFeatureController::class, 'update'])
+            ->name('subscriptions.features.update');
+
+
+        // --------------------------------------------------
+        // BILLING & PAYMENTS
+        // --------------------------------------------------
+
+       Route::get('/billing/payments', [SubscriptionPaymentController::class, 'index'])
+    ->name('billing.payments.index');
+
+Route::get('/billing/payments/create', [SubscriptionPaymentController::class, 'create'])
+    ->name('billing.payments.create');
+
+Route::post('/billing/payments', [SubscriptionPaymentController::class, 'store'])
+    ->name('billing.payments.store');
+
+
+Route::patch('/billing/payments/{id}/verify', [SubscriptionPaymentController::class, 'verify'])
+    ->name('billing.payments.verify');
+
+Route::patch('/billing/payments/{id}/reject', [SubscriptionPaymentController::class, 'reject'])
+    ->name('billing.payments.reject');
+
+    Route::get('/billing/payments/pending', [SubscriptionPaymentController::class, 'pending'])
+    ->name('billing.payments.pending');
+
+    Route::get('/billing/payments/history', [SubscriptionPaymentController::class, 'history'])
+    ->name('billing.payments.history');
+
+    // --------------------------------------------------
+// SYSTEM MONITORING
+// --------------------------------------------------
+
+Route::get('/system-monitoring', [SystemMonitoringController::class, 'index'])
+    ->name('system-monitoring.index');
+
+
+    // --------------------------------------------------
+// AUDIT LOGS
+// --------------------------------------------------
+
+Route::get('/audit-logs', [
+    \App\Http\Controllers\SuperAdmin\AuditLogController::class,
     'index'
-])->name('settings.index');
+])->name('audit-logs.index');
 
-Route::post('/settings', [
-    \App\Http\Controllers\SuperAdmin\SystemSettingController::class,
-    'update'
-])->name('settings.update');
-
-Route::get('/subscriptions', [SubscriptionDashboardController::class, 'index'])
-    ->name('subscriptions.dashboard');
-
-
-    Route::resource('/subscriptions/records', CompanySubscriptionController::class)
-    ->names('subscriptions.records');
-
-    Route::resource('/subscriptions/plans', SubscriptionPlanController::class)
-    ->names('subscriptions.plans');
-
-    // Plan Features
-Route::get('/subscriptions/features', [PlanFeatureController::class, 'index'])
-    ->name('subscriptions.features.index');
-
-Route::get('/subscriptions/features/{plan}/edit', [PlanFeatureController::class, 'edit'])
-    ->name('subscriptions.features.edit');
-
-Route::put('/subscriptions/features/{plan}', [PlanFeatureController::class, 'update'])
-    ->name('subscriptions.features.update');
-
+    });
 
 });
-
