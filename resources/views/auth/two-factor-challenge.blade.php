@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -136,6 +135,13 @@
             <i class="fas fa-lock me-2"></i>
             Verify & Continue
         </button>
+
+
+<div class="text-center mt-4">
+    <a href="{{ route('two-factor.reenroll') }}">
+        Can't access your authenticator? Scan a fresh QR code
+    </a>
+</div>
 
     </form>
 

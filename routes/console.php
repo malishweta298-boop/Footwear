@@ -92,3 +92,14 @@ Schedule::command('backup:automatic')
 Schedule::command('backup:clean')
     ->dailyAt('03:00')
     ->withoutOverlapping();
+
+
+    /*
+|--------------------------------------------------------------------------
+| Subscription Expiry Notifications
+|--------------------------------------------------------------------------
+*/
+
+Schedule::command('subscriptions:send-expiry-notifications')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();

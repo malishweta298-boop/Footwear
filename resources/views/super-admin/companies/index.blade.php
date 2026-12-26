@@ -1,4 +1,3 @@
-
 @extends('super-admin.layouts.app')
 
 @section('title', 'Company Management')
@@ -13,7 +12,6 @@
         --royal:#24507F;
         --blue:#3F73AD;
         --sky:#8DB2DA;
-        --sky-md:#B9D0EA;
         --sky-lt:#DCE8F4;
         --mist:#EEF4FB;
         --muted:#5F7592;
@@ -27,13 +25,12 @@
 
         color:var(--navy-2);
         font-family:var(--f-body);
+        min-width:0;
+        width:100%;
     }
 
-    .zap-company a {
-        text-decoration:none;
-    }
+    .zap-company a { text-decoration:none; }
 
-    /* Hero */
     .zap-company .zap-hero {
         position:relative;
         overflow:hidden;
@@ -126,7 +123,6 @@
         flex-wrap:wrap;
     }
 
-    /* Buttons */
     .zap-company .zap-btn {
         display:inline-flex;
         align-items:center;
@@ -170,19 +166,9 @@
         color:#fff;
     }
 
-    .zap-company .zap-btn.is-danger {
-        background:var(--bad-soft);
-        color:var(--bad);
-    }
-
-    .zap-company .zap-btn.is-danger:hover {
-        background:var(--bad);
-        color:#fff;
-    }
-
     .zap-company .zap-icon-btn {
-        width:34px;
-        height:34px;
+        width:35px;
+        height:35px;
         flex:none;
         display:inline-grid;
         place-items:center;
@@ -198,17 +184,42 @@
         transform:translateY(-2px);
     }
 
-    .zap-company .zap-icon-btn.is-edit {
-        background:var(--mist);
-        color:var(--blue);
+    .zap-company .zap-icon-btn.is-view {
+        background:#E7F0FB;
+        color:#24507F;
     }
 
-    .zap-company .zap-icon-btn.is-edit:hover {
-        background:var(--blue);
+    .zap-company .zap-icon-btn.is-view:hover {
+        background:#24507F;
         color:#fff;
     }
 
-    /* Alerts */
+    .zap-company .zap-icon-btn.is-edit {
+        background:#EEF4FB;
+        color:#3F73AD;
+    }
+
+    .zap-company .zap-icon-btn.is-edit:hover {
+        background:#3F73AD;
+        color:#fff;
+    }
+
+    /* Delete button */
+    .zap-company .zap-icon-btn.is-delete {
+        background:#FBE6E5;
+        color:#C0524F;
+    }
+
+    .zap-company .zap-icon-btn.is-delete:hover {
+        background:#C0524F;
+        color:#fff;
+    }
+
+    .zap-company .zap-actions form {
+        display:inline-flex;
+        margin:0;
+    }
+
     .zap-company .alert {
         border:0;
         border-radius:16px;
@@ -225,7 +236,6 @@
         color:var(--bad);
     }
 
-    /* Cards */
     .zap-company .card {
         border:0;
         border-radius:26px;
@@ -233,6 +243,7 @@
         overflow:hidden;
         margin-bottom:1.3rem;
         box-shadow:0 1px 0 rgba(18,41,74,.06),0 14px 34px -24px rgba(18,41,74,.55);
+        min-width:0;
     }
 
     .zap-company .card-header {
@@ -297,7 +308,6 @@
         white-space:nowrap;
     }
 
-    /* Search */
     .zap-company .zap-search {
         position:relative;
         margin:0;
@@ -331,7 +341,6 @@
         box-shadow:0 0 0 .2rem rgba(63,115,173,.18);
     }
 
-    /* Filters */
     .zap-company .form-label {
         font-size:12.5px;
         font-weight:700;
@@ -370,7 +379,38 @@
         gap:8px;
     }
 
-    /* Table */
+    /* Horizontal table scrolling */
+    .zap-company .zap-table-scroll {
+        display:block;
+        width:100%;
+        max-width:100%;
+        overflow-x:scroll !important;
+        overflow-y:hidden;
+        -webkit-overflow-scrolling:touch;
+        overscroll-behavior-x:contain;
+        scrollbar-width:thin;
+        scrollbar-color:#8DB2DA #EEF4FB;
+    }
+
+    .zap-company .zap-table-scroll::-webkit-scrollbar {
+        height:10px;
+    }
+
+    .zap-company .zap-table-scroll::-webkit-scrollbar-track {
+        background:#EEF4FB;
+        border-radius:10px;
+    }
+
+    .zap-company .zap-table-scroll::-webkit-scrollbar-thumb {
+        background:#8DB2DA;
+        border-radius:10px;
+        border:2px solid #EEF4FB;
+    }
+
+    .zap-company .zap-table-scroll::-webkit-scrollbar-thumb:hover {
+        background:#3F73AD;
+    }
+
     .zap-company .table {
         --bs-table-bg:transparent;
         --bs-table-hover-bg:var(--mist);
@@ -378,6 +418,8 @@
         margin-bottom:0;
         color:var(--navy-2);
         width:100%;
+        min-width:1350px;
+        table-layout:auto;
     }
 
     .zap-company .table thead th {
@@ -419,7 +461,6 @@
         white-space:nowrap;
     }
 
-    /* Company details */
     .zap-company .zap-company-info {
         display:flex;
         align-items:center;
@@ -466,7 +507,6 @@
         white-space:nowrap;
     }
 
-    /* Badges */
     .zap-company .zap-badge {
         display:inline-flex;
         align-items:center;
@@ -505,10 +545,10 @@
         display:flex;
         align-items:center;
         justify-content:center;
-        gap:6px;
+        gap:7px;
+        min-width:120px;
     }
 
-    /* Empty state and footer */
     .zap-company .zap-empty {
         padding:48px 20px !important;
         text-align:center;
@@ -570,22 +610,25 @@
             width:100%;
         }
 
-        .zap-company .zap-hero-actions {
+        .zap-company .zap-hero-actions,
+        .zap-company .zap-hero-actions .zap-btn {
             width:100%;
         }
 
-        .zap-company .zap-hero-actions .zap-btn {
-            width:100%;
+        .zap-company .card-header {
+            padding:16px;
         }
     }
 
     @media(prefers-reduced-motion:reduce) {
         .zap-company .zap-btn,
+        .zap-company .zap-icon-btn,
         .zap-company .table tbody tr {
             transition:none;
         }
 
-        .zap-company .zap-btn:hover {
+        .zap-company .zap-btn:hover,
+        .zap-company .zap-icon-btn:hover {
             transform:none;
         }
     }
@@ -598,7 +641,6 @@
 
     {{-- Page Header --}}
     <div class="zap-hero">
-
         <div class="zap-hero-main">
             <div class="zap-hero-ico">
                 <i class="fas fa-building"></i>
@@ -606,7 +648,9 @@
 
             <div>
                 <p class="zap-crumb">Platform Management</p>
+
                 <h3 class="zap-page-title">Company Management</h3>
+
                 <p class="zap-page-sub">
                     Manage registered companies and their database connections.
                 </p>
@@ -614,25 +658,32 @@
         </div>
 
         <div class="zap-hero-actions">
-            <a href="{{ route('super-admin.companies.create') }}" class="zap-btn is-primary">
-                <i class="fas fa-plus"></i> Add Company
+            <a href="{{ route('super-admin.companies.create') }}"
+               class="zap-btn is-primary">
+                <i class="fas fa-plus"></i>
+                Add Company
             </a>
         </div>
-
     </div>
 
     {{-- Alerts --}}
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show">
             {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"></button>
         </div>
     @endif
 
     @if(session('error'))
         <div class="alert alert-danger alert-dismissible fade show">
             {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"></button>
         </div>
     @endif
 
@@ -641,39 +692,41 @@
             @foreach($errors->all() as $error)
                 <div>{{ $error }}</div>
             @endforeach
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"></button>
         </div>
     @endif
 
     {{-- Search and Filters --}}
     <div class="card">
-
         <div class="card-header">
             <h5 class="card-title">
                 <span class="zap-title-ico">
                     <i class="fas fa-filter"></i>
                 </span>
+
                 Search &amp; Filter
             </h5>
         </div>
 
         <div class="card-body">
-
             <div class="zap-filter">
 
                 <div>
                     <label class="form-label">Search Company</label>
-                    <input
-                        type="search"
-                        id="companySearch"
-                        class="form-control"
-                        placeholder="Search name, code, email or phone..."
-                        autocomplete="off"
-                    >
+
+                    <input type="search"
+                           id="companySearch"
+                           class="form-control"
+                           placeholder="Search name, code, email or phone..."
+                           autocomplete="off">
                 </div>
 
                 <div>
                     <label class="form-label">Filter by Status</label>
+
                     <select id="companyStatus" class="form-select">
                         <option value="">All Status</option>
                         <option value="active">Active</option>
@@ -683,34 +736,36 @@
 
                 <div>
                     <label class="form-label">Registration From</label>
-                    <input
-                        type="date"
-                        id="companyFromDate"
-                        class="form-control"
-                    >
+
+                    <input type="date"
+                           id="companyFromDate"
+                           class="form-control">
                 </div>
 
                 <div>
                     <label class="form-label">Registration To</label>
-                    <input
-                        type="date"
-                        id="companyToDate"
-                        class="form-control"
-                    >
+
+                    <input type="date"
+                           id="companyToDate"
+                           class="form-control">
                 </div>
 
                 <div class="zap-filter-actions">
-                    <button type="button" class="zap-btn is-primary" id="applyCompanyFilters">
-                        <i class="fas fa-search"></i> Search
+                    <button type="button"
+                            class="zap-btn is-primary"
+                            id="applyCompanyFilters">
+                        <i class="fas fa-search"></i>
+                        Search
                     </button>
 
-                    <button type="button" class="zap-btn is-edit" id="resetCompanyFilters">
+                    <button type="button"
+                            class="zap-btn is-edit"
+                            id="resetCompanyFilters">
                         Reset
                     </button>
                 </div>
 
             </div>
-
         </div>
     </div>
 
@@ -718,13 +773,13 @@
     <div class="card">
 
         <div class="card-header">
-
             <div class="zap-toolbar">
 
                 <h5 class="card-title mb-0">
                     <span class="zap-title-ico">
                         <i class="fas fa-building"></i>
                     </span>
+
                     Registered Companies
                 </h5>
 
@@ -732,13 +787,12 @@
 
                     <label class="zap-search mb-0">
                         <i class="fas fa-search"></i>
-                        <input
-                            type="search"
-                            id="companyTableSearch"
-                            placeholder="Search this page..."
-                            aria-label="Search companies on this page"
-                            autocomplete="off"
-                        >
+
+                        <input type="search"
+                               id="companyTableSearch"
+                               placeholder="Search this page..."
+                               aria-label="Search companies on this page"
+                               autocomplete="off">
                     </label>
 
                     <span class="zap-count-pill">
@@ -746,143 +800,213 @@
                     </span>
 
                 </div>
+            </div>
+        </div>
+
+        {{-- Horizontal Scroll Wrapper --}}
+        <div class="zap-card-body">
+            <div class="zap-table-scroll"
+                 role="region"
+                 aria-label="Registered companies table"
+                 tabindex="0">
+
+                <table class="table table-hover align-middle mb-0"
+                       id="companyTable">
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Company</th>
+                            <th>Company Code</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Database</th>
+                            <th>Status</th>
+                            <th>Registration Date</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @forelse($companies as $index => $company)
+
+                            <tr class="company-row"
+                                data-search="{{ mb_strtolower(trim(
+                                    $company->company_name . ' ' .
+                                    $company->company_code . ' ' .
+                                    ($company->email ?? '') . ' ' .
+                                    ($company->phone ?? '') . ' ' .
+                                    $company->database_name
+                                )) }}"
+                                data-status="{{ strtolower($company->status) }}"
+                                data-date="{{ $company->created_at?->format('Y-m-d') }}">
+
+                                {{-- Index --}}
+                                <td class="zap-index">
+                                    {{ $index + 1 }}
+                                </td>
+
+                                {{-- Company --}}
+                                <td>
+                                    <div class="zap-company-info">
+
+                                        <span class="zap-company-avatar">
+                                            {{ strtoupper(mb_substr($company->company_name, 0, 1)) }}
+                                        </span>
+
+                                        <span>
+                                            <span class="zap-company-name">
+                                                {{ $company->company_name }}
+                                            </span>
+
+                                            <span class="zap-company-sub">
+                                                Company ID: {{ $company->id }}
+                                            </span>
+                                        </span>
+
+                                    </div>
+                                </td>
+
+                                {{-- Company Code --}}
+                                <td>
+                                    <span class="zap-code">
+                                        {{ $company->company_code }}
+                                    </span>
+                                </td>
+
+                                {{-- Email --}}
+                                <td class="nowrap">
+                                    {{ $company->email ?? '-' }}
+                                </td>
+
+                                {{-- Phone --}}
+                                <td class="nowrap">
+                                    {{ $company->phone ?? '-' }}
+                                </td>
+
+                                {{-- Database --}}
+                                <td>
+                                    <span class="zap-badge is-info">
+                                        <i class="fas fa-database"></i>
+                                        {{ $company->database_name }}
+                                    </span>
+                                </td>
+
+                                {{-- Status --}}
+                                <td>
+                                    @if($company->status === 'active')
+                                        <span class="zap-badge has-dot is-active">
+                                            Active
+                                        </span>
+                                    @else
+                                        <span class="zap-badge has-dot is-inactive">
+                                            Inactive
+                                        </span>
+                                    @endif
+                                </td>
+
+                                {{-- Registration Date --}}
+                                <td class="nowrap">
+                                    {{ $company->created_at?->format('d M Y') ?? '-' }}
+                                </td>
+
+                                {{-- Actions --}}
+                                <td>
+                                    <div class="zap-actions">
+
+                                        {{-- View --}}
+                                        <a href="{{ route('super-admin.companies.show', $company->id) }}"
+                                           class="zap-icon-btn is-view"
+                                           title="View Company"
+                                           aria-label="View {{ $company->company_name }}">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+
+                                        {{-- Edit --}}
+                                        <a href="{{ route('super-admin.companies.edit', $company->id) }}"
+                                           class="zap-icon-btn is-edit"
+                                           title="Edit Company"
+                                           aria-label="Edit {{ $company->company_name }}">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+
+                                        {{-- Delete --}}
+                                        <form action="{{ route('super-admin.companies.destroy', $company->id) }}"
+                                              method="POST"
+                                              onsubmit="return confirm('Are you sure you want to delete this company? It will be removed from the active list. Its tenant database and historical records will be preserved.');">
+
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit"
+                                                    class="zap-icon-btn is-delete"
+                                                    title="Delete Company"
+                                                    aria-label="Delete {{ $company->company_name }}">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                        @empty
+
+                            <tr id="companyEmptyRow">
+                                <td colspan="9" class="zap-empty">
+
+                                    <i class="fas fa-building big"></i>
+
+                                    <h6>No companies registered.</h6>
+
+                                    Add a company to get started.
+
+                                </td>
+                            </tr>
+
+                        @endforelse
+
+                        {{-- No Search Results --}}
+                        <tr id="companyNoMatch" style="display:none;">
+                            <td colspan="9" class="zap-empty">
+
+                                <i class="fas fa-search big"></i>
+
+                                <h6>No matching companies found.</h6>
+
+                                Try changing your search or filter criteria.
+
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
 
             </div>
-
         </div>
 
-        <div class="card-body zap-card-body table-responsive">
-
-            <table class="table table-hover align-middle mb-0" id="companyTable">
-
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Company</th>
-                        <th>Company Code</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Database</th>
-                        <th>Status</th>
-                        <th>Registration Date</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    @forelse($companies as $index => $company)
-
-                        <tr
-                            class="company-row"
-                            data-search="{{ mb_strtolower(trim(
-                                $company->company_name . ' ' .
-                                $company->company_code . ' ' .
-                                ($company->email ?? '') . ' ' .
-                                ($company->phone ?? '') . ' ' .
-                                $company->database_name
-                            )) }}"
-                            data-status="{{ strtolower($company->status) }}"
-                            data-date="{{ $company->created_at?->format('Y-m-d') }}"
-                        >
-
-                            <td class="zap-index">
-                                {{ $index + 1 }}
-                            </td>
-
-                            <td>
-                                <div class="zap-company-info">
-
-                                    <span class="zap-company-avatar">
-                                        {{ strtoupper(mb_substr($company->company_name, 0, 1)) }}
-                                    </span>
-
-                                    <span>
-                                        <span class="zap-company-name">
-                                            {{ $company->company_name }}
-                                        </span>
-
-                                        <span class="zap-company-sub">
-                                            Company ID: {{ $company->id }}
-                                        </span>
-                                    </span>
-
-                                </div>
-                            </td>
-
-                            <td>
-                                <span class="zap-code">
-                                    {{ $company->company_code }}
-                                </span>
-                            </td>
-
-                            <td class="nowrap">
-                                {{ $company->email ?? '-' }}
-                            </td>
-
-                            <td class="nowrap">
-                                {{ $company->phone ?? '-' }}
-                            </td>
-
-                            <td>
-                                <span class="zap-badge is-info">
-                                    <i class="fas fa-database"></i>
-                                    {{ $company->database_name }}
-                                </span>
-                            </td>
-
-                            <td>
-                                @if($company->status === 'active')
-                                    <span class="zap-badge has-dot is-active">
-                                        Active
-                                    </span>
-                                @else
-                                    <span class="zap-badge has-dot is-inactive">
-                                        Inactive
-                                    </span>
-                                @endif
-                            </td>
-
-                            <td class="nowrap">
-                                {{ $company->created_at?->format('d M Y') ?? '-' }}
-                            </td>
-
-                        </tr>
-
-                    @empty
-
-                        <tr id="companyEmptyRow">
-                            <td colspan="8" class="zap-empty">
-                                <i class="fas fa-building big"></i>
-                                <h6>No companies registered.</h6>
-                                Add a company to get started.
-                            </td>
-                        </tr>
-
-                    @endforelse
-
-                    <tr id="companyNoMatch" style="display:none;">
-                        <td colspan="8" class="zap-empty">
-                            <i class="fas fa-search big"></i>
-                            <h6>No matching companies found.</h6>
-                            Try changing your search or filter criteria.
-                        </td>
-                    </tr>
-
-                </tbody>
-
-            </table>
-
-        </div>
-
+        {{-- Table Footer --}}
         <div class="zap-table-foot d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span>
-                Showing <strong id="visibleCompanyCount">{{ $companies->count() }}</strong>
-                of <strong>{{ $companies->count() }}</strong> registered companies
-            </span>
 
             <span>
-                ZAPCODEX Super Admin
+                Showing
+                <strong id="visibleCompanyCount">
+                    {{ $companies->count() }}
+                </strong>
+
+                of
+                <strong>
+                    {{ $companies->count() }}
+                </strong>
+
+                registered companies
             </span>
+
+            <span>ZAPCODEX Super Admin</span>
+
         </div>
 
     </div>
@@ -904,7 +1028,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const applyButton = document.getElementById('applyCompanyFilters');
     const resetButton = document.getElementById('resetCompanyFilters');
 
-    const rows = Array.from(document.querySelectorAll('.company-row'));
+    const rows = Array.from(
+        document.querySelectorAll('.company-row')
+    );
+
     const noMatch = document.getElementById('companyNoMatch');
     const visibleCount = document.getElementById('visibleCompanyCount');
 
@@ -913,6 +1040,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const search = searchInput.value.trim().toLowerCase();
         const tableSearch = tableSearchInput.value.trim().toLowerCase();
         const status = statusInput.value.toLowerCase();
+
         const fromDate = fromDateInput.value;
         const toDate = toDateInput.value;
 
@@ -951,6 +1079,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (show) {
                 visible++;
             }
+
         });
 
         if (noMatch) {
@@ -962,10 +1091,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     searchInput.addEventListener('input', filterCompanies);
+
     tableSearchInput.addEventListener('input', filterCompanies);
 
     statusInput.addEventListener('change', filterCompanies);
+
     fromDateInput.addEventListener('change', filterCompanies);
+
     toDateInput.addEventListener('change', filterCompanies);
 
     applyButton.addEventListener('click', filterCompanies);
@@ -979,6 +1111,7 @@ document.addEventListener('DOMContentLoaded', function () {
         toDateInput.value = '';
 
         filterCompanies();
+
     });
 
     filterCompanies();

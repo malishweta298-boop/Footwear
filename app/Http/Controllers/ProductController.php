@@ -11,6 +11,8 @@ use App\Models\PurchaseItem;
 use App\Models\SaleItem;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
+use App\Models\Branch;
+use App\Models\BranchStock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -109,193 +111,221 @@ class ProductController extends Controller
         return view('products.create', $this->formData());
     }
 
-    public function store(Request $request)
-    {
-        $companyId = $this->companyId();
 
-        $data = $request->validate([
-            'product_name' => ['required', 'string', 'max:255'],
-            'product_code' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('products', 'product_code')
-                    ->where('company_id', $companyId),
-            ],
-            'model_number' => ['nullable', 'string', 'max:255'],
-            'category_id' => ['required', 'integer'],
-            'brand_id' => ['nullable', 'integer'],
-            'unit_id' => ['required', 'integer'],
-            'description' => ['nullable', 'string'],
-            'gender' => ['nullable', Rule::in(['Men', 'Women', 'Kids', 'Unisex'])],
-            'shoe_type' => ['nullable', Rule::in([
-                'Shoes', 'Sandals', 'Slippers', 'Sports', 'Formal', 'School',
-            ])],
-            'material' => ['nullable', 'string', 'max:255'],
-            'default_purchase_price' => ['required', 'numeric', 'min:0'],
-            'default_selling_price' => ['required', 'numeric', 'min:0'],
-            'wholesale_selling_price' => ['required', 'numeric', 'min:0'],
-            'default_mrp' => ['required', 'numeric', 'min:0'],
-            'gst_rate' => ['required', 'numeric', 'min:0', 'max:100'],
-            'minimum_stock' => ['required', 'integer', 'min:0'],
-            'has_variants' => ['required', 'boolean'],
-            'is_active' => ['required', 'boolean'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+public function store(Request $request)
+{
+    $companyId = $this->companyId();
 
-            'variants' => ['required', 'array', 'min:1'],
-            'variants.*.size_id' => ['nullable', 'integer'],
-            'variants.*.colour_id' => ['nullable', 'integer'],
-            'variants.*.sku' => ['nullable', 'string', 'max:255', 'distinct'],
-            'variants.*.barcode' => ['nullable', 'string', 'max:255', 'distinct'],
-            'variants.*.purchase_price' => ['nullable', 'numeric', 'min:0'],
-            'variants.*.selling_price' => ['nullable', 'numeric', 'min:0'],
-            'variants.*.mrp' => ['nullable', 'numeric', 'min:0'],
-        ]);
+    $data = $request->validate([
+        'product_name' => ['required', 'string', 'max:255'],
+        'product_code' => [
+            'required',
+            'string',
+            'max:255',
+            Rule::unique('products', 'product_code')
+                ->where('company_id', $companyId),
+        ],
+        'model_number' => ['nullable', 'string', 'max:255'],
+        'category_id' => ['required', 'integer'],
+        'brand_id' => ['nullable', 'integer'],
+        'unit_id' => ['required', 'integer'],
+        'description' => ['nullable', 'string'],
+        'gender' => ['nullable', Rule::in(['Men', 'Women', 'Kids', 'Unisex'])],
+        'shoe_type' => ['nullable', Rule::in([
+            'Shoes', 'Sandals', 'Slippers', 'Sports', 'Formal', 'School',
+        ])],
+        'material' => ['nullable', 'string', 'max:255'],
+        'default_purchase_price' => ['required', 'numeric', 'min:0'],
+        'default_selling_price' => ['required', 'numeric', 'min:0'],
+        'wholesale_selling_price' => ['required', 'numeric', 'min:0'],
+        'default_mrp' => ['required', 'numeric', 'min:0'],
+        'gst_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+        'minimum_stock' => ['required', 'integer', 'min:0'],
+        'has_variants' => ['required', 'boolean'],
+        'is_active' => ['required', 'boolean'],
+        'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
 
-        $this->validateMasterRecords($data, $companyId);
-        $this->validateVariantRecords($data['variants'], $companyId);
+        'variants' => ['required', 'array', 'min:1'],
+        'variants.*.size_id' => ['nullable', 'integer'],
+        'variants.*.colour_id' => ['nullable', 'integer'],
+        'variants.*.sku' => ['nullable', 'string', 'max:255', 'distinct'],
+        'variants.*.barcode' => ['nullable', 'string', 'max:255', 'distinct'],
+        'variants.*.purchase_price' => ['nullable', 'numeric', 'min:0'],
+        'variants.*.selling_price' => ['nullable', 'numeric', 'min:0'],
+        'variants.*.mrp' => ['nullable', 'numeric', 'min:0'],
+    ]);
 
-        $uploadedImage = null;
+    $this->validateMasterRecords($data, $companyId);
+    $this->validateVariantRecords($data['variants'], $companyId);
 
-        try {
-            $compressedPath = null;
+    $uploadedImage = null;
+    $publicId = null;
 
-            if ($request->hasFile('image')) {
-                $compressedPath = $this->compressProductImage(
-                    $request->file('image')
+    try {
+        $compressedPath = null;
+
+        if ($request->hasFile('image')) {
+            $compressedPath = $this->compressProductImage(
+                $request->file('image')
+            );
+
+            try {
+                $uploadedImage = cloudinary()->uploadApi()->upload(
+                    $compressedPath,
+                    [
+                        'folder' => 'zap-footwear/products',
+                        'resource_type' => 'image',
+                    ]
                 );
-
-                try {
-                    $uploadedImage = cloudinary()->uploadApi()->upload(
-                        $compressedPath,
-                        [
-                            'folder' => 'zap-footwear/products',
-                            'resource_type' => 'image',
-                        ]
-                    );
-                } finally {
-                    if ($compressedPath && file_exists($compressedPath)) {
-                        unlink($compressedPath);
-                    }
+            } finally {
+                if ($compressedPath && file_exists($compressedPath)) {
+                    unlink($compressedPath);
                 }
             }
+        }
 
-            $imageUrl = $uploadedImage
-                ? $uploadedImage['secure_url']
-                : null;
+        $imageUrl = $uploadedImage
+            ? $uploadedImage['secure_url']
+            : null;
 
-            $publicId = $uploadedImage
-                ? $uploadedImage['public_id']
-                : null;
+        $publicId = $uploadedImage
+            ? $uploadedImage['public_id']
+            : null;
 
-            DB::transaction(function () use (
-                $data,
-                $companyId,
-                $imageUrl,
-                $publicId
-            ) {
-                $product = Product::create([
-                    'company_id' => $companyId,
-                    'category_id' => $data['category_id'],
-                    'brand_id' => $data['brand_id'] ?? null,
-                    'unit_id' => $data['unit_id'],
-                    'product_code' => trim($data['product_code']),
-                    'model_number' => $data['model_number'] ?? null,
-                    'product_name' => trim($data['product_name']),
-                    'description' => $data['description'] ?? null,
-                    'gender' => $data['gender'] ?? null,
-                    'shoe_type' => $data['shoe_type'] ?? null,
-                    'material' => $data['material'] ?? null,
-                    'default_purchase_price' => $data['default_purchase_price'],
-                    'default_selling_price' => $data['default_selling_price'],
-                    'wholesale_selling_price' => $data['wholesale_selling_price'],
-                    'default_mrp' => $data['default_mrp'],
-                    'gst_rate' => $data['gst_rate'],
-                    'minimum_stock' => $data['minimum_stock'],
-                    'image' => $imageUrl,
-                    'cloudinary_public_id' => $publicId,
-                    'has_variants' => $data['has_variants'],
-                    'is_active' => $data['is_active'],
+        DB::transaction(function () use (
+            $data,
+            $companyId,
+            $imageUrl,
+            $publicId
+        ) {
+            $product = Product::create([
+                'company_id' => $companyId,
+                'category_id' => $data['category_id'],
+                'brand_id' => $data['brand_id'] ?? null,
+                'unit_id' => $data['unit_id'],
+                'product_code' => trim($data['product_code']),
+                'model_number' => $data['model_number'] ?? null,
+                'product_name' => trim($data['product_name']),
+                'description' => $data['description'] ?? null,
+                'gender' => $data['gender'] ?? null,
+                'shoe_type' => $data['shoe_type'] ?? null,
+                'material' => $data['material'] ?? null,
+                'default_purchase_price' => $data['default_purchase_price'],
+                'default_selling_price' => $data['default_selling_price'],
+                'wholesale_selling_price' => $data['wholesale_selling_price'],
+                'default_mrp' => $data['default_mrp'],
+                'gst_rate' => $data['gst_rate'],
+                'minimum_stock' => $data['minimum_stock'],
+                'image' => $imageUrl,
+                'cloudinary_public_id' => $publicId,
+                'has_variants' => $data['has_variants'],
+                'is_active' => $data['is_active'],
+            ]);
+
+            // Get all active branches belonging to this company.
+            $branches = Branch::query()
+                ->where('company_id', $companyId)
+                ->where('is_active', true)
+                ->get(['id']);
+
+            foreach ($data['variants'] as $variantData) {
+                $size = !empty($variantData['size_id'])
+                    ? DB::table('sizes')
+                        ->where('id', $variantData['size_id'])
+                        ->first()
+                    : null;
+
+                $colour = !empty($variantData['colour_id'])
+                    ? DB::table('colours')
+                        ->where('id', $variantData['colour_id'])
+                        ->first()
+                    : null;
+
+                $sku = trim($variantData['sku'] ?? '');
+
+                if ($sku === '') {
+                    $sku = $this->generateSku(
+                        $data['product_code'],
+                        $size?->size_code,
+                        $colour?->colour_code
+                    );
+                }
+
+                $barcode = trim($variantData['barcode'] ?? '');
+
+                if ($barcode === '') {
+                    $barcode = $this->generateBarcode();
+                }
+
+                $variant = ProductVariant::create([
+                    'product_id' => $product->id,
+                    'size_id' => $variantData['size_id'] ?? null,
+                    'colour_id' => $variantData['colour_id'] ?? null,
+                    'sku' => $sku,
+                    'barcode' => $barcode,
+                    'purchase_price' => $variantData['purchase_price']
+                        ?? $data['default_purchase_price'],
+                    'selling_price' => $variantData['selling_price']
+                        ?? $data['default_selling_price'],
+                    'mrp' => $variantData['mrp']
+                        ?? $data['default_mrp'],
+                    'is_active' => true,
                 ]);
 
-                foreach ($data['variants'] as $variantData) {
-                    $size = ! empty($variantData['size_id'])
-                        ? DB::table('sizes')->where('id', $variantData['size_id'])->first()
-                        : null;
-
-                    $colour = ! empty($variantData['colour_id'])
-                        ? DB::table('colours')->where('id', $variantData['colour_id'])->first()
-                        : null;
-
-                    $sku = trim($variantData['sku'] ?? '');
-
-                    if ($sku === '') {
-                        $sku = $this->generateSku(
-                            $data['product_code'],
-                            $size?->size_code,
-                            $colour?->colour_code
-                        );
-                    }
-
-                    $barcode = trim($variantData['barcode'] ?? '');
-
-                    if ($barcode === '') {
-                        $barcode = $this->generateBarcode();
-                    }
-
-                    ProductVariant::create([
-                        'product_id' => $product->id,
-                        'size_id' => $variantData['size_id'] ?? null,
-                        'colour_id' => $variantData['colour_id'] ?? null,
-                        'sku' => $sku,
-                        'barcode' => $barcode,
-                        'purchase_price' => $variantData['purchase_price']
-                            ?? $data['default_purchase_price'],
-                        'selling_price' => $variantData['selling_price']
-                            ?? $data['default_selling_price'],
-                        'mrp' => $variantData['mrp']
-                            ?? $data['default_mrp'],
-                        'is_active' => true,
-                    ]);
-                }
-            });
-
-                    
-
-            $product = Product::where('company_id', $companyId)
-                ->where('product_code', trim($data['product_code']))
-                ->first();
-
-            if ($product) {
-                app(ActivityLogger::class)->log(
-                    'Products',
-                    'Created',
-                    'Product '.$product->product_name.
-                    ' ('.$product->product_code.') created with '.
-                    count($data['variants']).' variant(s).',
-                    $product
-                );
-            }
-
-            return redirect()
-                ->route('products.index')
-                ->with('success', 'Product created successfully.');
-        } catch (Throwable $e) {
-            if ($publicId ?? false) {
-                try {
-                    cloudinary()->uploadApi()->destroy($publicId);
-                } catch (Throwable $cleanupError) {
-                    report($cleanupError);
+                // Initialize zero stock for this variant in every active branch.
+                foreach ($branches as $branch) {
+                    BranchStock::firstOrCreate(
+                        [
+                            'branch_id' => $branch->id,
+                            'product_variant_id' => $variant->id,
+                        ],
+                        [
+                            'quantity' => 0,
+                            'reserved_quantity' => 0,
+                            'minimum_stock' => $data['minimum_stock'],
+                            'maximum_stock' => null,
+                        ]
+                    );
                 }
             }
+        });
 
-            report($e);
+        $product = Product::where('company_id', $companyId)
+            ->where('product_code', trim($data['product_code']))
+            ->first();
 
-            return back()
-                ->withInput()
-                ->with('error', 'Product could not be saved. Please check the entered details and try again.');
+        if ($product) {
+            app(ActivityLogger::class)->log(
+                'Products',
+                'Created',
+                'Product '.$product->product_name.
+                ' ('.$product->product_code.') created with '.
+                count($data['variants']).' variant(s).',
+                $product
+            );
         }
+
+        return redirect()
+            ->route('products.index')
+            ->with('success', 'Product created successfully.');
+
+    } catch (Throwable $e) {
+        if ($publicId) {
+            try {
+                cloudinary()->uploadApi()->destroy($publicId);
+            } catch (Throwable $cleanupError) {
+                report($cleanupError);
+            }
+        }
+
+        report($e);
+
+        return back()
+            ->withInput()
+            ->with('error', 'Product could not be saved. Please check the entered details and try again.');
     }
+}
+
 
     private function validateMasterRecords(array $data, int $companyId): void
     {

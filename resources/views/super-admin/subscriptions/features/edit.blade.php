@@ -49,7 +49,25 @@
         'REPORTS' => 'fa-chart-bar',
     ];
 
-    $selectedIds = old('modules', $selectedModules);
+    /*
+    |--------------------------------------------------------------------------
+    | Preserve inactive assignments
+    |--------------------------------------------------------------------------
+    */
+
+    $existingInactiveIds = $plan->modules()
+        ->where('subscription_modules.is_active', false)
+        ->pluck('subscription_modules.id')
+        ->map(fn ($id) => (int) $id)
+        ->toArray();
+
+    $oldModuleIds = old('modules', $selectedModules);
+
+    $selectedIds = array_values(array_unique(array_merge(
+        array_map('intval', is_array($oldModuleIds) ? $oldModuleIds : []),
+        $existingInactiveIds
+    )));
+
     $selectedCount = count($selectedIds);
     $totalModules = $modules->count();
     $assignedCompanies = $plan->subscriptions()->count();
@@ -67,9 +85,7 @@
         color: var(--navy);
     }
 
-    .pf-workspace * {
-        box-sizing: border-box;
-    }
+    .pf-workspace * { box-sizing: border-box; }
 
     .pf-breadcrumb {
         display: flex;
@@ -86,9 +102,7 @@
         text-decoration: none;
     }
 
-    .pf-breadcrumb i {
-        font-size: 9px;
-    }
+    .pf-breadcrumb i { font-size: 9px; }
 
     .pf-hero {
         position: relative;
@@ -166,9 +180,7 @@
         background: rgba(255,255,255,.08);
     }
 
-    .pf-hero-btn:hover {
-        background: rgba(255,255,255,.17);
-    }
+    .pf-hero-btn:hover { background: rgba(255,255,255,.17); }
 
     .pf-overview {
         display: grid;
@@ -307,13 +319,9 @@
         border-color: #B8CDE4;
     }
 
-    .pf-groups {
-        padding: 5px 20px 19px;
-    }
+    .pf-groups { padding: 5px 20px 19px; }
 
-    .pf-group {
-        padding-top: 18px;
-    }
+    .pf-group { padding-top: 18px; }
 
     .pf-group-heading {
         display: flex;
@@ -378,6 +386,18 @@
         background: #F1F6FC;
     }
 
+    .pf-module.is-inactive {
+        cursor: not-allowed;
+        opacity: .78;
+        background: #F5F7FA;
+        border-style: dashed;
+    }
+
+    .pf-module.is-inactive:hover {
+        border-color: var(--line);
+        background: #F5F7FA;
+    }
+
     .pf-module-check {
         width: 17px;
         height: 17px;
@@ -385,6 +405,8 @@
         accent-color: #24507F;
         cursor: pointer;
     }
+
+    .pf-module-check:disabled { cursor: not-allowed; }
 
     .pf-module-icon {
         display: grid;
@@ -398,10 +420,7 @@
         font-size: 13px;
     }
 
-    .pf-module-copy {
-        flex: 1;
-        min-width: 0;
-    }
+    .pf-module-copy { flex: 1; min-width: 0; }
 
     .pf-module-copy strong {
         display: block;
@@ -427,9 +446,7 @@
         flex-shrink: 0;
     }
 
-    .pf-module.is-selected .pf-module-state {
-        color: #24507F;
-    }
+    .pf-module.is-selected .pf-module-state { color: #24507F; }
 
     .pf-error {
         margin: 15px 20px 0;
@@ -502,9 +519,7 @@
         margin-bottom: 12px;
     }
 
-    .pf-info-row:last-child {
-        margin-bottom: 0;
-    }
+    .pf-info-row:last-child { margin-bottom: 0; }
 
     .pf-info-row span {
         color: var(--muted);
@@ -558,9 +573,7 @@
         margin-bottom: 5px;
     }
 
-    .pf-note i {
-        margin-right: 5px;
-    }
+    .pf-note i { margin-right: 5px; }
 
     .pf-sticky-actions {
         position: sticky;
@@ -635,14 +648,8 @@
     }
 
     @media(max-width: 900px) {
-        .pf-overview {
-            grid-template-columns: repeat(2, 1fr);
-        }
-
-        .pf-main-layout {
-            grid-template-columns: 1fr;
-        }
-
+        .pf-overview { grid-template-columns: repeat(2, 1fr); }
+        .pf-main-layout { grid-template-columns: 1fr; }
         .pf-sidebar {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -655,35 +662,22 @@
             flex-direction: column;
         }
 
-        .pf-hero h2 {
-            font-size: 21px;
-        }
+        .pf-hero h2 { font-size: 21px; }
 
         .pf-module-grid,
-        .pf-sidebar {
-            grid-template-columns: 1fr;
-        }
+        .pf-sidebar { grid-template-columns: 1fr; }
 
-        .pf-overview {
-            gap: 9px;
-        }
-
-        .pf-metric {
-            padding: 12px;
-        }
+        .pf-overview { gap: 9px; }
+        .pf-metric { padding: 12px; }
 
         .pf-sticky-actions {
             align-items: stretch;
             flex-direction: column;
         }
 
-        .pf-action-buttons {
-            width: 100%;
-        }
+        .pf-action-buttons { width: 100%; }
 
-        .pf-action-buttons > * {
-            flex: 1;
-        }
+        .pf-action-buttons > * { flex: 1; }
     }
 </style>
 
@@ -725,7 +719,7 @@
                 <span class="pf-metric-icon"><i class="fas fa-cubes"></i></span>
             </div>
             <div class="pf-metric-value">{{ $totalModules }}</div>
-            <div class="pf-metric-note">Active platform modules</div>
+            <div class="pf-metric-note">Platform modules registered</div>
         </div>
 
         <div class="pf-metric">
@@ -773,9 +767,7 @@
                         <h4>Module Entitlement Configuration</h4>
                         <p>Enable the modules that this subscription plan is allowed to access.</p>
                     </div>
-                    <span class="pf-header-badge">
-                        {{ $totalModules }} AVAILABLE
-                    </span>
+                    <span class="pf-header-badge">{{ $totalModules }} REGISTERED</span>
                 </div>
 
                 <div class="pf-toolbar">
@@ -785,12 +777,8 @@
                     </span>
 
                     <div class="pf-toolbar-actions">
-                        <button type="button" class="pf-tool-btn" id="selectAllModules">
-                            Select All
-                        </button>
-                        <button type="button" class="pf-tool-btn" id="clearAllModules">
-                            Clear All
-                        </button>
+                        <button type="button" class="pf-tool-btn" id="selectAllModules">Select All</button>
+                        <button type="button" class="pf-tool-btn" id="clearAllModules">Clear All</button>
                     </div>
                 </div>
 
@@ -816,9 +804,7 @@
 
                                 <div class="pf-group-heading">
                                     <div class="pf-group-title">{{ $groupName }}</div>
-                                    <span class="pf-group-count">
-                                        {{ $groupModules->count() }} MODULES
-                                    </span>
+                                    <span class="pf-group-count">{{ $groupModules->count() }} MODULES</span>
                                 </div>
 
                                 <div class="pf-module-grid">
@@ -826,13 +812,13 @@
                                     @foreach($groupModules as $module)
 
                                         @php
-                                            $isChecked = in_array(
-                                                $module->id,
-                                                old('modules', $selectedModules)
-                                            );
+                                            $isChecked = in_array((int) $module->id, $selectedIds);
+                                            $isInactive = ! (bool) $module->is_active;
                                         @endphp
 
-                                        <label class="pf-module {{ $isChecked ? 'is-selected' : '' }}">
+                                        <label class="pf-module
+                                            {{ $isChecked ? 'is-selected' : '' }}
+                                            {{ $isInactive ? 'is-inactive' : '' }}">
 
                                             <input
                                                 type="checkbox"
@@ -840,6 +826,7 @@
                                                 value="{{ $module->id }}"
                                                 class="pf-module-check"
                                                 {{ $isChecked ? 'checked' : '' }}
+                                                {{ $isInactive ? 'disabled' : '' }}
                                             >
 
                                             <span class="pf-module-icon">
@@ -852,7 +839,11 @@
                                             </span>
 
                                             <span class="pf-module-state">
-                                                {{ $isChecked ? 'Enabled' : 'Off' }}
+                                                @if($isInactive)
+                                                    {{ $isChecked ? 'Inactive · Retained' : 'Inactive' }}
+                                                @else
+                                                    {{ $isChecked ? 'Enabled' : 'Off' }}
+                                                @endif
                                             </span>
 
                                         </label>
@@ -872,27 +863,32 @@
 
                     @if($otherModules->isNotEmpty())
                         <section class="pf-group">
+
                             <div class="pf-group-heading">
                                 <div class="pf-group-title">Other Modules</div>
                                 <span class="pf-group-count">{{ $otherModules->count() }} MODULES</span>
                             </div>
 
                             <div class="pf-module-grid">
+
                                 @foreach($otherModules as $module)
+
                                     @php
-                                        $isChecked = in_array(
-                                            $module->id,
-                                            old('modules', $selectedModules)
-                                        );
+                                        $isChecked = in_array((int) $module->id, $selectedIds);
+                                        $isInactive = ! (bool) $module->is_active;
                                     @endphp
 
-                                    <label class="pf-module {{ $isChecked ? 'is-selected' : '' }}">
+                                    <label class="pf-module
+                                        {{ $isChecked ? 'is-selected' : '' }}
+                                        {{ $isInactive ? 'is-inactive' : '' }}">
+
                                         <input
                                             type="checkbox"
                                             name="modules[]"
                                             value="{{ $module->id }}"
                                             class="pf-module-check"
                                             {{ $isChecked ? 'checked' : '' }}
+                                            {{ $isInactive ? 'disabled' : '' }}
                                         >
 
                                         <span class="pf-module-icon">
@@ -905,16 +901,22 @@
                                         </span>
 
                                         <span class="pf-module-state">
-                                            {{ $isChecked ? 'Enabled' : 'Off' }}
+                                            @if($isInactive)
+                                                {{ $isChecked ? 'Inactive · Retained' : 'Inactive' }}
+                                            @else
+                                                {{ $isChecked ? 'Enabled' : 'Off' }}
+                                            @endif
                                         </span>
+
                                     </label>
+
                                 @endforeach
+
                             </div>
                         </section>
                     @endif
 
                 </div>
-
             </main>
 
             <aside class="pf-sidebar">
@@ -961,12 +963,12 @@
                     <div class="pf-sidebar-title">Access Configuration Summary</div>
 
                     <div class="pf-info-row">
-                        <span>Enabled modules</span>
+                        <span>Enabled / Retained</span>
                         <strong id="sidebarSelectedCount">{{ $selectedCount }}</strong>
                     </div>
 
                     <div class="pf-info-row">
-                        <span>Available modules</span>
+                        <span>Registered modules</span>
                         <strong>{{ $totalModules }}</strong>
                     </div>
 
@@ -982,7 +984,7 @@
 
                 <div class="pf-note">
                     <strong><i class="fas fa-info-circle"></i> Important</strong>
-                    Saving these settings updates the module assignments for this plan. Actual access enforcement in each company's operational application must be implemented separately.
+                    Inactive modules cannot be newly assigned. Existing inactive assignments are retained until the module is activated again. Saving these settings updates the plan's module assignments in the central subscription database.
                 </div>
 
             </aside>
@@ -1014,7 +1016,10 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    const checkboxes = document.querySelectorAll('.pf-module-check');
+    const checkboxes = Array.from(
+        document.querySelectorAll('.pf-module-check')
+    );
+
     const countElements = [
         document.getElementById('topSelectedCount'),
         document.getElementById('sidebarSelectedCount')
@@ -1024,40 +1029,62 @@ document.addEventListener('DOMContentLoaded', function () {
     const progress = document.getElementById('selectionProgress');
 
     function updateSelection() {
+
         let selected = 0;
 
         checkboxes.forEach(function (checkbox) {
+
             const card = checkbox.closest('.pf-module');
             const state = card.querySelector('.pf-module-state');
 
             if (checkbox.checked) {
                 selected++;
                 card.classList.add('is-selected');
-                state.textContent = 'Enabled';
             } else {
                 card.classList.remove('is-selected');
-                state.textContent = 'Off';
+            }
+
+            if (checkbox.disabled) {
+                state.textContent = checkbox.checked
+                    ? 'Inactive · Retained'
+                    : 'Inactive';
+            } else {
+                state.textContent = checkbox.checked
+                    ? 'Enabled'
+                    : 'Off';
             }
         });
 
         countElements.forEach(function (element) {
-            element.textContent = selected;
+            if (element) element.textContent = selected;
         });
 
         const total = checkboxes.length;
-        const percent = total > 0 ? Math.round((selected / total) * 100) : 0;
+        const percent = total > 0
+            ? Math.round((selected / total) * 100)
+            : 0;
 
         percentage.textContent = percent + '%';
         progress.style.width = percent + '%';
     }
 
     document.getElementById('selectAllModules').addEventListener('click', function () {
-        checkboxes.forEach(checkbox => checkbox.checked = true);
+        checkboxes.forEach(function (checkbox) {
+            if (!checkbox.disabled) {
+                checkbox.checked = true;
+            }
+        });
+
         updateSelection();
     });
 
     document.getElementById('clearAllModules').addEventListener('click', function () {
-        checkboxes.forEach(checkbox => checkbox.checked = false);
+        checkboxes.forEach(function (checkbox) {
+            if (!checkbox.disabled) {
+                checkbox.checked = false;
+            }
+        });
+
         updateSelection();
     });
 

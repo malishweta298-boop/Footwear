@@ -21,6 +21,7 @@ use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\Unit;
 use App\Models\User;
+use App\Observers\LowStockObserver;
 use App\Models\Company;
 use App\Observers\ActivityObserver;
 use Illuminate\Support\Facades\View;
@@ -34,7 +35,9 @@ class AppServiceProvider extends ServiceProvider
     }
 
     public function boot(): void
+
     {
+BranchStock::observe(LowStockObserver::class);
         $models = [
             Branch::class,
             BranchStock::class,

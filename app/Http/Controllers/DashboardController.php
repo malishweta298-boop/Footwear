@@ -17,10 +17,12 @@ class DashboardController extends Controller
         $user = Auth::user();
         $companyId = $user->company_id;
 
-        $mainBranch = Branch::where('company_id', $companyId)
-            ->where('branch_name', 'Main')
-            ->where('is_active', true)
-            ->first();
+       $mainBranch = Branch::where('company_id', $companyId)
+    ->where('is_active', true)
+    ->when($user->branch_id, function ($query) use ($user) {
+        $query->where('id', $user->branch_id);
+    })
+    ->first();
 
         $todaySales = 0;
         $totalProducts = Product::where('company_id', $companyId)

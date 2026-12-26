@@ -1,7 +1,8 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="csrf-token" content="{{ csrf_token() }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -794,7 +795,189 @@
                 scroll-behavior:auto;
             }
         }
-    </style>
+    
+/* ==========================================
+   SUPER ADMIN NOTIFICATION POPUP
+========================================== */
+
+.notification-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.notification-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    background: #dc3545;
+    color: #fff;
+    border: 2px solid #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.notification-count[hidden],
+.notification-dropdown[hidden] {
+    display: none !important;
+}
+
+.notification-dropdown {
+    position: absolute;
+    top: calc(100% + 13px);
+    right: 0;
+    width: 370px;
+    max-width: calc(100vw - 30px);
+    background: #fff;
+    border: 1px solid #dce8f4;
+    border-radius: 15px;
+    box-shadow: 0 16px 45px rgba(18, 41, 74, .18);
+    z-index: 2000;
+    overflow: hidden;
+}
+
+.notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 17px 18px;
+    background: #f4f8fd;
+    border-bottom: 1px solid #dce8f4;
+}
+
+.notification-header strong {
+    display: block;
+    color: #12294a;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.notification-header span {
+    display: block;
+    margin-top: 4px;
+    color: #718096;
+    font-size: 11px;
+}
+
+.notification-header button {
+    border: 0;
+    background: transparent;
+    color: #3f73ad;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.notification-header button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.notification-list {
+    max-height: 390px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 15px 17px;
+    border-bottom: 1px solid #edf2f8;
+}
+
+.notification-item:last-child {
+    border-bottom: 0;
+}
+
+.notification-item.is-unread {
+    background: #f7faff;
+}
+
+.notification-item-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #3f73ad;
+}
+
+.notification-item.is-read .notification-item-dot {
+    background: #cbd5e1;
+}
+
+.notification-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-item-content strong {
+    display: block;
+    color: #17375c;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.notification-item-content p {
+    margin: 5px 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.notification-item-content small {
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+.notification-read-button {
+    padding: 5px 7px;
+    border: 1px solid #dce8f4;
+    border-radius: 6px;
+    background: #fff;
+    color: #3f73ad;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.notification-read-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.notification-loading,
+.notification-empty {
+    padding: 30px 18px;
+    color: #718096;
+    text-align: center;
+    font-size: 12px;
+}
+
+@media (max-width: 480px) {
+    .notification-dropdown {
+        position: fixed;
+        top: 75px;
+        right: 12px;
+        width: calc(100vw - 24px);
+        max-width: none;
+    }
+}
+
+</style>
 
     @stack('styles')
 </head>
@@ -834,20 +1017,52 @@
         <span class="nav-text">Company Management</span>
     </a>
 
+
+    {{-- SUBSCRIPTION MANAGEMENT --}}
+
+    <div class="menu-title">Subscription Management</div>
+
     <a href="{{ route('super-admin.subscriptions.dashboard') }}"
        class="nav-link {{ request()->routeIs('super-admin.subscriptions.dashboard') ? 'active' : '' }}">
-        <span class="nav-icon"><i class="fas fa-credit-card"></i></span>
-        <span class="nav-text">Subscription Management</span>
+        <span class="nav-icon"><i class="fas fa-chart-pie"></i></span>
+        <span class="nav-text">Overview</span>
     </a>
+
+    {{-- SUBSCRIPTION CONFIGURATION --}}
+
+    <div class="menu-title">Configuration</div>
+
+    <a href="{{ route('super-admin.subscriptions.plans.index') }}"
+       class="nav-link {{ request()->routeIs('super-admin.subscriptions.plans.*') ? 'active' : '' }}">
+        <span class="nav-icon"><i class="fas fa-box-open"></i></span>
+        <span class="nav-text">Subscription Plans</span>
+    </a>
+
+    <a href="{{ route('super-admin.subscriptions.features.index') }}"
+       class="nav-link {{ request()->routeIs('super-admin.subscriptions.features.*') ? 'active' : '' }}">
+        <span class="nav-icon"><i class="fas fa-sliders"></i></span>
+        <span class="nav-text">Plan Features</span>
+    </a>
+
+    {{-- SUBSCRIPTION OPERATIONS --}}
+
+    <div class="menu-title">Operations</div>
 
     <a href="{{ route('super-admin.subscriptions.records.index') }}"
-       class="nav-link {{ request()->routeIs('super-admin.subscriptions.records.*') ? 'active' : '' }}"
-       style="margin-left:18px;width:calc(100% - 18px);">
-        <span class="nav-icon"><i class="fas fa-list-check"></i></span>
-        <span class="nav-text">All Subscriptions</span>
+       class="nav-link {{ request()->routeIs('super-admin.subscriptions.records.*') ? 'active' : '' }}">
+        <span class="nav-icon"><i class="fas fa-file-contract"></i></span>
+        <span class="nav-text">Company Subscriptions</span>
     </a>
 
-    {{-- BILLING & PAYMENTS --}}
+    <a href="{{ route('super-admin.subscriptions.renewals.index') }}"
+       class="nav-link {{ request()->routeIs('super-admin.subscriptions.renewals.*') ? 'active' : '' }}">
+        <span class="nav-icon"><i class="fas fa-calendar-check"></i></span>
+        <span class="nav-text">Renewals & Expiry</span>
+    </a>
+
+    {{-- FINANCIAL MANAGEMENT --}}
+
+    <div class="menu-title">Financial Management</div>
 
     @php
         $billingMenuActive = request()->routeIs('super-admin.billing.payments.*');
@@ -856,16 +1071,15 @@
     <div class="billing-menu">
 
         <a href="{{ route('super-admin.billing.payments.index') }}"
-           class="nav-link {{ $billingMenuActive ? 'active' : '' }}"
-           style="margin-left:18px;width:calc(100% - 18px);">
+           class="nav-link {{ $billingMenuActive ? 'active' : '' }}">
 
             <span class="nav-icon">
                 <i class="fas fa-money-bill-transfer"></i>
             </span>
 
-            <span class="nav-text">Billing & Payments</span>
-            <i class="fas fa-chevron-down billing-chevron"></i>
+            <span class="nav-text">Payment Management</span>
 
+            <i class="fas fa-chevron-down billing-chevron"></i>
         </a>
 
         <div class="billing-submenu {{ $billingMenuActive ? 'show' : '' }}">
@@ -873,7 +1087,7 @@
             <a href="{{ route('super-admin.billing.payments.index') }}"
                class="billing-sub-link {{ request()->routeIs('super-admin.billing.payments.index') ? 'active' : '' }}">
                 <i class="fas fa-receipt"></i>
-                <span>Payment Records</span>
+                <span>All Payments</span>
             </a>
 
             <a href="{{ route('super-admin.billing.payments.pending') }}"
@@ -882,9 +1096,16 @@
                 <span>Pending Payments</span>
             </a>
 
+            <a href="{{ route('super-admin.billing.payments.history') }}"
+               class="billing-sub-link {{ request()->routeIs('super-admin.billing.payments.history') ? 'active' : '' }}">
+                <i class="fas fa-history"></i>
+                <span>Payment History</span>
+            </a>
+
         </div>
 
     </div>
+
 
     <div class="menu-title">Infrastructure</div>
 
@@ -896,11 +1117,15 @@
         <span class="nav-text">System Monitoring</span>
     </a>
 
-    <a href="#" class="nav-link is-soon" onclick="return false;">
-        <span class="nav-icon"><i class="fas fa-cloud-arrow-up"></i></span>
-        <span class="nav-text">Backup Management</span>
-        <span class="nav-soon">Soon</span>
-    </a>
+   
+<a href="{{ route('super-admin.backups.index') }}"
+   class="nav-link {{ request()->routeIs('super-admin.backups.*') ? 'active' : '' }}">
+    <span class="nav-icon">
+        <i class="fas fa-database"></i>
+    </span>
+    <span class="nav-text">Backup &amp; Recovery</span>
+</a>
+
 
     <div class="menu-title">System Control</div>
 
@@ -972,16 +1197,43 @@
 
         <div class="topbar-right">
 
-            {{-- SYSTEM NOTIFICATION BELL --}}
+            {{-- SUPER ADMIN NOTIFICATION POPUP --}}
 
-            <a href="{{ route('super-admin.system-monitoring.index') }}"
-               class="notification-link"
-               title="View System Alerts"
-               aria-label="View System Alerts">
+<div class="notification-wrapper" id="notificationWrapper">
 
-                <i class="fas fa-bell"></i>
+    <button type="button"
+            class="notification-link"
+            id="notificationTrigger"
+            title="Notifications"
+            aria-label="Open notifications"
+            aria-expanded="false"
+            aria-controls="notificationDropdown">
 
-            </a>
+        <i class="fas fa-bell"></i>
+        <span class="notification-count" id="notificationCount" hidden>0</span>
+
+    </button>
+
+    <div class="notification-dropdown" id="notificationDropdown" hidden>
+
+        <div class="notification-header">
+            <div>
+                <strong>Notifications</strong>
+                <span id="notificationSubtitle">Your latest updates</span>
+            </div>
+
+            <button type="button" id="markAllNotificationsRead">
+                Mark all read
+            </button>
+        </div>
+
+        <div class="notification-list" id="notificationList">
+            <div class="notification-loading">Loading notifications...</div>
+        </div>
+
+    </div>
+
+</div>
 
             {{-- CURRENT DATE --}}
 
@@ -1026,7 +1278,7 @@
 
                     <div class="profile-detail">
                         <span>Account ID</span>
-                        <strong>#{{ $saId ?? '—' }}</strong>
+                        <strong>#{{ $saId ?? 'â€”' }}</strong>
                     </div>
 
                     <div class="profile-detail">
@@ -1049,7 +1301,7 @@
                         <span>Account Created</span>
 
                         <strong>
-                            {{ $saCreatedAt ? $saCreatedAt->format('d M Y') : '—' }}
+                            {{ $saCreatedAt ? $saCreatedAt->format('d M Y') : 'â€”' }}
                         </strong>
                     </div>
 
@@ -1082,7 +1334,7 @@
     </div>
 
     <div class="footer">
-        © {{ date('Y') }} {{ $platformName }}. Super Admin Control Panel.
+        Â© {{ date('Y') }} {{ $platformName }}. Super Admin Control Panel.
     </div>
 
 </main>
@@ -1168,6 +1420,208 @@
 
     }
 
+
+    /* SUPER ADMIN NOTIFICATIONS */
+
+    const notificationTrigger = document.getElementById('notificationTrigger');
+    const notificationDropdown = document.getElementById('notificationDropdown');
+    const notificationList = document.getElementById('notificationList');
+    const notificationCount = document.getElementById('notificationCount');
+    const notificationSubtitle = document.getElementById('notificationSubtitle');
+    const markAllButton = document.getElementById('markAllNotificationsRead');
+
+    const notificationUrl = @json(route('super-admin.notifications.index'));
+    const markAllUrl = @json(route('super-admin.notifications.read-all'));
+    const markReadUrl = @json(url('/super-admin/notifications'));
+
+    function closeNotificationDropdown() {
+        if (!notificationTrigger || !notificationDropdown) return;
+
+        notificationDropdown.hidden = true;
+        notificationTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function updateUnreadCount(count) {
+        const total = Number(count) || 0;
+
+        if (notificationCount) {
+            notificationCount.textContent = total > 99 ? '99+' : total;
+            notificationCount.hidden = total === 0;
+        }
+
+        if (notificationSubtitle) {
+            notificationSubtitle.textContent =
+                total === 1 ? '1 unread notification' : total + ' unread notifications';
+        }
+    }
+
+    function escapeNotificationText(value) {
+        const element = document.createElement('div');
+        element.textContent = value || '';
+        return element.innerHTML;
+    }
+
+    function renderNotifications(data) {
+        updateUnreadCount(data.unread_count);
+
+        if (!notificationList) return;
+
+        const notifications = data.notifications || [];
+
+        if (!notifications.length) {
+            notificationList.innerHTML =
+                '<div class="notification-empty">No notifications yet.</div>';
+            return;
+        }
+
+        notificationList.innerHTML = notifications.map(function (item) {
+            const title = escapeNotificationText(item.title);
+            const message = escapeNotificationText(item.message);
+            const createdAt = escapeNotificationText(item.created_at);
+
+            return `
+                <div class="notification-item ${item.is_read ? 'is-read' : 'is-unread'}"
+                     data-notification-id="${escapeNotificationText(item.id)}">
+
+                    <div class="notification-item-dot"></div>
+
+                    <div class="notification-item-content">
+                        <strong>${title}</strong>
+                        <p>${message}</p>
+                        <small>${createdAt}</small>
+                    </div>
+
+                    ${item.is_read ? '' : '<button type="button" class="notification-read-button">Mark read</button>'}
+
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function loadNotifications() {
+        if (!notificationList) return;
+
+        notificationList.innerHTML =
+            '<div class="notification-loading">Loading notifications...</div>';
+
+        try {
+            const response = await fetch(notificationUrl, {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!response.ok) throw new Error('Unable to load notifications.');
+
+            const data = await response.json();
+            renderNotifications(data);
+
+        } catch (error) {
+            notificationList.innerHTML =
+                '<div class="notification-empty">Could not load notifications. Please try again.</div>';
+        }
+    }
+
+    if (notificationTrigger && notificationDropdown) {
+
+        notificationTrigger.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const opening = notificationDropdown.hidden;
+
+            closeProfileDropdown();
+
+            notificationDropdown.hidden = !opening;
+            notificationTrigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+
+            if (opening) loadNotifications();
+        });
+
+        notificationDropdown.addEventListener('click', function (event) {
+            event.stopPropagation();
+        });
+
+        document.addEventListener('click', closeNotificationDropdown);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeNotificationDropdown();
+        });
+    }
+
+    if (notificationList) {
+        notificationList.addEventListener('click', async function (event) {
+
+            const button = event.target.closest('.notification-read-button');
+            if (!button) return;
+
+            const item = button.closest('[data-notification-id]');
+            if (!item) return;
+
+            button.disabled = true;
+
+            try {
+                const response = await fetch(
+                    markReadUrl + '/' + encodeURIComponent(item.dataset.notificationId) + '/read',
+                    {
+                        method: 'PATCH',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        }
+                    }
+                );
+
+                if (!response.ok) throw new Error('Unable to mark notification as read.');
+
+                const result = await response.json();
+                item.remove();
+                updateUnreadCount(result.unread_count);
+
+                if (!notificationList.querySelector('.notification-item')) {
+                    notificationList.innerHTML =
+                        '<div class="notification-empty">No unread notifications.</div>';
+                }
+
+            } catch (error) {
+                button.disabled = false;
+                alert('Could not update notification. Please try again.');
+            }
+        });
+    }
+
+    if (markAllButton) {
+        markAllButton.addEventListener('click', async function () {
+
+            markAllButton.disabled = true;
+
+            try {
+                const response = await fetch(markAllUrl, {
+                    method: 'PATCH',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    }
+                });
+
+                if (!response.ok) throw new Error('Unable to mark notifications as read.');
+
+                const result = await response.json();
+                updateUnreadCount(result.unread_count);
+
+                if (notificationList) {
+                    notificationList.innerHTML =
+                        '<div class="notification-empty">All notifications marked as read.</div>';
+                }
+
+            } catch (error) {
+                alert('Could not update notifications. Please try again.');
+            } finally {
+                markAllButton.disabled = false;
+            }
+        });
+    }
+
+    loadNotifications();
+
 })();
 </script>
 
@@ -1175,3 +1629,6 @@
 
 </body>
 </html>
+
+
+

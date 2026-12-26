@@ -1,4 +1,4 @@
-
+﻿
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -58,12 +58,15 @@ use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuthController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\CompanyController as SuperAdminCompanyController;
 use App\Http\Controllers\SuperAdmin\SubscriptionDashboardController;
+use App\Http\Controllers\SubscriptionUpgradeRequestController;
+
 use App\Http\Controllers\SuperAdmin\SubscriptionPlanController;
 use App\Http\Controllers\SuperAdmin\PlanFeatureController;
 use App\Http\Controllers\SuperAdmin\CompanySubscriptionController;
 use App\Http\Controllers\SuperAdmin\SubscriptionPaymentController;
 use App\Http\Controllers\SuperAdmin\SystemSettingController;
 use App\Http\Controllers\SuperAdmin\SystemMonitoringController;
+use App\Http\Controllers\SuperAdmin\BackupRecoveryController;
 
 
 // ======================================================
@@ -85,7 +88,23 @@ Route::middleware('guest')->group(function () {
 // TWO-FACTOR AUTHENTICATION
 // ======================================================
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['tenant', 'auth'])->group(function () {
+
+
+    // Secure 2FA re-enrollment
+    Route::get('/security/re-enroll', [TwoFactorController::class, 'showReenrollment'])
+        ->name('two-factor.reenroll');
+
+    Route::post('/security/re-enroll', [TwoFactorController::class, 'startReenrollment'])
+        ->middleware('throttle:5,1')
+        ->name('two-factor.reenroll.start');
+
+    Route::get('/security/re-enroll/qr', [TwoFactorController::class, 'showReenrollmentQr'])
+        ->name('two-factor.reenroll.qr');
+
+    Route::post('/security/re-enroll/confirm', [TwoFactorController::class, 'confirmReenrollment'])
+        ->middleware('throttle:5,1')
+        ->name('two-factor.reenroll.confirm');
 
     Route::get('/security/setup', [TwoFactorController::class, 'showSetup'])
         ->name('two-factor.setup');
@@ -120,15 +139,14 @@ Route::get('/shared/retail-invoice/{sale}', [RetailPosController::class, 'shareA
 // COMPANY ADMIN LOGOUT
 // ======================================================
 
-Route::middleware('auth')->post('/logout', [AuthController::class, 'logout'])
+Route::middleware(['tenant', 'auth'])->post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
-
 
 // ======================================================
 // PROTECTED COMPANY ADMIN APPLICATION
 // ======================================================
 
-Route::middleware(['auth', '2fa'])->group(function () {
+Route::middleware(['tenant', 'auth', '2fa', 'subscription.modules'])->group(function () {
 
     // --------------------------------------------------
     // DASHBOARD
@@ -142,6 +160,19 @@ Route::middleware(['auth', '2fa'])->group(function () {
         ->middleware('permission:DASHBOARD_VIEW')
         ->name('dashboard');
 
+
+        // --------------------------------------------------
+// COMPANY ADMIN NOTIFICATIONS
+// --------------------------------------------------
+
+Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])
+    ->name('notifications.index');
+
+Route::patch('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])
+    ->name('notifications.read');
+
+Route::patch('/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])
+    ->name('notifications.read-all');
 
     // --------------------------------------------------
     // BRANCH MANAGEMENT
@@ -270,8 +301,7 @@ Route::middleware(['auth', '2fa'])->group(function () {
         ->middleware('permission:BACKUP_SETTINGS_EDIT')
         ->name('backups.settings.update');
 
-
-    // --------------------------------------------------
+// --------------------------------------------------
     // STAFF MANAGEMENT
     // --------------------------------------------------
 
@@ -802,6 +832,17 @@ Route::middleware(['auth', '2fa'])->group(function () {
 
 
 // ======================================================
+// ======================================================
+// SUBSCRIPTION UPGRADE REQUEST
+// Accessible when subscription modules are blocked
+// ======================================================
+
+Route::middleware(['tenant', 'auth', '2fa'])->group(function () {
+    Route::post('/subscription-upgrade-requests', [
+        \App\Http\Controllers\SubscriptionUpgradeRequestController::class,
+        'store'
+    ])->name('subscription-upgrade-requests.store');
+});
 // ADDITIONAL COMPANY ADMIN ROUTES
 // ======================================================
 
@@ -894,11 +935,23 @@ Route::prefix('super-admin')->name('super-admin.')->group(function () {
         Route::get('/companies', [SuperAdminCompanyController::class, 'index'])
             ->name('companies.index');
 
+                 Route::delete('/companies/{company}', [SuperAdminCompanyController::class, 'destroy'])
+            ->name('companies.destroy');
+
         Route::get('/companies/create', [SuperAdminCompanyController::class, 'create'])
             ->name('companies.create');
 
         Route::post('/companies', [SuperAdminCompanyController::class, 'store'])
             ->name('companies.store');
+
+Route::get('/companies/{company}', [SuperAdminCompanyController::class, 'show'])
+    ->name('companies.show');
+
+Route::get('/companies/{company}/edit', [SuperAdminCompanyController::class, 'edit'])
+    ->name('companies.edit');
+
+Route::put('/companies/{company}', [SuperAdminCompanyController::class, 'update'])
+    ->name('companies.update');
 
 
         // --------------------------------------------------
@@ -926,7 +979,15 @@ Route::prefix('super-admin')->name('super-admin.')->group(function () {
 
         Route::resource('/subscriptions/records', CompanySubscriptionController::class)
             ->names('subscriptions.records');
+            
+            // --------------------------------------------------
+// RENEWALS & EXPIRY
+// --------------------------------------------------
 
+Route::get('/subscriptions/renewals', [
+    \App\Http\Controllers\SuperAdmin\SubscriptionRenewalController::class,
+    'index'
+])->name('subscriptions.renewals.index');
 
         // --------------------------------------------------
         // PLAN MANAGEMENT
@@ -993,6 +1054,65 @@ Route::get('/audit-logs', [
     'index'
 ])->name('audit-logs.index');
 
-    });
+
+
+// Backup & Recovery
+Route::get('/backups', [
+    \App\Http\Controllers\SuperAdmin\BackupRecoveryController::class,
+    'index'
+])->name('backups.index');
+
+Route::post('/backups', [
+    \App\Http\Controllers\SuperAdmin\BackupRecoveryController::class,
+    'store'
+])->name('backups.store');
+
+Route::get('/backups/{backup}/download', [
+    \App\Http\Controllers\SuperAdmin\BackupRecoveryController::class,
+    'download'
+])->name('backups.download');
+
+Route::post('/backups/bulk-download', [
+    \App\Http\Controllers\SuperAdmin\BackupRecoveryController::class,
+    'bulkDownload'
+])->name('backups.bulk-download');
+
+
+Route::post(
+    '/backups/verify-password',
+    [BackupRecoveryController::class, 'verifyRestorePassword']
+)->middleware('throttle:5,1')
+ ->name('backups.verify-password');
+
+Route::post('/backups/{backup}/verify', [BackupRecoveryController::class, 'verifyBackup'])
+    ->name('backups.verify');
+
+Route::post(
+    '/backups/{backup}/restore',
+    [BackupRecoveryController::class, 'restore']
+)->middleware('throttle:3,1')
+ ->name('backups.restore');
+
+    
+// --------------------------------------------------
+// SUPER ADMIN NOTIFICATIONS
+// --------------------------------------------------
+
+    Route::get('/notifications', [
+        \App\Http\Controllers\SuperAdmin\NotificationController::class,
+        'index'
+    ])->name('notifications.index');
+
+    Route::patch('/notifications/{id}/read', [
+        \App\Http\Controllers\SuperAdmin\NotificationController::class,
+        'markAsRead'
+    ])->name('notifications.read');
+
+    Route::patch('/notifications/read-all', [
+        \App\Http\Controllers\SuperAdmin\NotificationController::class,
+        'markAllAsRead'
+    ])->name('notifications.read-all');
+});
 
 });
+

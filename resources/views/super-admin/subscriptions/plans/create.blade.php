@@ -1,643 +1,706 @@
-
 @extends('super-admin.layouts.app')
 
 @section('title', 'Create Subscription Plan')
-@section('page-heading', 'Plan Configuration')
-@section('page-description', 'Design, price and configure subscription packages for registered companies.')
+@section('page-heading', 'Create Subscription Plan')
+@section('page-description', 'Configure commercial pricing, company capacity and plan availability.')
 
 @section('content')
 
 <style>
-    .plan-builder {
+    .plan-workspace {
         --navy: #12294A;
         --blue: #24507F;
-        --accent: #5E8FC5;
+        --accent: #3F73AD;
         --light: #EEF4FB;
-        --border: #E2EAF3;
-        --muted: #73839A;
+        --border: #DCE6F1;
+        --muted: #718198;
         color: var(--navy);
         font-family: 'DM Sans', sans-serif;
     }
 
-    .pb-hero {
-        background: linear-gradient(115deg, #12294A 0%, #17375C 65%, #24507F 100%);
-        border-radius: 16px;
-        padding: 27px 30px;
-        color: #fff;
-        margin-bottom: 22px;
-        position: relative;
-        overflow: hidden;
+    .plan-workspace * {
+        box-sizing: border-box;
     }
 
-    .pb-hero:after {
-        content: '';
-        position: absolute;
-        width: 230px;
-        height: 230px;
-        border: 1px solid rgba(255,255,255,.12);
-        border-radius: 50%;
-        right: -55px;
-        top: -115px;
-        box-shadow: 0 0 0 28px rgba(255,255,255,.035),
-                    0 0 0 58px rgba(255,255,255,.025);
-    }
-
-    .pb-hero-content {
-        position: relative;
-        z-index: 1;
-    }
-
-    .pb-eyebrow {
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        color: #B9D0EA;
-        margin-bottom: 9px;
-    }
-
-    .pb-hero h3 {
-        font-size: 23px;
-        font-weight: 800;
-        margin: 0 0 7px;
-    }
-
-    .pb-hero p {
-        font-size: 12px;
-        color: #D5E4F5;
-        margin: 0;
-        max-width: 650px;
-        line-height: 1.7;
-    }
-
-    .pb-hero-meta {
+    .pw-header {
         display: flex;
-        gap: 9px;
-        margin-top: 18px;
-        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        padding: 23px 25px;
+        margin-bottom: 20px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
     }
 
-    .pb-meta-item {
-        display: inline-flex;
+    .pw-breadcrumb {
+        display: flex;
         align-items: center;
-        gap: 7px;
-        border: 1px solid rgba(255,255,255,.2);
-        background: rgba(255,255,255,.08);
-        padding: 7px 11px;
-        border-radius: 7px;
-        color: #EAF2FB;
+        gap: 8px;
+        color: var(--muted);
         font-size: 10px;
         font-weight: 600;
+        margin-bottom: 10px;
     }
 
-    .pb-layout {
+    .pw-breadcrumb span:last-child {
+        color: var(--blue);
+    }
+
+    .pw-header h3 {
+        font-size: 21px;
+        font-weight: 800;
+        color: var(--navy);
+        margin: 0 0 6px;
+    }
+
+    .pw-header p {
+        color: var(--muted);
+        font-size: 11px;
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    .pw-header-action {
+        flex-shrink: 0;
+    }
+
+    .pw-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        color: #526B89 !important;
+        background: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        text-decoration: none !important;
+        white-space: nowrap;
+    }
+
+    .pw-back:hover {
+        background: #F5F8FC;
+    }
+
+    .pw-error-summary {
+        padding: 14px 17px;
+        margin-bottom: 18px;
+        border: 1px solid #F0C9CE;
+        border-left: 4px solid #C94D5C;
+        border-radius: 8px;
+        background: #FFF8F8;
+        color: #873A45;
+        font-size: 11px;
+    }
+
+    .pw-error-summary strong {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+    }
+
+    .pw-error-summary ul {
+        margin: 0;
+        padding-left: 19px;
+        line-height: 1.8;
+    }
+
+    .pw-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 305px;
-        gap: 20px;
+        grid-template-columns: minmax(0, 1fr) 290px;
+        gap: 18px;
         align-items: start;
     }
 
-    .pb-main,
-    .pb-sidebar {
+    .pw-main,
+    .pw-sidebar {
         display: flex;
         flex-direction: column;
         gap: 17px;
         min-width: 0;
     }
 
-    .pb-card {
+    .pw-section,
+    .pw-side-section {
         background: #fff;
         border: 1px solid var(--border);
-        border-radius: 13px;
+        border-radius: 11px;
         overflow: hidden;
-        box-shadow: 0 3px 12px rgba(18,41,74,.025);
     }
 
-    .pb-card-header {
-        padding: 17px 21px;
-        border-bottom: 1px solid var(--border);
+    .pw-section-heading {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+        padding: 16px 19px;
+        border-bottom: 1px solid var(--border);
+        background: #FCFDFF;
     }
 
-    .pb-heading-left {
+    .pw-heading-main {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 11px;
+        min-width: 0;
     }
 
-    .pb-icon {
-        width: 39px;
-        height: 39px;
-        border-radius: 10px;
-        background: #EEF4FB;
-        color: var(--blue);
+    .pw-section-icon {
+        width: 36px;
+        height: 36px;
         display: grid;
         place-items: center;
-        font-size: 15px;
         flex-shrink: 0;
+        border-radius: 8px;
+        background: var(--light);
+        color: var(--blue);
+        font-size: 14px;
     }
 
-    .pb-card-header h5 {
-        font-size: 13px;
+    .pw-section-heading h5 {
+        color: var(--navy);
+        font-size: 12px;
         font-weight: 800;
         margin: 0 0 4px;
-        color: var(--navy);
     }
 
-    .pb-card-header p {
-        font-size: 10px;
+    .pw-section-heading p {
         color: var(--muted);
+        font-size: 10px;
         margin: 0;
+        line-height: 1.5;
     }
 
-    .pb-step {
-        color: #8DA3BD;
-        font-size: 10px;
+    .pw-section-number {
+        color: #94A5BA;
+        font-size: 9px;
         font-weight: 800;
         letter-spacing: 1px;
         white-space: nowrap;
     }
 
-    .pb-card-body {
-        padding: 22px;
+    .pw-section-body {
+        padding: 20px;
     }
 
-    .pb-grid {
+    .pw-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
+        gap: 17px;
     }
 
-    .pb-field {
+    .pw-field {
         min-width: 0;
         margin-bottom: 17px;
     }
 
-    .pb-field:last-child {
+    .pw-field:last-child {
         margin-bottom: 0;
     }
 
-    .pb-field label {
+    .pw-field label {
         display: block;
         color: #344D6B;
-        font-size: 11px;
-        font-weight: 750;
+        font-size: 10px;
+        font-weight: 800;
         margin-bottom: 7px;
     }
 
-    .pb-required {
-        color: #D34D5C;
+    .pw-required {
+        color: #C94D5C;
     }
 
-    .pb-control {
+    .pw-control {
+        display: block;
         width: 100%;
-        min-height: 43px;
-        border: 1px solid #DCE5EF;
-        border-radius: 8px;
-        padding: 10px 12px;
+        min-height: 41px;
+        padding: 9px 11px;
+        border: 1px solid #D9E3EE;
+        border-radius: 7px;
+        outline: none;
         background: #fff;
         color: var(--navy);
-        font-size: 12px;
-        outline: none;
-        transition: .2s;
+        font-family: inherit;
+        font-size: 11px;
+        transition: border-color .15s, box-shadow .15s;
     }
 
-    .pb-control:focus {
+    .pw-control:focus {
         border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(94,143,197,.12);
+        box-shadow: 0 0 0 3px rgba(63,115,173,.10);
     }
 
-    .pb-control::placeholder {
-        color: #A1ADBD;
+    .pw-control::placeholder {
+        color: #A2AFBE;
     }
 
-    textarea.pb-control {
-        min-height: 95px;
+    textarea.pw-control {
+        min-height: 88px;
         resize: vertical;
+        line-height: 1.6;
     }
 
-    .pb-help {
-        font-size: 10px;
+    .pw-help {
         color: var(--muted);
+        font-size: 9px;
         line-height: 1.6;
         margin-top: 6px;
     }
 
-    .pb-error {
-        color: #D34D5C;
-        font-size: 10px;
+    .pw-error {
+        color: #C94D5C;
+        font-size: 9px;
+        font-weight: 700;
         margin-top: 5px;
-        font-weight: 600;
     }
 
-    .pb-code-input {
+    .pw-code {
         text-transform: uppercase;
     }
 
-    .pb-price-intro {
-        padding: 12px 14px;
+    .pw-pricing-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 11px 13px;
+        margin-bottom: 17px;
+        background: #F4F8FD;
         border: 1px solid #DCE8F4;
-        border-radius: 9px;
-        background: #F5F8FC;
-        color: #536B87;
+        border-radius: 7px;
+        color: #526B89;
         font-size: 10px;
-        line-height: 1.7;
-        margin-bottom: 20px;
+        line-height: 1.6;
     }
 
-    .pb-price-grid {
+    .pw-pricing-note i {
+        margin-top: 2px;
+        color: var(--blue);
+    }
+
+    .pw-pricing-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 13px;
+        gap: 12px;
     }
 
-    .pb-price-box {
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 15px;
-        background: #fff;
+    .pw-price-item {
         min-width: 0;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #fff;
     }
 
-    .pb-price-box.featured {
-        border-color: #A9C5E3;
+    .pw-price-item:nth-child(2) {
         background: #F7FAFE;
+        border-color: #BFD3E9;
     }
 
-    .pb-price-title {
+    .pw-price-name {
         font-size: 11px;
         font-weight: 800;
         color: var(--navy);
-        margin-bottom: 5px;
-    }
-
-    .pb-price-subtitle {
-        color: var(--muted);
-        font-size: 9px;
-        margin-bottom: 13px;
-    }
-
-    .pb-price-box .pb-control {
-        font-weight: 700;
-    }
-
-    .pb-currency {
-        display: flex;
-        align-items: stretch;
-    }
-
-    .pb-currency-symbol {
-        min-width: 38px;
-        display: grid;
-        place-items: center;
-        border: 1px solid #DCE5EF;
-        border-right: 0;
-        border-radius: 8px 0 0 8px;
-        background: #F2F6FB;
-        color: #526B89;
-        font-size: 12px;
-        font-weight: 800;
-    }
-
-    .pb-currency .pb-control {
-        border-radius: 0 8px 8px 0;
-    }
-
-    .pb-custom-box {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        margin-top: 18px;
-        padding: 15px;
-        border: 1px solid var(--border);
-        background: #FAFCFE;
-        border-radius: 10px;
-    }
-
-    .pb-custom-box input {
-        width: 16px;
-        height: 16px;
-        margin-top: 2px;
-        accent-color: var(--blue);
-    }
-
-    .pb-custom-box strong {
-        display: block;
-        font-size: 11px;
         margin-bottom: 4px;
     }
 
-    .pb-custom-box small {
+    .pw-price-description {
+        font-size: 9px;
         color: var(--muted);
-        font-size: 10px;
-        line-height: 1.6;
-        display: block;
+        margin-bottom: 13px;
     }
 
-    .pb-limit-item {
-        padding: 16px;
-        border: 1px solid var(--border);
-        background: #FBFCFE;
-        border-radius: 10px;
-    }
-
-    .pb-limit-top {
+    .pw-currency-input {
         display: flex;
-        align-items: center;
-        gap: 9px;
-        margin-bottom: 12px;
+        width: 100%;
     }
 
-    .pb-limit-icon {
-        width: 32px;
-        height: 32px;
+    .pw-currency-symbol {
+        width: 35px;
         display: grid;
         place-items: center;
-        border-radius: 8px;
-        background: #EAF1F9;
-        color: var(--blue);
-        font-size: 12px;
-    }
-
-    .pb-limit-top strong {
-        display: block;
+        flex-shrink: 0;
+        border: 1px solid #D9E3EE;
+        border-right: 0;
+        border-radius: 7px 0 0 7px;
+        background: #F2F6FB;
+        color: #526B89;
         font-size: 11px;
-    }
-
-    .pb-limit-top small {
-        display: block;
-        color: var(--muted);
-        font-size: 9px;
-        margin-top: 3px;
-    }
-
-    .pb-side-card {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 13px;
-        padding: 19px;
-        box-shadow: 0 3px 12px rgba(18,41,74,.025);
-    }
-
-    .pb-side-title {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        margin-bottom: 15px;
-    }
-
-    .pb-side-title i {
-        color: var(--blue);
-        font-size: 14px;
-    }
-
-    .pb-side-title h6 {
-        font-size: 12px;
         font-weight: 800;
-        margin: 0;
     }
 
-    .pb-side-description {
-        color: var(--muted);
-        font-size: 10px;
-        line-height: 1.7;
-        margin: 10px 0 0;
+    .pw-currency-input .pw-control {
+        min-width: 0;
+        border-radius: 0 7px 7px 0;
+        font-weight: 700;
     }
 
-    .pb-status-option {
+    .pw-custom-pricing {
         display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 11px;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px 14px;
+        margin-top: 16px;
         border: 1px solid var(--border);
-        border-radius: 9px;
+        border-radius: 8px;
         background: #FAFCFE;
-        margin-bottom: 9px;
         cursor: pointer;
     }
 
-    .pb-status-option:last-child {
-        margin-bottom: 0;
-    }
-
-    .pb-status-option input {
+    .pw-custom-pricing input {
+        margin-top: 3px;
         accent-color: var(--blue);
     }
 
-    .pb-status-option strong {
+    .pw-custom-pricing strong {
         display: block;
         font-size: 10px;
+        color: var(--navy);
+        margin-bottom: 4px;
     }
 
-    .pb-status-option small {
+    .pw-custom-pricing small {
         display: block;
         color: var(--muted);
         font-size: 9px;
-        margin-top: 3px;
-    }
-
-    .pb-checklist {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-
-    .pb-checklist li {
-        display: flex;
-        align-items: flex-start;
-        gap: 9px;
-        margin-bottom: 13px;
-        color: #526B89;
-        font-size: 10px;
         line-height: 1.6;
     }
 
-    .pb-checklist li:last-child {
+    .pw-limit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 13px;
+    }
+
+    .pw-limit-box {
+        padding: 15px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #FBFCFE;
+    }
+
+    .pw-limit-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 13px;
+    }
+
+    .pw-limit-icon {
+        width: 31px;
+        height: 31px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        background: #EAF1F9;
+        color: var(--blue);
+        border-radius: 7px;
+        font-size: 12px;
+    }
+
+    .pw-limit-heading strong {
+        display: block;
+        font-size: 10px;
+        color: var(--navy);
+    }
+
+    .pw-limit-heading small {
+        display: block;
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 3px;
+    }
+
+    .pw-side-section {
+        padding: 17px;
+    }
+
+    .pw-side-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding-bottom: 13px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid #EAF0F6;
+    }
+
+    .pw-side-heading i {
+        color: var(--blue);
+        font-size: 13px;
+    }
+
+    .pw-side-heading h6 {
+        margin: 0;
+        color: var(--navy);
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .pw-status-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 11px;
+        margin-bottom: 9px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: #FCFDFF;
+        cursor: pointer;
+    }
+
+    .pw-status-option:last-of-type {
         margin-bottom: 0;
     }
 
-    .pb-checklist i {
-        color: #3B8B70;
+    .pw-status-option input {
         margin-top: 2px;
+        accent-color: var(--blue);
     }
 
-    .pb-workflow {
+    .pw-status-option strong {
+        display: block;
+        color: var(--navy);
+        font-size: 10px;
+        margin-bottom: 3px;
+    }
+
+    .pw-status-option small {
+        display: block;
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.5;
+    }
+
+    .pw-side-description {
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.7;
+        margin: 12px 0 0;
+    }
+
+    .pw-guidance-list {
         display: flex;
         flex-direction: column;
         gap: 13px;
     }
 
-    .pb-workflow-item {
+    .pw-guidance-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        color: #526B89;
+        font-size: 9px;
+        line-height: 1.6;
+    }
+
+    .pw-guidance-item i {
+        color: #4D8B75;
+        margin-top: 2px;
+    }
+
+    .pw-process {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .pw-process-item {
         display: flex;
         align-items: flex-start;
         gap: 10px;
     }
 
-    .pb-workflow-number {
-        width: 24px;
-        height: 24px;
-        flex-shrink: 0;
-        border-radius: 7px;
-        background: #EEF4FB;
-        color: var(--blue);
+    .pw-process-number {
+        width: 25px;
+        height: 25px;
         display: grid;
         place-items: center;
-        font-size: 10px;
+        flex-shrink: 0;
+        border-radius: 6px;
+        background: var(--light);
+        color: var(--blue);
+        font-size: 9px;
         font-weight: 800;
     }
 
-    .pb-workflow-item strong {
-        font-size: 10px;
+    .pw-process-item strong {
         display: block;
+        color: var(--navy);
+        font-size: 9px;
         margin-bottom: 3px;
     }
 
-    .pb-workflow-item small {
+    .pw-process-item small {
         display: block;
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.5;
+    }
+
+    .pw-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 15px 18px;
+        margin-top: 18px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+    }
+
+    .pw-footer-note {
         color: var(--muted);
         font-size: 9px;
         line-height: 1.6;
     }
 
-    .pb-footer {
-        margin-top: 20px;
-        padding: 16px 19px;
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 12px;
+    .pw-footer-note i {
+        color: var(--blue);
+        margin-right: 5px;
+    }
+
+    .pw-actions {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-    }
-
-    .pb-footer-note {
-        color: var(--muted);
-        font-size: 10px;
-        line-height: 1.6;
-    }
-
-    .pb-actions {
-        display: flex;
         justify-content: flex-end;
         gap: 9px;
-        flex-wrap: wrap;
     }
 
-    .pb-btn {
+    .pw-button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        min-height: 39px;
-        padding: 9px 16px;
-        border-radius: 8px;
+        gap: 7px;
+        min-height: 38px;
+        padding: 9px 14px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        font-family: inherit;
         font-size: 10px;
         font-weight: 800;
-        border: 1px solid transparent;
         text-decoration: none !important;
         cursor: pointer;
-        transition: .2s;
         white-space: nowrap;
     }
 
-    .pb-btn-secondary {
-        color: #526B89 !important;
+    .pw-button-secondary {
         background: #fff;
         border-color: var(--border);
+        color: #526B89 !important;
     }
 
-    .pb-btn-secondary:hover {
+    .pw-button-secondary:hover {
         background: #F5F8FC;
     }
 
-    .pb-btn-primary {
-        color: #fff !important;
+    .pw-button-primary {
         background: var(--navy);
+        color: #fff !important;
     }
 
-    .pb-btn-primary:hover {
+    .pw-button-primary:hover {
         background: var(--blue);
-        color: #fff;
     }
 
     @media(max-width: 1050px) {
-        .pb-layout {
+        .pw-layout {
             grid-template-columns: 1fr;
         }
 
-        .pb-sidebar {
+        .pw-sidebar {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
     @media(max-width: 650px) {
-        .pb-hero {
-            padding: 22px 19px;
+        .pw-header {
+            flex-direction: column;
+            padding: 18px;
         }
 
-        .pb-grid,
-        .pb-price-grid,
-        .pb-sidebar {
+        .pw-header-action {
+            width: 100%;
+        }
+
+        .pw-back {
+            justify-content: center;
+            width: 100%;
+        }
+
+        .pw-grid,
+        .pw-pricing-grid,
+        .pw-limit-grid,
+        .pw-sidebar {
             grid-template-columns: 1fr;
         }
 
-        .pb-card-body {
-            padding: 16px;
+        .pw-section-body {
+            padding: 15px;
         }
 
-        .pb-footer {
+        .pw-section-heading {
+            padding: 14px;
+        }
+
+        .pw-section-number {
+            display: none;
+        }
+
+        .pw-footer {
             align-items: stretch;
             flex-direction: column;
         }
 
-        .pb-actions {
+        .pw-actions {
             width: 100%;
         }
 
-        .pb-actions .pb-btn {
+        .pw-actions .pw-button {
             flex: 1;
         }
     }
 </style>
 
-<div class="plan-builder">
+<div class="plan-workspace">
 
-    {{-- PAGE HERO --}}
-    <div class="pb-hero">
-        <div class="pb-hero-content">
-            <div class="pb-eyebrow">Subscription Management / Plan Management</div>
-
-            <h3>Create a New Subscription Plan</h3>
-
-            <p>
-                Establish a structured commercial package by defining its identity,
-                billing prices, company capacity and availability.
-            </p>
-
-            <div class="pb-hero-meta">
-                <span class="pb-meta-item">
-                    <i class="fas fa-layer-group"></i> Plan Setup
-                </span>
-                <span class="pb-meta-item">
-                    <i class="fas fa-tags"></i> Pricing Configuration
-                </span>
-                <span class="pb-meta-item">
-                    <i class="fas fa-shield-alt"></i> Access Management
-                </span>
+    {{-- PAGE HEADER --}}
+    <div class="pw-header">
+        <div>
+            <div class="pw-breadcrumb">
+                <span>Subscription Management</span>
+                <i class="fas fa-chevron-right"></i>
+                <span>Plans</span>
+                <i class="fas fa-chevron-right"></i>
+                <span>Create Plan</span>
             </div>
+
+            <h3>New Subscription Plan</h3>
+            <p>
+                Define the commercial structure, billing cycles and operational
+                limits for a new subscription package.
+            </p>
+        </div>
+
+        <div class="pw-header-action">
+            <a href="{{ route('super-admin.subscriptions.plans.index') }}" class="pw-back">
+                <i class="fas fa-arrow-left"></i>
+                Back to Plans
+            </a>
         </div>
     </div>
 
-    {{-- VALIDATION --}}
+    {{-- VALIDATION SUMMARY --}}
     @if($errors->any())
-        <div class="alert alert-danger">
-            <strong><i class="fas fa-exclamation-circle mr-1"></i> Please review the following fields.</strong>
-            <ul class="mb-0 mt-2">
+        <div class="pw-error-summary">
+            <strong>
+                <i class="fas fa-exclamation-circle mr-1"></i>
+                Some information needs your attention.
+            </strong>
+            <ul>
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -648,102 +711,108 @@
     <form method="POST" action="{{ route('super-admin.subscriptions.plans.store') }}">
         @csrf
 
-        <div class="pb-layout">
+        <div class="pw-layout">
 
             {{-- MAIN CONFIGURATION --}}
-            <div class="pb-main">
+            <main class="pw-main">
 
-                {{-- SECTION 01 --}}
-                <section class="pb-card">
-                    <div class="pb-card-header">
-                        <div class="pb-heading-left">
-                            <div class="pb-icon"><i class="fas fa-fingerprint"></i></div>
+                {{-- PLAN IDENTITY --}}
+                <section class="pw-section">
+                    <div class="pw-section-heading">
+                        <div class="pw-heading-main">
+                            <div class="pw-section-icon">
+                                <i class="fas fa-fingerprint"></i>
+                            </div>
                             <div>
-                                <h5>Plan Identity & Overview</h5>
-                                <p>Define the package name, unique identifier and commercial description.</p>
+                                <h5>Plan Information</h5>
+                                <p>Basic identification and description of the subscription package.</p>
                             </div>
                         </div>
-                        <span class="pb-step">SECTION 01</span>
+                        <span class="pw-section-number">01 / 03</span>
                     </div>
 
-                    <div class="pb-card-body">
-                        <div class="pb-grid">
-                            <div class="pb-field">
-                                <label>Plan Name <span class="pb-required">*</span></label>
+                    <div class="pw-section-body">
+                        <div class="pw-grid">
+                            <div class="pw-field">
+                                <label>Plan Name <span class="pw-required">*</span></label>
                                 <input type="text"
                                        name="plan_name"
-                                       class="pb-control"
+                                       class="pw-control"
                                        placeholder="e.g. Professional"
                                        value="{{ old('plan_name') }}"
                                        maxlength="255"
                                        required>
                                 @error('plan_name')
-                                    <div class="pb-error">{{ $message }}</div>
+                                    <div class="pw-error">{{ $message }}</div>
                                 @enderror
                             </div>
 
-                            <div class="pb-field">
-                                <label>Unique Plan Code <span class="pb-required">*</span></label>
+                            <div class="pw-field">
+                                <label>Plan Code <span class="pw-required">*</span></label>
                                 <input type="text"
                                        name="plan_code"
-                                       class="pb-control pb-code-input"
+                                       class="pw-control pw-code"
                                        placeholder="e.g. PRO-001"
                                        value="{{ old('plan_code') }}"
                                        maxlength="255"
                                        required>
-                                <div class="pb-help">Use a unique code to identify this package internally.</div>
+                                <div class="pw-help">A unique internal identifier for this plan.</div>
                                 @error('plan_code')
-                                    <div class="pb-error">{{ $message }}</div>
+                                    <div class="pw-error">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
 
-                        <div class="pb-field">
+                        <div class="pw-field">
                             <label>Plan Description</label>
                             <textarea name="description"
-                                      class="pb-control"
+                                      class="pw-control"
                                       maxlength="2000"
-                                      placeholder="Describe the target businesses, included benefits and intended usage...">{{ old('description') }}</textarea>
-                            <div class="pb-help">This description helps administrators understand the purpose of the plan.</div>
+                                      placeholder="Describe the purpose, intended businesses and benefits of this subscription package...">{{ old('description') }}</textarea>
+                            <div class="pw-help">Provide a clear internal description for platform administrators.</div>
                             @error('description')
-                                <div class="pb-error">{{ $message }}</div>
+                                <div class="pw-error">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
                 </section>
 
-                {{-- SECTION 02 --}}
-                <section class="pb-card">
-                    <div class="pb-card-header">
-                        <div class="pb-heading-left">
-                            <div class="pb-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                {{-- PRICING --}}
+                <section class="pw-section">
+                    <div class="pw-section-heading">
+                        <div class="pw-heading-main">
+                            <div class="pw-section-icon">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                            </div>
                             <div>
-                                <h5>Commercial & Pricing Structure</h5>
-                                <p>Configure the amount charged for each available billing period.</p>
+                                <h5>Billing & Pricing</h5>
+                                <p>Set the subscription amount for each supported billing cycle.</p>
                             </div>
                         </div>
-                        <span class="pb-step">SECTION 02</span>
+                        <span class="pw-section-number">02 / 03</span>
                     </div>
 
-                    <div class="pb-card-body">
+                    <div class="pw-section-body">
 
-                        <div class="pb-price-intro">
-                            <i class="fas fa-info-circle mr-1"></i>
-                            Enter the complete subscription amount for each billing cycle.
-                            These are total cycle prices, not monthly equivalents.
+                        <div class="pw-pricing-note">
+                            <i class="fas fa-info-circle"></i>
+                            <span>
+                                Enter the complete charge for each billing period.
+                                Quarterly and annual prices represent their full billing-cycle amounts.
+                            </span>
                         </div>
 
-                        <div class="pb-price-grid">
+                        <div class="pw-pricing-grid">
 
-                            <div class="pb-price-box">
-                                <div class="pb-price-title">Monthly Billing</div>
-                                <div class="pb-price-subtitle">One-month subscription</div>
+                            <div class="pw-price-item">
+                                <div class="pw-price-name">Monthly</div>
+                                <div class="pw-price-description">1-month billing cycle</div>
 
-                                <div class="pb-currency">
-                                    <span class="pb-currency-symbol">₹</span>
+                                <div class="pw-currency-input">
+                                    <span class="pw-currency-symbol">₹</span>
                                     <input type="number"
                                            name="monthly_price"
-                                           class="pb-control"
+                                           class="pw-control"
                                            min="0"
                                            max="9999999999.99"
                                            step="0.01"
@@ -753,19 +822,19 @@
                                 </div>
 
                                 @error('monthly_price')
-                                    <div class="pb-error">{{ $message }}</div>
+                                    <div class="pw-error">{{ $message }}</div>
                                 @enderror
                             </div>
 
-                            <div class="pb-price-box featured">
-                                <div class="pb-price-title">Quarterly Billing</div>
-                                <div class="pb-price-subtitle">Three-month subscription</div>
+                            <div class="pw-price-item">
+                                <div class="pw-price-name">Quarterly</div>
+                                <div class="pw-price-description">3-month billing cycle</div>
 
-                                <div class="pb-currency">
-                                    <span class="pb-currency-symbol">₹</span>
+                                <div class="pw-currency-input">
+                                    <span class="pw-currency-symbol">₹</span>
                                     <input type="number"
                                            name="quarterly_price"
-                                           class="pb-control"
+                                           class="pw-control"
                                            min="0"
                                            max="9999999999.99"
                                            step="0.01"
@@ -775,19 +844,19 @@
                                 </div>
 
                                 @error('quarterly_price')
-                                    <div class="pb-error">{{ $message }}</div>
+                                    <div class="pw-error">{{ $message }}</div>
                                 @enderror
                             </div>
 
-                            <div class="pb-price-box">
-                                <div class="pb-price-title">Annual Billing</div>
-                                <div class="pb-price-subtitle">Twelve-month subscription</div>
+                            <div class="pw-price-item">
+                                <div class="pw-price-name">Annual</div>
+                                <div class="pw-price-description">12-month billing cycle</div>
 
-                                <div class="pb-currency">
-                                    <span class="pb-currency-symbol">₹</span>
+                                <div class="pw-currency-input">
+                                    <span class="pw-currency-symbol">₹</span>
                                     <input type="number"
                                            name="yearly_price"
-                                           class="pb-control"
+                                           class="pw-control"
                                            min="0"
                                            max="9999999999.99"
                                            step="0.01"
@@ -797,13 +866,13 @@
                                 </div>
 
                                 @error('yearly_price')
-                                    <div class="pb-error">{{ $message }}</div>
+                                    <div class="pw-error">{{ $message }}</div>
                                 @enderror
                             </div>
 
                         </div>
 
-                        <label class="pb-custom-box">
+                        <label class="pw-custom-pricing">
                             <input type="checkbox"
                                    name="is_custom_pricing"
                                    value="1"
@@ -812,176 +881,198 @@
                             <span>
                                 <strong>Enable Custom Pricing</strong>
                                 <small>
-                                    This package uses individually negotiated pricing.
-                                    Standard cycle prices can remain available as reference values.
+                                    Mark this plan for individually negotiated commercial pricing.
+                                    The entered standard prices can remain as reference values.
                                 </small>
                             </span>
                         </label>
 
                         @error('is_custom_pricing')
-                            <div class="pb-error">{{ $message }}</div>
+                            <div class="pw-error">{{ $message }}</div>
                         @enderror
+
                     </div>
                 </section>
 
-                {{-- SECTION 03 --}}
-                <section class="pb-card">
-                    <div class="pb-card-header">
-                        <div class="pb-heading-left">
-                            <div class="pb-icon"><i class="fas fa-building"></i></div>
+                {{-- CAPACITY --}}
+                <section class="pw-section">
+                    <div class="pw-section-heading">
+                        <div class="pw-heading-main">
+                            <div class="pw-section-icon">
+                                <i class="fas fa-building"></i>
+                            </div>
                             <div>
-                                <h5>Company Capacity & Usage Limits</h5>
-                                <p>Set the maximum resources a company can use under this package.</p>
+                                <h5>Company Usage Limits</h5>
+                                <p>Define the maximum user and branch capacity permitted by this plan.</p>
                             </div>
                         </div>
-                        <span class="pb-step">SECTION 03</span>
+                        <span class="pw-section-number">03 / 03</span>
                     </div>
 
-                    <div class="pb-card-body">
-                        <div class="pb-grid">
+                    <div class="pw-section-body">
+                        <div class="pw-limit-grid">
 
-                            <div class="pb-limit-item">
-                                <div class="pb-limit-top">
-                                    <div class="pb-limit-icon"><i class="fas fa-users"></i></div>
+                            <div class="pw-limit-box">
+                                <div class="pw-limit-heading">
+                                    <div class="pw-limit-icon">
+                                        <i class="fas fa-users"></i>
+                                    </div>
                                     <div>
-                                        <strong>Account Capacity</strong>
-                                        <small>Maximum registered users</small>
+                                        <strong>Maximum Users</strong>
+                                        <small>Company account capacity</small>
                                     </div>
                                 </div>
 
                                 <input type="number"
                                        name="max_users"
-                                       class="pb-control"
+                                       class="pw-control"
                                        min="1"
                                        max="2147483647"
                                        value="{{ old('max_users', 5) }}"
                                        required>
 
                                 @error('max_users')
-                                    <div class="pb-error">{{ $message }}</div>
+                                    <div class="pw-error">{{ $message }}</div>
                                 @enderror
                             </div>
 
-                            <div class="pb-limit-item">
-                                <div class="pb-limit-top">
-                                    <div class="pb-limit-icon"><i class="fas fa-store"></i></div>
+                            <div class="pw-limit-box">
+                                <div class="pw-limit-heading">
+                                    <div class="pw-limit-icon">
+                                        <i class="fas fa-store"></i>
+                                    </div>
                                     <div>
-                                        <strong>Branch Capacity</strong>
-                                        <small>Maximum company branches</small>
+                                        <strong>Maximum Branches</strong>
+                                        <small>Company branch capacity</small>
                                     </div>
                                 </div>
 
                                 <input type="number"
                                        name="max_branches"
-                                       class="pb-control"
+                                       class="pw-control"
                                        min="1"
                                        max="2147483647"
                                        value="{{ old('max_branches', 1) }}"
                                        required>
 
                                 @error('max_branches')
-                                    <div class="pb-error">{{ $message }}</div>
+                                    <div class="pw-error">{{ $message }}</div>
                                 @enderror
                             </div>
 
                         </div>
 
-                        <div class="pb-help mt-3">
+                        <div class="pw-help mt-3">
                             <i class="fas fa-info-circle mr-1"></i>
-                            These limits define the permitted company capacity for this subscription plan.
+                            These limits determine the permitted company capacity under this subscription.
                         </div>
                     </div>
                 </section>
 
-            </div>
+            </main>
 
             {{-- ADMINISTRATIVE SIDEBAR --}}
-            <aside class="pb-sidebar">
+            <aside class="pw-sidebar">
 
-                {{-- PUBLISHING --}}
-                <section class="pb-side-card">
-                    <div class="pb-side-title">
+                {{-- AVAILABILITY --}}
+                <section class="pw-side-section">
+                    <div class="pw-side-heading">
                         <i class="fas fa-toggle-on"></i>
-                        <h6>Publishing & Availability</h6>
+                        <h6>Plan Availability</h6>
                     </div>
 
-                    <label class="pb-status-option">
+                    <label class="pw-status-option">
                         <input type="radio"
                                name="status"
                                value="active"
                                @checked(old('status', 'active') === 'active')>
 
                         <span>
-                            <strong>Active Plan</strong>
-                            <small>Available for new company assignments.</small>
+                            <strong>Active</strong>
+                            <small>Available for new company subscriptions.</small>
                         </span>
                     </label>
 
-                    <label class="pb-status-option">
+                    <label class="pw-status-option">
                         <input type="radio"
                                name="status"
                                value="inactive"
                                @checked(old('status') === 'inactive')>
 
                         <span>
-                            <strong>Inactive Plan</strong>
-                            <small>Not available for new assignments.</small>
+                            <strong>Inactive</strong>
+                            <small>Unavailable for new company assignments.</small>
                         </span>
                     </label>
 
                     @error('status')
-                        <div class="pb-error">{{ $message }}</div>
+                        <div class="pw-error">{{ $message }}</div>
                     @enderror
 
-                    <p class="pb-side-description">
-                        You can change the availability of this plan later from Plan Management.
+                    <p class="pw-side-description">
+                        Availability can be updated later through Plan Management.
                     </p>
                 </section>
 
-                {{-- REVIEW CHECKLIST --}}
-                <section class="pb-side-card">
-                    <div class="pb-side-title">
+                {{-- REVIEW GUIDANCE --}}
+                <section class="pw-side-section">
+                    <div class="pw-side-heading">
                         <i class="fas fa-clipboard-check"></i>
-                        <h6>Configuration Checklist</h6>
+                        <h6>Review Before Saving</h6>
                     </div>
 
-                    <ul class="pb-checklist">
-                        <li><i class="fas fa-check-circle"></i><span>Enter a clear plan name and unique code.</span></li>
-                        <li><i class="fas fa-check-circle"></i><span>Review monthly, quarterly and annual prices.</span></li>
-                        <li><i class="fas fa-check-circle"></i><span>Set appropriate user and branch limits.</span></li>
-                        <li><i class="fas fa-check-circle"></i><span>Choose the correct publishing status.</span></li>
-                    </ul>
+                    <div class="pw-guidance-list">
+                        <div class="pw-guidance-item">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Confirm the plan name and unique plan code.</span>
+                        </div>
+
+                        <div class="pw-guidance-item">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Verify all three billing-cycle prices.</span>
+                        </div>
+
+                        <div class="pw-guidance-item">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Check user and branch capacity limits.</span>
+                        </div>
+
+                        <div class="pw-guidance-item">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Confirm whether the plan should be active.</span>
+                        </div>
+                    </div>
                 </section>
 
-                {{-- NEXT STEPS --}}
-                <section class="pb-side-card">
-                    <div class="pb-side-title">
-                        <i class="fas fa-project-diagram"></i>
-                        <h6>After Plan Creation</h6>
+                {{-- NEXT OPERATIONS --}}
+                <section class="pw-side-section">
+                    <div class="pw-side-heading">
+                        <i class="fas fa-stream"></i>
+                        <h6>Subsequent Operations</h6>
                     </div>
 
-                    <div class="pb-workflow">
-                        <div class="pb-workflow-item">
-                            <div class="pb-workflow-number">01</div>
+                    <div class="pw-process">
+                        <div class="pw-process-item">
+                            <div class="pw-process-number">01</div>
                             <div>
-                                <strong>Configure Plan Features</strong>
-                                <small>Assign the footwear management modules included in this plan.</small>
+                                <strong>Feature Configuration</strong>
+                                <small>Configure the platform features included in the plan.</small>
                             </div>
                         </div>
 
-                        <div class="pb-workflow-item">
-                            <div class="pb-workflow-number">02</div>
+                        <div class="pw-process-item">
+                            <div class="pw-process-number">02</div>
                             <div>
-                                <strong>Assign to a Company</strong>
-                                <small>Create a subscription for a registered company.</small>
+                                <strong>Company Assignment</strong>
+                                <small>Assign the subscription package to a registered company.</small>
                             </div>
                         </div>
 
-                        <div class="pb-workflow-item">
-                            <div class="pb-workflow-number">03</div>
+                        <div class="pw-process-item">
+                            <div class="pw-process-number">03</div>
                             <div>
-                                <strong>Manage Billing</strong>
-                                <small>Record payments and monitor subscription renewals.</small>
+                                <strong>Billing Administration</strong>
+                                <small>Track payments, subscription periods and renewals.</small>
                             </div>
                         </div>
                     </div>
@@ -990,23 +1081,22 @@
             </aside>
         </div>
 
-        {{-- FORM ACTIONS --}}
-        <div class="pb-footer">
-            <div class="pb-footer-note">
-                <i class="fas fa-shield-alt mr-1"></i>
-                Plan configuration will be saved in the central platform database.
+        {{-- FORM FOOTER --}}
+        <div class="pw-footer">
+            <div class="pw-footer-note">
+                <i class="fas fa-database"></i>
+                Plan information will be stored in the central platform database.
             </div>
 
-            <div class="pb-actions">
+            <div class="pw-actions">
                 <a href="{{ route('super-admin.subscriptions.plans.index') }}"
-                   class="pb-btn pb-btn-secondary">
-                    <i class="fas fa-arrow-left"></i>
+                   class="pw-button pw-button-secondary">
                     Cancel
                 </a>
 
-                <button type="submit" class="pb-btn pb-btn-primary">
+                <button type="submit" class="pw-button pw-button-primary">
                     <i class="fas fa-save"></i>
-                    Create Subscription Plan
+                    Create Plan
                 </button>
             </div>
         </div>

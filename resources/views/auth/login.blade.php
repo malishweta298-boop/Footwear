@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -112,6 +111,19 @@
         @csrf
 
         <div class="mb-3">
+            <label class="form-label fw-semibold">Company Code</label>
+            <input type="text"
+                   name="company_code"
+                   class="form-control text-uppercase"
+                   placeholder="Enter company code"
+                   value="{{ old('company_code') }}"
+                   autocomplete="organization"
+                   maxlength="50"
+                   required
+                   autofocus>
+        </div>
+
+        <div class="mb-3">
             <label class="form-label fw-semibold">Email Address</label>
             <input type="email"
                    name="email"
@@ -119,8 +131,7 @@
                    placeholder="Enter your email"
                    value="{{ old('email') }}"
                    autocomplete="username"
-                   required
-                   autofocus>
+                   required>
         </div>
 
         <div class="mb-4">

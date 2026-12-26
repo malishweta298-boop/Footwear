@@ -22,9 +22,8 @@ class PlanFeatureController extends Controller
 
     public function edit(SubscriptionPlan $plan)
     {
-        $modules = SubscriptionModule::where('is_active', true)
-            ->orderBy('module_name')
-            ->get();
+        // Show all modules so existing inactive assignments remain visible.
+        $modules = SubscriptionModule::orderBy('module_name')->get();
 
         $selectedModules = $plan->modules()
             ->pluck('subscription_modules.id')
@@ -47,21 +46,36 @@ class PlanFeatureController extends Controller
             ],
         ]);
 
-        $moduleIds = $validated['modules'] ?? [];
+        $requestedIds = $validated['modules'] ?? [];
 
-        $activeModuleIds = SubscriptionModule::where('is_active', true)
-            ->whereIn('id', $moduleIds)
-            ->pluck('id')
+        // Existing inactive assignments must be preserved.
+        $existingInactiveIds = $plan->modules()
+            ->where('subscription_modules.is_active', false)
+            ->pluck('subscription_modules.id')
+            ->map(fn ($id) => (int) $id)
             ->toArray();
 
-        if (count($activeModuleIds) !== count($moduleIds)) {
+        $activeRequestedIds = SubscriptionModule::where('is_active', true)
+            ->whereIn('id', $requestedIds)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->toArray();
+
+        if (count($activeRequestedIds) !== count($requestedIds)) {
             return back()
-                ->withErrors(['modules' => 'One or more selected modules are unavailable.'])
+                ->withErrors([
+                    'modules' => 'One or more selected modules are inactive or unavailable.',
+                ])
                 ->withInput();
         }
 
-        DB::connection('super_footwear')->transaction(function () use ($plan, $moduleIds) {
-            $plan->modules()->sync($moduleIds);
+        $finalModuleIds = array_values(array_unique(array_merge(
+            $activeRequestedIds,
+            $existingInactiveIds
+        )));
+
+        DB::connection('super_footwear')->transaction(function () use ($plan, $finalModuleIds) {
+            $plan->modules()->sync($finalModuleIds);
         });
 
         return redirect()

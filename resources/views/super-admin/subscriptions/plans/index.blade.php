@@ -1,14 +1,15 @@
 
 @extends('super-admin.layouts.app')
 
-@section('title', 'All Subscription Plans')
+@section('title', 'Subscription Plan Management')
 @section('page-heading', 'Subscription Plan Management')
-@section('page-description', 'Centralised administration of subscription packages, commercial pricing and platform capacity.')
+@section('page-description', 'Manage subscription packages, pricing, platform capacity and feature availability.')
 
 @section('content')
 
 @php
-    $currency = \App\Models\PlatformSetting::where('setting_key', 'default_currency')->value('setting_value') ?? 'INR';
+    $currency = \App\Models\PlatformSetting::where('setting_key', 'default_currency')
+        ->value('setting_value') ?? 'INR';
 
     $symbol = match ($currency) {
         'INR' => '₹',
@@ -19,304 +20,326 @@
     };
 
     $assignedPlans = \App\Models\CompanySubscription::select('subscription_plan_id')
+        ->whereNotNull('subscription_plan_id')
         ->distinct()
         ->count('subscription_plan_id');
 
     $formatPrice = fn ($amount) => $symbol . number_format((float) $amount, 2);
+
+    $hasFilters = request()->filled('search') || request()->filled('status');
+    $createPlanUrl = route('super-admin.subscriptions.plans.create');
 @endphp
 
 <style>
-    .spm {
+    .plan-page {
         --navy: #12294A;
-        --navy-2: #193B63;
+        --navy-light: #193B63;
         --blue: #24507F;
-        --accent: #5E8FC5;
-        --light: #EEF4FB;
+        --accent: #3F73AD;
+        --pale: #EEF4FB;
         --border: #E2EAF3;
-        --muted: #75859B;
-        --text: #263F5D;
+        --muted: #78899E;
+        --text: #304963;
+
         color: var(--text);
         font-family: 'DM Sans', sans-serif;
     }
 
-    .spm * {
+    .plan-page,
+    .plan-page * {
         box-sizing: border-box;
+    }
+
+    .plan-page a {
+        text-decoration: none !important;
     }
 
     /* PAGE HEADER */
 
-    .spm-header {
-        position: relative;
-        overflow: hidden;
-        background: linear-gradient(115deg, #12294A 0%, #193B63 58%, #24507F 100%);
-        border-radius: 17px;
-        padding: 29px 31px;
-        color: white;
-        margin-bottom: 22px;
-        box-shadow: 0 8px 24px rgba(18,41,74,.10);
-    }
-
-    .spm-header::before {
-        content: '';
-        position: absolute;
-        width: 280px;
-        height: 280px;
-        right: 8%;
-        top: -190px;
-        border: 1px solid rgba(255,255,255,.12);
-        border-radius: 50%;
-    }
-
-    .spm-header::after {
-        content: '';
-        position: absolute;
-        width: 210px;
-        height: 210px;
-        right: 16%;
-        bottom: -165px;
-        border: 1px solid rgba(255,255,255,.10);
-        border-radius: 50%;
-    }
-
-    .spm-header-content {
-        position: relative;
-        z-index: 1;
+    .plan-intro {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 22px;
+        padding: 26px 28px;
+        margin-bottom: 23px;
+        background: linear-gradient(115deg, #12294A, #193B63 65%, #24507F);
+        border-radius: 12px;
+        color: #FFFFFF;
     }
 
-    .spm-eyebrow {
-        display: inline-flex;
+    .plan-intro-content {
+        max-width: 680px;
+    }
+
+    .plan-breadcrumb {
+        display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 8px;
-        font-size: 10px;
-        font-weight: 750;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        color: #BDD5EF;
         margin-bottom: 11px;
+        color: #B9D0EA;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .8px;
+        text-transform: uppercase;
     }
 
-    .spm-header h2 {
-        color: white;
-        font-size: 24px;
-        font-weight: 800;
-        letter-spacing: -.55px;
+    .plan-intro h2 {
         margin: 0 0 8px;
+        color: #FFFFFF;
+        font-size: 22px;
+        font-weight: 800;
     }
 
-    .spm-header p {
+    .plan-intro p {
+        margin: 0;
         color: #D2E1F1;
         font-size: 12px;
-        margin: 0;
-        max-width: 600px;
         line-height: 1.7;
     }
 
-    .spm-header-action {
+    /* CREATE BUTTON - HIGH VISIBILITY */
+
+    .plan-create-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 9px !important;
         flex-shrink: 0;
+        position: relative;
+        z-index: 5;
+        min-height: 42px;
+        padding: 0 18px;
+        background: #FFFFFF !important;
+        border: 1px solid #FFFFFF !important;
+        border-radius: 7px;
+        color: #12294A !important;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1.2;
+        visibility: visible !important;
+        opacity: 1 !important;
+        cursor: pointer;
+        white-space: nowrap;
     }
 
-    .spm-create-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 18px;
-        border-radius: 9px;
-        background: #fff;
-        color: var(--navy) !important;
-        text-decoration: none !important;
+    .plan-create-btn:hover,
+    .plan-create-btn:focus {
+        background: #EEF4FB !important;
+        border-color: #EEF4FB !important;
+        color: #12294A !important;
+    }
+
+    .plan-create-btn-dark {
+        background: #12294A !important;
+        border-color: #12294A !important;
+        color: #FFFFFF !important;
+    }
+
+    .plan-create-btn-dark:hover,
+    .plan-create-btn-dark:focus {
+        background: #24507F !important;
+        border-color: #24507F !important;
+        color: #FFFFFF !important;
+    }
+
+    /* ALERTS */
+
+    .plan-alert {
+        padding: 12px 15px;
+        margin-bottom: 17px;
+        border-radius: 8px;
         font-size: 12px;
-        font-weight: 750;
-        transition: .2s ease;
-        box-shadow: 0 4px 12px rgba(0,0,0,.10);
     }
 
-    .spm-create-btn:hover {
-        background: #EAF2FC;
-        transform: translateY(-2px);
+    /* SECTION STRUCTURE */
+
+    .plan-section {
+        margin-bottom: 24px;
     }
 
-    /* SECTION HEADINGS */
-
-    .spm-section-heading {
+    .plan-section-heading {
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
         gap: 12px;
-        margin: 0 0 13px;
+        margin-bottom: 13px;
     }
 
-    .spm-section-heading h5 {
+    .plan-section-heading h5 {
+        margin: 0 0 5px;
         color: var(--navy);
         font-size: 14px;
         font-weight: 800;
-        margin: 0 0 4px;
     }
 
-    .spm-section-heading p {
+    .plan-section-heading p {
+        margin: 0;
         color: var(--muted);
         font-size: 11px;
-        margin: 0;
+        line-height: 1.6;
     }
 
-    .spm-section-tag {
-        color: var(--blue);
-        background: #EEF4FB;
+    .plan-section-caption {
         padding: 6px 10px;
+        background: var(--pale);
+        border: 1px solid var(--border);
         border-radius: 6px;
-        font-size: 10px;
-        font-weight: 750;
+        color: var(--blue);
+        font-size: 9px;
+        font-weight: 800;
         white-space: nowrap;
     }
 
-    /* PORTFOLIO METRICS */
+    /* SUMMARY */
 
-    .spm-metrics {
+    .plan-summary-grid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0,1fr));
-        gap: 14px;
-        margin-bottom: 25px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 13px;
     }
 
-    .spm-metric {
-        position: relative;
-        overflow: hidden;
-        background: #fff;
+    .plan-summary-card {
+        min-height: 112px;
+        padding: 16px 17px;
+        background: #FFFFFF;
         border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 17px 18px;
-        min-height: 119px;
-        transition: .2s ease;
+        border-radius: 9px;
     }
 
-    .spm-metric:hover {
-        border-color: #B9D0EA;
-        transform: translateY(-2px);
-        box-shadow: 0 7px 18px rgba(18,41,74,.05);
-    }
-
-    .spm-metric-top {
+    .plan-summary-top {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 14px;
+        gap: 10px;
+        margin-bottom: 13px;
     }
 
-    .spm-metric-label {
+    .plan-summary-label {
         color: var(--muted);
-        font-size: 10px;
-        font-weight: 750;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: .6px;
         text-transform: uppercase;
-        letter-spacing: .55px;
     }
 
-    .spm-metric-icon {
+    .plan-summary-icon {
         display: grid;
         place-items: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        background: #EEF4FB;
+        width: 31px;
+        height: 31px;
+        background: var(--pale);
+        border-radius: 7px;
         color: var(--blue);
-        font-size: 13px;
+        font-size: 12px;
     }
 
-    .spm-metric-value {
+    .plan-summary-value {
         display: block;
-        font-size: 26px;
-        font-weight: 800;
-        line-height: 1;
         color: var(--navy);
-        letter-spacing: -.7px;
+        font-size: 25px;
+        font-weight: 800;
+        line-height: 1.1;
     }
 
-    .spm-metric-foot {
+    .plan-summary-description {
+        margin-top: 5px;
         color: var(--muted);
         font-size: 10px;
-        margin-top: 7px;
     }
 
-    /* NOTIFICATIONS */
+    /* REGISTER WORKSPACE */
 
-    .spm-alert {
-        padding: 12px 15px;
-        border-radius: 9px;
-        font-size: 12px;
-        margin-bottom: 17px;
-    }
-
-    /* DIRECTORY */
-
-    .spm-directory {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 14px;
+    .plan-workspace {
         overflow: hidden;
-        box-shadow: 0 3px 12px rgba(18,41,74,.025);
+        background: #FFFFFF;
+        border: 1px solid var(--border);
+        border-radius: 11px;
     }
 
-    .spm-directory-top {
-        padding: 19px 21px;
-        border-bottom: 1px solid var(--border);
+    .plan-workspace-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
         gap: 15px;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--border);
     }
 
-    .spm-directory-title {
+    .plan-workspace-title {
         display: flex;
         align-items: center;
         gap: 12px;
     }
 
-    .spm-directory-icon {
-        width: 39px;
-        height: 39px;
+    .plan-workspace-icon {
         display: grid;
         place-items: center;
-        background: #EEF4FB;
+        width: 39px;
+        height: 39px;
+        flex-shrink: 0;
+        background: var(--pale);
+        border-radius: 8px;
         color: var(--blue);
-        border-radius: 10px;
-        font-size: 15px;
-    }
-
-    .spm-directory-title h5 {
-        color: var(--navy);
         font-size: 14px;
-        font-weight: 800;
-        margin: 0 0 4px;
     }
 
-    .spm-directory-title p {
+    .plan-workspace-title h5 {
+        margin: 0 0 4px;
+        color: var(--navy);
+        font-size: 13px;
+        font-weight: 800;
+    }
+
+    .plan-workspace-title p {
+        margin: 0;
         color: var(--muted);
         font-size: 10px;
-        margin: 0;
     }
 
-    .spm-total-records {
-        padding: 7px 11px;
-        background: #F3F7FB;
+    .plan-workspace-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 9px;
+    }
+
+    .plan-record-count {
+        padding: 8px 10px;
+        background: #F5F8FC;
+        border: 1px solid var(--border);
+        border-radius: 6px;
         color: var(--blue);
-        border: 1px solid #E4EDF7;
-        border-radius: 7px;
         font-size: 10px;
-        font-weight: 750;
+        font-weight: 800;
         white-space: nowrap;
     }
 
     /* FILTERS */
 
-    .spm-filters {
-        padding: 15px 21px;
+    .plan-filter-area {
+        padding: 15px 20px;
         background: #FAFCFE;
         border-bottom: 1px solid var(--border);
     }
 
-    .spm-filter-form {
+    .plan-filter-heading {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 11px;
+        color: #536B84;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .5px;
+        text-transform: uppercase;
+    }
+
+    .plan-filter-form {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -324,241 +347,251 @@
         gap: 12px;
     }
 
-    .spm-filter-left,
-    .spm-filter-right {
+    .plan-filter-controls {
         display: flex;
         align-items: center;
+        flex: 1;
         flex-wrap: wrap;
         gap: 9px;
     }
 
-    .spm-search-wrap {
+    .plan-search-box {
         position: relative;
+        width: min(340px, 100%);
     }
 
-    .spm-search-wrap i {
+    .plan-search-box i {
         position: absolute;
-        left: 12px;
         top: 50%;
+        left: 12px;
         transform: translateY(-50%);
         color: #91A0B2;
         font-size: 11px;
     }
 
-    .spm-search {
-        width: 260px;
-        height: 38px;
+    .plan-input,
+    .plan-select {
+        width: 100%;
+        height: 39px;
+        padding: 0 12px;
+        background: #FFFFFF;
         border: 1px solid #DCE5EF;
-        border-radius: 8px;
-        padding: 8px 12px 8px 34px;
-        font-size: 11px;
+        border-radius: 7px;
         color: var(--navy);
         outline: none;
-        background: white;
-    }
-
-    .spm-select {
-        height: 38px;
-        min-width: 140px;
-        padding: 7px 11px;
-        border: 1px solid #DCE5EF;
-        border-radius: 8px;
-        background: #fff;
-        color: var(--text);
+        font-family: inherit;
         font-size: 11px;
-        outline: none;
     }
 
-    .spm-search:focus,
-    .spm-select:focus {
-        border-color: var(--accent);
+    .plan-search-box .plan-input {
+        padding-left: 34px;
+    }
+
+    .plan-select {
+        width: 175px;
+    }
+
+    .plan-input:focus,
+    .plan-select:focus {
+        border-color: #8DB2DA;
         box-shadow: 0 0 0 3px rgba(94,143,197,.10);
     }
 
-    .spm-filter-btn {
-        height: 38px;
-        padding: 0 16px;
-        border: 0;
-        border-radius: 8px;
-        background: var(--navy);
-        color: white;
-        font-size: 11px;
-        font-weight: 750;
-        cursor: pointer;
+    .plan-filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
-    .spm-filter-btn:hover {
-        background: var(--blue);
-    }
-
-    .spm-reset {
+    .plan-filter-button,
+    .plan-reset-button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 38px;
-        padding: 0 13px;
+        gap: 7px;
+        min-height: 39px;
+        padding: 0 14px;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 10px;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .plan-filter-button {
+        background: var(--navy);
+        border: 1px solid var(--navy);
+        color: #FFFFFF;
+    }
+
+    .plan-filter-button:hover {
+        background: var(--blue);
+        border-color: var(--blue);
+    }
+
+    .plan-reset-button {
+        background: #FFFFFF;
         border: 1px solid var(--border);
-        border-radius: 8px;
-        background: white;
-        color: #64778E !important;
-        text-decoration: none !important;
-        font-size: 11px;
-        font-weight: 650;
+        color: #60748A !important;
+    }
+
+    .plan-reset-button:hover {
+        background: var(--pale);
+        color: var(--navy) !important;
     }
 
     /* TABLE */
 
-    .spm-table-wrap {
+    .plan-table-container {
         width: 100%;
         overflow-x: auto;
     }
 
-    .spm-table {
+    .plan-table {
         width: 100%;
-        min-width: 1080px;
+        min-width: 1120px;
         border-collapse: collapse;
     }
 
-    .spm-table thead th {
-        padding: 13px 16px;
+    .plan-table thead th {
+        padding: 13px 15px;
         background: #F5F8FC;
         border-bottom: 1px solid var(--border);
         color: #75869B;
         font-size: 9px;
-        text-align: left;
         font-weight: 800;
-        letter-spacing: .65px;
+        letter-spacing: .5px;
+        text-align: left;
         text-transform: uppercase;
         white-space: nowrap;
     }
 
-    .spm-table tbody td {
-        padding: 16px;
+    .plan-table tbody td {
+        padding: 15px;
         border-bottom: 1px solid #EDF1F6;
-        vertical-align: middle;
+        color: var(--text);
         font-size: 11px;
+        vertical-align: middle;
     }
 
-    .spm-table tbody tr {
-        transition: background .15s ease;
+    .plan-table tbody tr:last-child td {
+        border-bottom: none;
     }
 
-    .spm-table tbody tr:hover {
-        background: #F8FBFF;
+    .plan-table tbody tr:hover {
+        background: #FAFCFF;
     }
 
-    .spm-table tbody tr:last-child td {
-        border-bottom: 0;
-    }
-
-    .spm-plan-cell {
+    .plan-identity {
         min-width: 185px;
     }
 
-    .spm-plan-name {
+    .plan-name {
+        margin-bottom: 5px;
         color: var(--navy);
         font-size: 12px;
         font-weight: 800;
-        margin-bottom: 5px;
     }
 
-    .spm-plan-code {
-        color: var(--muted);
+    .plan-code {
+        color: #8292A5;
         font-size: 9px;
+        font-weight: 700;
         letter-spacing: .4px;
-        font-weight: 650;
     }
 
-    .spm-plan-description {
-        color: #8190A2;
+    .plan-description {
+        max-width: 210px;
+        margin-top: 6px;
+        color: var(--muted);
         font-size: 10px;
-        margin-top: 5px;
-        max-width: 200px;
         line-height: 1.5;
     }
 
-    /* PRICING CELLS */
+    .plan-custom-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 8px;
+        padding: 5px 7px;
+        background: #F1F4FA;
+        border-radius: 5px;
+        color: #5C6E84;
+        font-size: 8px;
+        font-weight: 800;
+    }
 
-    .spm-price {
+    .plan-price-cell {
+        min-width: 110px;
+    }
+
+    .plan-price-period {
+        display: block;
+        margin-bottom: 5px;
+        color: #8796A8;
+        font-size: 8px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .plan-price-value {
         color: var(--navy);
         font-size: 12px;
         font-weight: 800;
         white-space: nowrap;
     }
 
-    .spm-price-period {
+    .plan-capacity {
+        min-width: 125px;
+    }
+
+    .plan-capacity-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 7px;
+        color: #526B85;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    .plan-capacity-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .plan-capacity-row i {
+        width: 13px;
+        color: #7897BA;
+    }
+
+    .plan-module-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 9px;
+        background: var(--pale);
+        border: 1px solid #E3ECF6;
+        border-radius: 6px;
+        color: #315E8B;
+        font-size: 9px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .plan-assignment-value {
+        color: var(--navy);
+        font-size: 13px;
+        font-weight: 800;
+    }
+
+    .plan-assignment-label {
         display: block;
-        margin-top: 4px;
+        margin-top: 3px;
         color: var(--muted);
         font-size: 9px;
     }
 
-    .spm-price-heading {
-        display: block;
-        color: #8392A5;
-        font-size: 9px;
-        font-weight: 650;
-        margin-bottom: 5px;
-    }
-
-    .spm-custom {
-        display: inline-block;
-        padding: 5px 8px;
-        border-radius: 5px;
-        background: #F1F4FA;
-        color: #5C6E84;
-        font-size: 9px;
-        font-weight: 750;
-    }
-
-    /* CAPACITY */
-
-    .spm-capacity {
-        min-width: 125px;
-    }
-
-    .spm-capacity-item {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        color: #455E7A;
-        font-size: 10px;
-        margin-bottom: 7px;
-        white-space: nowrap;
-    }
-
-    .spm-capacity-item:last-child {
-        margin-bottom: 0;
-    }
-
-    .spm-capacity-item i {
-        width: 13px;
-        color: #7897BA;
-        font-size: 10px;
-    }
-
-    .spm-module-count {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #EEF4FB;
-        color: #315E8B;
-        border-radius: 6px;
-        padding: 7px 9px;
-        font-size: 10px;
-        font-weight: 750;
-        white-space: nowrap;
-    }
-
-    .spm-assigned {
-        color: #425B77;
-        font-size: 11px;
-        font-weight: 750;
-    }
-
-    /* STATUS */
-
-    .spm-status {
+    .plan-status {
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -569,636 +602,684 @@
         white-space: nowrap;
     }
 
-    .spm-status::before {
+    .plan-status::before {
         content: '';
         width: 6px;
         height: 6px;
-        background: currentColor;
         border-radius: 50%;
+        background: currentColor;
     }
 
-    .spm-status.active {
-        color: #218354;
+    .plan-status.active {
         background: #E8F6EF;
+        color: #218354;
     }
 
-    .spm-status.inactive {
-        color: #778498;
+    .plan-status.inactive {
         background: #F0F2F5;
+        color: #778498;
+    }
+
+    .plan-status.other {
+        background: #FFF5E8;
+        color: #A56B1E;
     }
 
     /* ACTIONS */
 
-    .spm-actions {
+    .plan-actions {
         display: flex;
         align-items: center;
         gap: 6px;
     }
 
-    .spm-action {
+    .plan-action-button {
         display: inline-grid;
         place-items: center;
         width: 32px;
         height: 32px;
+        background: #FFFFFF;
         border: 1px solid #E1E9F2;
-        border-radius: 7px;
-        background: white;
+        border-radius: 6px;
         color: var(--blue);
-        cursor: pointer;
-        text-decoration: none !important;
         font-size: 11px;
-        transition: .18s ease;
+        cursor: pointer;
     }
 
-    .spm-action:hover {
-        background: #EEF4FB;
+    .plan-action-button:hover {
+        background: var(--pale);
         border-color: #C7D9EC;
         color: var(--navy);
     }
 
-    .spm-action.delete {
+    .plan-action-button.delete {
         color: #C45B65;
     }
 
-    .spm-action.delete:hover {
+    .plan-action-button.delete:hover {
         background: #FFF1F2;
         border-color: #F2D5D8;
     }
 
     /* EMPTY STATE */
 
-    .spm-empty {
+    .plan-empty-state {
+        padding: 55px 20px;
         text-align: center;
-        padding: 65px 20px;
     }
 
-    .spm-empty-icon {
+    .plan-empty-icon {
         display: grid;
         place-items: center;
-        width: 65px;
-        height: 65px;
-        margin: 0 auto 17px;
-        background: #EEF4FB;
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 15px;
+        background: var(--pale);
+        border-radius: 12px;
         color: var(--blue);
-        border-radius: 16px;
-        font-size: 23px;
+        font-size: 21px;
     }
 
-    .spm-empty h4 {
+    .plan-empty-state h4 {
+        margin: 0 0 7px;
         color: var(--navy);
         font-size: 15px;
         font-weight: 800;
-        margin-bottom: 7px;
     }
 
-    .spm-empty p {
+    .plan-empty-state p {
+        max-width: 430px;
+        margin: 0 auto 18px;
         color: var(--muted);
         font-size: 11px;
-        margin-bottom: 17px;
+        line-height: 1.7;
     }
 
-    /* FOOTER */
+    /* PAGINATION */
 
-    .spm-table-footer {
+    .plan-table-footer {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 12px;
+        gap: 15px;
         padding: 14px 20px;
-        border-top: 1px solid var(--border);
         background: #FCFDFE;
+        border-top: 1px solid var(--border);
     }
 
-    .spm-record-info {
+    .plan-pagination-info {
         color: var(--muted);
         font-size: 10px;
     }
 
-    .spm-table-footer nav {
-        display: flex;
-        justify-content: flex-end;
+    .plan-pagination-info strong {
+        color: var(--navy);
     }
 
-    .spm-table-footer .pagination {
+    .plan-table-footer .pagination {
         margin: 0;
     }
 
     /* RESPONSIVE */
 
-    @media(max-width: 1050px) {
-        .spm-metrics {
-            grid-template-columns: repeat(2, minmax(0,1fr));
+    @media(max-width: 1100px) {
+        .plan-summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
     @media(max-width: 767px) {
-        .spm-header {
-            padding: 23px 20px;
-        }
-
-        .spm-header-content {
+        .plan-intro {
             align-items: flex-start;
             flex-direction: column;
+            padding: 22px 20px;
         }
 
-        .spm-header h2 {
+        .plan-intro h2 {
             font-size: 20px;
         }
 
-        .spm-metrics {
-            gap: 10px;
-        }
-
-        .spm-metric {
-            padding: 14px;
-        }
-
-        .spm-filter-form,
-        .spm-filter-left,
-        .spm-filter-right {
+        .plan-intro .plan-create-btn {
             width: 100%;
         }
 
-        .spm-filter-left {
+        .plan-workspace-header {
+            align-items: flex-start;
             flex-direction: column;
-            align-items: stretch;
-        }
-
-        .spm-search-wrap,
-        .spm-search,
-        .spm-select {
-            width: 100%;
-        }
-
-        .spm-directory-top {
             padding: 15px;
         }
 
-        .spm-filters {
-            padding: 13px 15px;
+        .plan-workspace-actions {
+            width: 100%;
+            justify-content: space-between;
         }
 
-        .spm-table-footer {
+        .plan-workspace-actions .plan-create-btn {
+            flex: 1;
+        }
+
+        .plan-filter-area {
+            padding: 14px 15px;
+        }
+
+        .plan-filter-form,
+        .plan-filter-controls {
+            width: 100%;
+        }
+
+        .plan-filter-controls {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .plan-search-box,
+        .plan-select {
+            width: 100%;
+        }
+
+        .plan-filter-actions {
+            width: 100%;
+        }
+
+        .plan-filter-button,
+        .plan-reset-button {
+            flex: 1;
+        }
+
+        .plan-table-footer {
             align-items: flex-start;
             flex-direction: column;
         }
     }
 
     @media(max-width: 430px) {
-        .spm-metrics {
+        .plan-summary-grid {
             grid-template-columns: 1fr;
+        }
+
+        .plan-workspace-actions {
+            align-items: stretch;
+            flex-direction: column;
         }
     }
 </style>
 
-<div class="spm">
+<div class="plan-page">
 
-    {{-- =====================================================
-         01. PAGE HEADER
-    ====================================================== --}}
+    {{-- 01. PAGE HEADER --}}
 
-    <section class="spm-header">
-        <div class="spm-header-content">
+    <section class="plan-intro">
 
-            <div>
-                <div class="spm-eyebrow">
-                    <i class="fas fa-cubes"></i>
-                    PLATFORM COMMERCIAL CONTROL
-                </div>
+        <div class="plan-intro-content">
 
-                <h2>Subscription Plan Catalogue</h2>
-
-                <p>
-                    Design and manage the commercial structure of ZAPCODEX.
-                    Control subscription pricing, company capacity and available platform features.
-                </p>
+            <div class="plan-breadcrumb">
+                <i class="fas fa-cubes"></i>
+                <span>Subscription Management</span>
+                <i class="fas fa-chevron-right"></i>
+                <span>Plan Catalogue</span>
             </div>
 
-            <div class="spm-header-action">
-                <a href="{{ route('super-admin.subscriptions.plans.create') }}" class="spm-create-btn">
-                    <i class="fas fa-plus"></i>
-                    Create New Plan
-                    <i class="fas fa-arrow-right ml-1"></i>
-                </a>
-            </div>
+            <h2>Subscription Plan Catalogue</h2>
+
+            <p>
+                Manage commercial packages across the ZAPCODEX platform.
+                Configure pricing, company capacity, module coverage and plan availability.
+            </p>
 
         </div>
+
+        <a href="{{ $createPlanUrl }}"
+           class="plan-create-btn"
+           aria-label="Create a new subscription plan">
+
+            <i class="fas fa-plus"></i>
+            Create Subscription Plan
+
+        </a>
+
     </section>
 
 
-    {{-- =====================================================
-         02. FLASH MESSAGES
-    ====================================================== --}}
+    {{-- 02. SYSTEM FEEDBACK --}}
 
     @if(session('success'))
-        <div class="alert alert-success spm-alert">
+        <div class="alert alert-success plan-alert">
             <i class="fas fa-check-circle mr-2"></i>
             {{ session('success') }}
         </div>
     @endif
 
     @if(session('error'))
-        <div class="alert alert-danger spm-alert">
+        <div class="alert alert-danger plan-alert">
             <i class="fas fa-exclamation-circle mr-2"></i>
             {{ session('error') }}
         </div>
     @endif
 
     @if($errors->any())
-        <div class="alert alert-danger spm-alert">
+        <div class="alert alert-danger plan-alert">
             <i class="fas fa-exclamation-circle mr-2"></i>
             {{ $errors->first() }}
         </div>
     @endif
 
 
-    {{-- =====================================================
-         03. PLAN PORTFOLIO OVERVIEW
-    ====================================================== --}}
+    {{-- 03. PORTFOLIO OVERVIEW --}}
 
-    <div class="spm-section-heading">
-        <div>
-            <h5>Plan Portfolio Overview</h5>
-            <p>Current configuration and availability across the subscription catalogue.</p>
-        </div>
+    <section class="plan-section">
 
-        <span class="spm-section-tag">
-            <i class="fas fa-chart-pie mr-1"></i>
-            LIVE SUMMARY
-        </span>
-    </div>
-
-    <div class="spm-metrics">
-
-        <div class="spm-metric">
-            <div class="spm-metric-top">
-                <span class="spm-metric-label">Total Plans</span>
-                <span class="spm-metric-icon"><i class="fas fa-layer-group"></i></span>
+        <div class="plan-section-heading">
+            <div>
+                <h5>Portfolio Overview</h5>
+                <p>Summary of configured subscription packages and their availability.</p>
             </div>
 
-            <strong class="spm-metric-value">{{ number_format($totalPlans) }}</strong>
-            <div class="spm-metric-foot">All registered subscription packages</div>
-        </div>
-
-        <div class="spm-metric">
-            <div class="spm-metric-top">
-                <span class="spm-metric-label">Active Plans</span>
-                <span class="spm-metric-icon"><i class="fas fa-check-circle"></i></span>
-            </div>
-
-            <strong class="spm-metric-value">{{ number_format($activePlans) }}</strong>
-            <div class="spm-metric-foot">Available for new subscriptions</div>
-        </div>
-
-        <div class="spm-metric">
-            <div class="spm-metric-top">
-                <span class="spm-metric-label">Inactive Plans</span>
-                <span class="spm-metric-icon"><i class="fas fa-pause-circle"></i></span>
-            </div>
-
-            <strong class="spm-metric-value">{{ number_format($inactivePlans) }}</strong>
-            <div class="spm-metric-foot">Currently unavailable for assignment</div>
-        </div>
-
-        <div class="spm-metric">
-            <div class="spm-metric-top">
-                <span class="spm-metric-label">Plans In Use</span>
-                <span class="spm-metric-icon"><i class="fas fa-building"></i></span>
-            </div>
-
-            <strong class="spm-metric-value">{{ number_format($assignedPlans) }}</strong>
-            <div class="spm-metric-foot">Distinct plans assigned to companies</div>
-        </div>
-
-    </div>
-
-
-    {{-- =====================================================
-         04. PLAN DIRECTORY
-    ====================================================== --}}
-
-    <div class="spm-directory">
-
-        <div class="spm-directory-top">
-
-            <div class="spm-directory-title">
-                <div class="spm-directory-icon">
-                    <i class="fas fa-list-ul"></i>
-                </div>
-
-                <div>
-                    <h5>Subscription Plan Directory</h5>
-                    <p>Commercial packages, pricing, capacity and access configuration.</p>
-                </div>
-            </div>
-
-            <span class="spm-total-records">
-                {{ number_format($plans->total()) }} RECORDS
+            <span class="plan-section-caption">
+                <i class="fas fa-chart-pie mr-1"></i>
+                PLAN SUMMARY
             </span>
+        </div>
+
+        <div class="plan-summary-grid">
+
+            <div class="plan-summary-card">
+                <div class="plan-summary-top">
+                    <span class="plan-summary-label">Total Plans</span>
+                    <span class="plan-summary-icon">
+                        <i class="fas fa-layer-group"></i>
+                    </span>
+                </div>
+                <strong class="plan-summary-value">{{ number_format($totalPlans) }}</strong>
+                <div class="plan-summary-description">Registered subscription packages</div>
+            </div>
+
+            <div class="plan-summary-card">
+                <div class="plan-summary-top">
+                    <span class="plan-summary-label">Active Plans</span>
+                    <span class="plan-summary-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </span>
+                </div>
+                <strong class="plan-summary-value">{{ number_format($activePlans) }}</strong>
+                <div class="plan-summary-description">Available for new subscriptions</div>
+            </div>
+
+            <div class="plan-summary-card">
+                <div class="plan-summary-top">
+                    <span class="plan-summary-label">Inactive Plans</span>
+                    <span class="plan-summary-icon">
+                        <i class="fas fa-pause-circle"></i>
+                    </span>
+                </div>
+                <strong class="plan-summary-value">{{ number_format($inactivePlans) }}</strong>
+                <div class="plan-summary-description">Currently unavailable for assignment</div>
+            </div>
+
+            <div class="plan-summary-card">
+                <div class="plan-summary-top">
+                    <span class="plan-summary-label">Plans In Use</span>
+                    <span class="plan-summary-icon">
+                        <i class="fas fa-building"></i>
+                    </span>
+                </div>
+                <strong class="plan-summary-value">{{ number_format($assignedPlans) }}</strong>
+                <div class="plan-summary-description">Distinct plans assigned to companies</div>
+            </div>
 
         </div>
 
+    </section>
 
-        {{-- SEARCH AND FILTERS --}}
 
-        <div class="spm-filters">
+    {{-- 04. PLAN ADMINISTRATION --}}
 
-            <form method="GET"
-                  action="{{ route('super-admin.subscriptions.plans.index') }}"
-                  class="spm-filter-form">
+    <section class="plan-section">
 
-                <div class="spm-filter-left">
+        <div class="plan-section-heading">
+            <div>
+                <h5>Plan Administration</h5>
+                <p>Search, review and maintain subscription packages configured on the platform.</p>
+            </div>
+        </div>
 
-                    <div class="spm-search-wrap">
-                        <i class="fas fa-search"></i>
+        <div class="plan-workspace">
 
-                        <input
-                            type="text"
-                            name="search"
-                            class="spm-search"
-                            placeholder="Search by plan name or plan code..."
-                            value="{{ request('search') }}"
-                        >
+            {{-- REGISTER HEADER AND CREATE ACTION --}}
+
+            <div class="plan-workspace-header">
+
+                <div class="plan-workspace-title">
+
+                    <div class="plan-workspace-icon">
+                        <i class="fas fa-list-ul"></i>
                     </div>
 
-                    <select name="status" class="spm-select">
-                        <option value="">All Plan Statuses</option>
-                        <option value="active" @selected(request('status') === 'active')>
-                            Active Plans
-                        </option>
-                        <option value="inactive" @selected(request('status') === 'inactive')>
-                            Inactive Plans
-                        </option>
-                    </select>
+                    <div>
+                        <h5>Subscription Plan Register</h5>
+                        <p>Plan identity, commercial terms, capacity and management controls.</p>
+                    </div>
 
                 </div>
 
-                <div class="spm-filter-right">
+                <div class="plan-workspace-actions">
 
-                    <button type="submit" class="spm-filter-btn">
-                        <i class="fas fa-filter mr-1"></i>
-                        Apply Filters
-                    </button>
+                    <span class="plan-record-count">
+                        {{ number_format($plans->total()) }} RECORDS
+                    </span>
 
-                    @if(request()->hasAny(['search', 'status']))
+                    <a href="{{ $createPlanUrl }}"
+                       class="plan-create-btn plan-create-btn-dark">
+
+                        <i class="fas fa-plus"></i>
+                        Create Plan
+
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            {{-- SEARCH AND FILTERS --}}
+
+            <div class="plan-filter-area">
+
+                <div class="plan-filter-heading">
+                    <i class="fas fa-filter"></i>
+                    Search and Filter Records
+                </div>
+
+                <form method="GET"
+                      action="{{ route('super-admin.subscriptions.plans.index') }}"
+                      class="plan-filter-form">
+
+                    <div class="plan-filter-controls">
+
+                        <div class="plan-search-box">
+                            <i class="fas fa-search"></i>
+
+                            <input
+                                type="text"
+                                name="search"
+                                class="plan-input"
+                                placeholder="Search by plan name or code..."
+                                value="{{ request('search') }}"
+                            >
+                        </div>
+
+                        <select name="status" class="plan-select">
+                            <option value="">All Plan Statuses</option>
+
+                            <option value="active"
+                                @selected(request('status') === 'active')>
+                                Active
+                            </option>
+
+                            <option value="inactive"
+                                @selected(request('status') === 'inactive')>
+                                Inactive
+                            </option>
+                        </select>
+
+                    </div>
+
+                    <div class="plan-filter-actions">
+
+                        <button type="submit" class="plan-filter-button">
+                            <i class="fas fa-search"></i>
+                            Apply Filters
+                        </button>
+
+                        @if($hasFilters)
+                            <a href="{{ route('super-admin.subscriptions.plans.index') }}"
+                               class="plan-reset-button">
+                                <i class="fas fa-redo-alt"></i>
+                                Reset
+                            </a>
+                        @endif
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            {{-- 05. PLAN RECORDS --}}
+
+            @if($plans->count())
+
+                <div class="plan-table-container">
+
+                    <table class="plan-table">
+
+                        <thead>
+                            <tr>
+                                <th>Plan Information</th>
+                                <th>Monthly Price</th>
+                                <th>Quarterly Price</th>
+                                <th>Annual Price</th>
+                                <th>Capacity</th>
+                                <th>Modules</th>
+                                <th>Assignments</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach($plans as $plan)
+
+                                <tr>
+
+                                    <td>
+                                        <div class="plan-identity">
+
+                                            <div class="plan-name">
+                                                {{ $plan->plan_name }}
+                                            </div>
+
+                                            <div class="plan-code">
+                                                PLAN CODE: {{ $plan->plan_code }}
+                                            </div>
+
+                                            @if($plan->description)
+                                                <div class="plan-description">
+                                                    {{ \Illuminate\Support\Str::limit($plan->description, 70) }}
+                                                </div>
+                                            @endif
+
+                                            @if($plan->is_custom_pricing)
+                                                <span class="plan-custom-label">
+                                                    <i class="fas fa-handshake"></i>
+                                                    CUSTOM PRICING
+                                                </span>
+                                            @endif
+
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div class="plan-price-cell">
+                                            <span class="plan-price-period">Monthly</span>
+                                            <strong class="plan-price-value">
+                                                {{ $formatPrice($plan->monthly_price) }}
+                                            </strong>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div class="plan-price-cell">
+                                            <span class="plan-price-period">Quarterly</span>
+                                            <strong class="plan-price-value">
+                                                {{ $formatPrice($plan->quarterly_price) }}
+                                            </strong>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div class="plan-price-cell">
+                                            <span class="plan-price-period">Annually</span>
+                                            <strong class="plan-price-value">
+                                                {{ $formatPrice($plan->yearly_price) }}
+                                            </strong>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div class="plan-capacity">
+
+                                            <div class="plan-capacity-row">
+                                                <i class="fas fa-users"></i>
+                                                <strong>{{ number_format($plan->max_users) }}</strong>
+                                                Users
+                                            </div>
+
+                                            <div class="plan-capacity-row">
+                                                <i class="fas fa-code-branch"></i>
+                                                <strong>{{ number_format($plan->max_branches) }}</strong>
+                                                Branches
+                                            </div>
+
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <span class="plan-module-badge">
+                                            <i class="fas fa-puzzle-piece"></i>
+                                            {{ $plan->modules_count }} Modules
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <strong class="plan-assignment-value">
+                                            {{ number_format($plan->subscriptions_count) }}
+                                        </strong>
+                                        <span class="plan-assignment-label">Subscriptions</span>
+                                    </td>
+
+                                    <td>
+                                        @php
+                                            $statusClass = match (strtolower($plan->status ?? '')) {
+                                                'active' => 'active',
+                                                'inactive' => 'inactive',
+                                                default => 'other',
+                                            };
+                                        @endphp
+
+                                        <span class="plan-status {{ $statusClass }}">
+                                            {{ ucfirst($plan->status ?? 'Unknown') }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="plan-actions">
+
+                                            <a href="{{ route('super-admin.subscriptions.plans.edit', $plan) }}"
+                                               class="plan-action-button"
+                                               title="Edit Subscription Plan"
+                                               aria-label="Edit {{ $plan->plan_name }}">
+                                                <i class="fas fa-pen"></i>
+                                            </a>
+
+                                            <form method="POST"
+                                                  action="{{ route('super-admin.subscriptions.plans.destroy', $plan) }}"
+                                                  onsubmit="return confirm('Are you sure you want to delete this subscription plan?');">
+
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <button type="submit"
+                                                        class="plan-action-button delete"
+                                                        title="Delete Subscription Plan"
+                                                        aria-label="Delete {{ $plan->plan_name }}">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+                                    </td>
+
+                                </tr>
+
+                            @endforeach
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                {{-- TABLE FOOTER --}}
+
+                <div class="plan-table-footer">
+
+                    <div class="plan-pagination-info">
+                        Showing
+                        <strong>{{ $plans->firstItem() ?? 0 }}</strong>
+                        to
+                        <strong>{{ $plans->lastItem() ?? 0 }}</strong>
+                        of
+                        <strong>{{ number_format($plans->total()) }}</strong>
+                        subscription plans
+                    </div>
+
+                    <nav aria-label="Subscription plan pagination">
+                        {{ $plans->appends(request()->query())->links() }}
+                    </nav>
+
+                </div>
+
+            @else
+
+                {{-- EMPTY STATE --}}
+
+                <div class="plan-empty-state">
+
+                    <div class="plan-empty-icon">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+
+                    <h4>
+                        {{ $hasFilters
+                            ? 'No Matching Subscription Plans'
+                            : 'No Subscription Plans Available' }}
+                    </h4>
+
+                    <p>
+                        {{ $hasFilters
+                            ? 'No plans match the current search or status filters. Adjust your filters or reset the search.'
+                            : 'No subscription plans have been configured yet. Create your first plan to begin managing platform packages.' }}
+                    </p>
+
+                    @if($hasFilters)
+
                         <a href="{{ route('super-admin.subscriptions.plans.index') }}"
-                           class="spm-reset">
-                            <i class="fas fa-redo-alt mr-1"></i>
-                            Reset
+                           class="plan-reset-button">
+                            <i class="fas fa-redo-alt"></i>
+                            Clear Filters
                         </a>
+
+                    @else
+
+                        <a href="{{ $createPlanUrl }}"
+                           class="plan-create-btn plan-create-btn-dark">
+                            <i class="fas fa-plus"></i>
+                            Create First Subscription Plan
+                        </a>
+
                     @endif
 
                 </div>
 
-            </form>
+            @endif
 
         </div>
 
-
-        {{-- PLAN TABLE --}}
-
-        @if($plans->count())
-
-            <div class="spm-table-wrap">
-
-                <table class="spm-table">
-
-                    <thead>
-                        <tr>
-                            <th>Subscription Package</th>
-                            <th>Monthly Pricing</th>
-                            <th>Quarterly Pricing</th>
-                            <th>Annual Pricing</th>
-                            <th>Company Capacity</th>
-                            <th>Module Coverage</th>
-                            <th>Companies</th>
-                            <th>Availability</th>
-                            <th>Management</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @foreach($plans as $plan)
-
-                            <tr>
-
-                                {{-- PACKAGE IDENTITY --}}
-
-                                <td>
-                                    <div class="spm-plan-cell">
-
-                                        <div class="spm-plan-name">
-                                            {{ $plan->plan_name }}
-                                        </div>
-
-                                        <div class="spm-plan-code">
-                                            CODE: {{ $plan->plan_code }}
-                                        </div>
-
-                                        @if($plan->description)
-                                            <div class="spm-plan-description">
-                                                {{ \Illuminate\Support\Str::limit($plan->description, 65) }}
-                                            </div>
-                                        @endif
-
-                                        @if($plan->is_custom_pricing)
-                                            <span class="spm-custom mt-2">
-                                                <i class="fas fa-handshake mr-1"></i>
-                                                CUSTOM PRICING
-                                            </span>
-                                        @endif
-
-                                    </div>
-                                </td>
-
-
-                                {{-- MONTHLY --}}
-
-                                <td>
-                                    <span class="spm-price-heading">PER MONTH</span>
-
-                                    <div class="spm-price">
-                                        {{ $formatPrice($plan->monthly_price) }}
-                                    </div>
-                                </td>
-
-
-                                {{-- QUARTERLY --}}
-
-                                <td>
-                                    <span class="spm-price-heading">PER QUARTER</span>
-
-                                    <div class="spm-price">
-                                        {{ $formatPrice($plan->quarterly_price) }}
-                                    </div>
-                                </td>
-
-
-                                {{-- YEARLY --}}
-
-                                <td>
-                                    <span class="spm-price-heading">PER YEAR</span>
-
-                                    <div class="spm-price">
-                                        {{ $formatPrice($plan->yearly_price) }}
-                                    </div>
-                                </td>
-
-
-                                {{-- CAPACITY --}}
-
-                                <td>
-                                    <div class="spm-capacity">
-
-                                        <div class="spm-capacity-item">
-                                            <i class="fas fa-users"></i>
-                                            <strong>{{ number_format($plan->max_users) }}</strong>
-                                            Users
-                                        </div>
-
-                                        <div class="spm-capacity-item">
-                                            <i class="fas fa-code-branch"></i>
-                                            <strong>{{ number_format($plan->max_branches) }}</strong>
-                                            Branches
-                                        </div>
-
-                                    </div>
-                                </td>
-
-
-                                {{-- MODULES --}}
-
-                                <td>
-                                    <span class="spm-module-count">
-                                        <i class="fas fa-puzzle-piece"></i>
-                                        {{ $plan->modules_count }} Modules
-                                    </span>
-                                </td>
-
-
-                                {{-- COMPANY ASSIGNMENTS --}}
-
-                                <td>
-                                    <span class="spm-assigned">
-                                        {{ number_format($plan->subscriptions_count) }}
-                                    </span>
-                                    <span class="spm-price-period">Subscriptions</span>
-                                </td>
-
-
-                                {{-- STATUS --}}
-
-                                <td>
-                                    <span class="spm-status {{ $plan->status }}">
-                                        {{ ucfirst($plan->status) }}
-                                    </span>
-                                </td>
-
-
-                                {{-- ACTIONS --}}
-
-                                <td>
-                                    <div class="spm-actions">
-
-                                        <a href="{{ route('super-admin.subscriptions.plans.edit', $plan) }}"
-                                           class="spm-action"
-                                           title="Edit Plan">
-                                            <i class="fas fa-pen"></i>
-                                        </a>
-
-                                        <form method="POST"
-                                              action="{{ route('super-admin.subscriptions.plans.destroy', $plan) }}"
-                                              onsubmit="return confirm('Are you sure you want to delete {{ addslashes($plan->plan_name) }}?');">
-
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button type="submit"
-                                                    class="spm-action delete"
-                                                    title="Delete Plan">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-
-                                        </form>
-
-                                    </div>
-                                </td>
-
-                            </tr>
-
-                        @endforeach
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-
-            {{-- PAGINATION --}}
-
-            <div class="spm-table-footer">
-
-                <div class="spm-record-info">
-                    Showing
-                    <strong>{{ $plans->firstItem() ?? 0 }}</strong>
-                    to
-                    <strong>{{ $plans->lastItem() ?? 0 }}</strong>
-                    of
-                    <strong>{{ $plans->total() }}</strong>
-                    subscription plans
-                </div>
-
-                <nav aria-label="Subscription plan pagination">
-                    {{ $plans->links() }}
-                </nav>
-
-            </div>
-
-        @else
-
-            {{-- EMPTY STATE --}}
-
-            <div class="spm-empty">
-
-                <div class="spm-empty-icon">
-                    <i class="fas fa-layer-group"></i>
-                </div>
-
-                <h4>
-                    {{ request()->hasAny(['search', 'status']) ? 'No Matching Plans Found' : 'Your Plan Catalogue Is Empty' }}
-                </h4>
-
-                <p>
-                    {{ request()->hasAny(['search', 'status'])
-                        ? 'No subscription plans match your current search or filter criteria.'
-                        : 'Create your first subscription package to begin managing company plans and pricing.' }}
-                </p>
-
-                @if(request()->hasAny(['search', 'status']))
-
-                    <a href="{{ route('super-admin.subscriptions.plans.index') }}"
-                       class="spm-create-btn">
-                        <i class="fas fa-redo-alt"></i>
-                        Clear Filters
-                    </a>
-
-                @else
-
-                    <a href="{{ route('super-admin.subscriptions.plans.create') }}"
-                       class="spm-create-btn">
-                        <i class="fas fa-plus"></i>
-                        Create First Plan
-                    </a>
-
-                @endif
-
-            </div>
-
-        @endif
-
-    </div>
+    </section>
 
 </div>
 

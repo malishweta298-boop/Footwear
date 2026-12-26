@@ -1,396 +1,634 @@
+
 @extends('super-admin.layouts.app')
 
 @section('title', 'Subscription Management')
 @section('page-heading', 'Subscription Management')
-@section('page-description', 'Centralized subscription, plan and billing administration.')
+@section('page-description', 'Manage company subscriptions, plans, renewals and payments.')
 
 @section('content')
 
 @php
-    $subscriptionBase = max($totalSubscriptions, 1);
-
-    $activePercent    = round(($activeSubscriptions / $subscriptionBase) * 100);
-    $expiredPercent   = round(($expiredSubscriptions / $subscriptionBase) * 100);
-    $suspendedPercent = round(($suspendedSubscriptions / $subscriptionBase) * 100);
-
-    $otherSubscriptions = max(
-        0,
-        $totalSubscriptions - $activeSubscriptions - $expiredSubscriptions - $suspendedSubscriptions
-    );
-
-    $otherPercent = round(($otherSubscriptions / $subscriptionBase) * 100);
-
     $currencySymbol = '₹';
 
-    /* Share of subscriptions that are active (shown on the hero) */
-    $healthRate = $totalSubscriptions > 0 ? $activePercent : 0;
-
-    /* Expiry warning helper: returns 'expired', 'soon' or null */
     $expiryState = function ($date) {
-        if (!$date) {
-            return null;
-        }
+        if (!$date) return null;
 
-        if ($date->isPast()) {
-            return 'expired';
-        }
+        if ($date->lt(now()->startOfDay())) return 'expired';
 
         return $date->lte(now()->addDays(30)) ? 'soon' : null;
     };
 @endphp
 
 <style>
-    .sx {
-        --navy:#12294A; --navy-2:#17375C; --royal:#24507F; --blue:#3F73AD; --sky:#8DB2DA;
-        --sky-md:#B9D0EA; --sky-lt:#DCE8F4; --mist:#EEF4FB; --muted:#5F7592;
-        --line:rgba(141,178,218,.35);
-        --ok:#2E8B63; --ok-soft:#E1F3EA; --bad:#C0524F; --bad-soft:#FBE6E5;
-        --warn:#9A6A12; --warn-soft:#FFF1D6; --violet:#6B4FA3; --violet-soft:#EEE8F8;
-        --f-head:'Outfit',system-ui,sans-serif; --f-body:'DM Sans',system-ui,sans-serif;
-        color:var(--navy-2); font-family:var(--f-body);
+    .sub-dashboard {
+        --navy:#12294A;
+        --navy2:#17375C;
+        --blue:#3F73AD;
+        --sky:#8DB2DA;
+        --light:#DCE8F4;
+        --mist:#EEF4FB;
+        --muted:#71839B;
+        --line:#E5ECF4;
+        --green:#27845C;
+        --green-bg:#E7F5ED;
+        --amber:#9A6A12;
+        --amber-bg:#FFF4DF;
+        --red:#BD514E;
+        --red-bg:#FCECEB;
+
+        color:var(--navy2);
+        font-family:'DM Sans',sans-serif;
     }
-    .sx *, .sx *::before, .sx *::after { box-sizing:border-box; }
-    .sx a { text-decoration:none; }
 
-    /* ---------- Hero ---------- */
-    .sx .sx-hero {
-        position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between;
-        flex-wrap:wrap; gap:18px; padding:1.6rem 2rem; margin-bottom:1.3rem; border-radius:28px;
-        background:linear-gradient(135deg,#DCE8F4 0%,#A9C5E6 100%);
+    .sub-dashboard * {
+        box-sizing:border-box;
     }
-    .sx .sx-hero::before {
-        content:""; position:absolute; right:-70px; top:-120px; width:330px; height:330px; border-radius:50%;
-        background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(255,255,255,.2));
+
+    .sub-dashboard a {
+        text-decoration:none;
     }
-    .sx .sx-hero::after {
-        content:""; position:absolute; left:42%; bottom:-140px; width:210px; height:210px; border-radius:50%;
-        background:rgba(255,255,255,.3);
+
+    /* PAGE HEADER */
+    .sub-dashboard .sd-header {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:18px;
+        flex-wrap:wrap;
+        padding:23px 25px;
+        margin-bottom:20px;
+        border:1px solid #D9E6F3;
+        border-radius:16px;
+        background:linear-gradient(115deg,#EEF4FB,#DCE8F4);
     }
-    .sx .sx-hero > * { position:relative; z-index:1; }
-    .sx .sx-hero-main { display:flex; align-items:center; gap:18px; }
-    .sx .sx-hero-ico {
-        width:62px; height:62px; flex:none; display:grid; place-items:center; border-radius:21px;
-        background:#fff; color:var(--blue); font-size:1.5rem; box-shadow:0 12px 22px -14px rgba(18,41,74,.6);
+
+    .sub-dashboard .sd-heading {
+        display:flex;
+        align-items:center;
+        gap:15px;
     }
-    .sx .sx-crumb { margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--royal); }
-    .sx .sx-hero-title { margin:0 0 4px; font-family:var(--f-head); font-weight:700; letter-spacing:-.02em; font-size:clamp(1.4rem,2.3vw,1.9rem); color:var(--navy); line-height:1.1; }
-    .sx .sx-hero-sub { margin:0; max-width:540px; font-size:13.5px; color:#34527A; }
-    .sx .sx-hero-side { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-    .sx .sx-chip { display:inline-flex; align-items:center; gap:9px; padding:10px 18px; border-radius:999px; background:#fff; color:var(--royal); font-size:12.5px; font-weight:700; box-shadow:0 10px 20px -14px rgba(18,41,74,.6); }
-    .sx .sx-chip i { color:var(--blue); }
 
-    /* ---------- Cards / panels ---------- */
-    .sx .sx-card {
-        background:#fff; border-radius:26px; overflow:hidden;
-        box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
+    .sub-dashboard .sd-heading-icon {
+        width:49px;
+        height:49px;
+        display:grid;
+        place-items:center;
+        border-radius:13px;
+        background:#fff;
+        color:var(--blue);
+        font-size:20px;
+        flex:none;
     }
-    .sx .sx-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:18px 24px; border-bottom:1px solid var(--line); }
-    .sx .sx-title { margin:0; display:flex; align-items:center; gap:10px; font-family:var(--f-head); font-size:1.1rem; font-weight:700; color:var(--navy); }
-    .sx .sx-title-ico { width:34px; height:34px; display:inline-grid; place-items:center; border-radius:11px; background:var(--sky-lt); color:var(--blue); font-size:.9rem; }
-    .sx .sx-sub { display:block; margin-top:2px; font-family:var(--f-body); font-size:12.5px; font-weight:500; color:var(--muted); }
-    .sx .sx-body { padding:22px 24px; }
-    .sx .sx-pill { padding:6px 14px; border-radius:999px; background:var(--sky-lt); color:var(--royal); font-size:11.5px; font-weight:700; white-space:nowrap; letter-spacing:.02em; }
-    .sx .sx-section { margin-bottom:1.3rem; }
 
-    /* ---------- KPI ---------- */
-    .sx .sx-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:1.3rem; }
-    .sx .sx-kpi .sx-body { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 22px; }
-    .sx .sx-kpi-label { margin:0 0 6px; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-    .sx .sx-kpi-value { margin:0 0 6px; font-family:var(--f-head); font-size:1.7rem; font-weight:700; letter-spacing:-.01em; color:var(--navy); line-height:1.1; overflow-wrap:anywhere; }
-    .sx .sx-kpi-note { font-size:12.5px; color:var(--muted); }
-    .sx .sx-kpi-ico { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:15px; background:var(--sky-lt); color:var(--blue); font-size:1.05rem; }
-    .sx .sx-kpi-ico.is-ok { background:var(--ok-soft); color:var(--ok); }
-    .sx .sx-kpi-ico.is-warn { background:var(--warn-soft); color:var(--warn); }
-    .sx .sx-kpi-ico.is-violet { background:var(--violet-soft); color:var(--violet); }
-
-    /* ---------- Rows ---------- */
-    .sx .sx-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:16px; }
-
-    /* Health list */
-    .sx .sx-health { list-style:none; margin:0; padding:0; }
-    .sx .sx-health li { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px dashed var(--line); }
-    .sx .sx-health li:first-child { padding-top:0; }
-    .sx .sx-health li:last-child { border-bottom:0; padding-bottom:0; }
-    .sx .sx-health-ico { width:40px; height:40px; flex:none; display:grid; place-items:center; border-radius:14px; background:var(--sky-lt); color:var(--blue); }
-    .sx .sx-health-ico.is-ok { background:var(--ok-soft); color:var(--ok); }
-    .sx .sx-health-ico.is-bad { background:var(--bad-soft); color:var(--bad); }
-    .sx .sx-health-ico.is-warn { background:var(--warn-soft); color:var(--warn); }
-    .sx .sx-health-text { flex:1; font-size:13.5px; font-weight:500; color:var(--muted); }
-    .sx .sx-health-num { font-family:var(--f-head); font-size:1.3rem; font-weight:700; color:var(--navy); }
-
-    /* Distribution */
-    .sx .sx-stack { display:flex; height:14px; border-radius:999px; background:var(--mist); overflow:hidden; gap:2px; }
-    .sx .sx-stack span { display:block; height:100%; }
-    .sx .sx-stack .s-active { background:linear-gradient(90deg,var(--sky),var(--blue)); }
-    .sx .sx-stack .s-expired { background:#D98A88; }
-    .sx .sx-stack .s-suspended { background:#E3B766; }
-    .sx .sx-stack .s-other { background:#B9C7D8; }
-
-    .sx .sx-dist { margin-top:22px; }
-    .sx .sx-dist-row { margin-bottom:18px; }
-    .sx .sx-dist-row:last-child { margin-bottom:0; }
-    .sx .sx-dist-info { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:13px; }
-    .sx .sx-dist-label { display:flex; align-items:center; gap:9px; font-weight:600; color:var(--navy-2); }
-    .sx .sx-dot { width:10px; height:10px; border-radius:50%; background:var(--blue); }
-    .sx .sx-dot.d-expired { background:#D98A88; }
-    .sx .sx-dot.d-suspended { background:#E3B766; }
-    .sx .sx-dot.d-other { background:#B9C7D8; }
-    .sx .sx-dist-value { font-weight:700; color:var(--navy); }
-    .sx .sx-bar { height:8px; border-radius:999px; background:var(--mist); overflow:hidden; }
-    .sx .sx-bar i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--sky),var(--blue)); }
-    .sx .sx-bar i.is-expired { background:#D98A88; }
-    .sx .sx-bar i.is-suspended { background:#E3B766; }
-    .sx .sx-bar i.is-other { background:#B9C7D8; }
-    .sx .sx-dist-foot { display:flex; justify-content:space-between; align-items:center; margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
-    .sx .sx-dist-foot strong { font-family:var(--f-head); font-size:1.05rem; color:var(--navy); }
-
-    /* ---------- Tables ---------- */
-    .sx .sx-wrap { overflow-x:auto; }
-    .sx table.sx-table { width:100%; border-collapse:collapse; min-width:780px; }
-    .sx .sx-table thead th {
-        padding:14px 22px; background:var(--mist); border-bottom:1px solid var(--line); color:var(--muted);
-        font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; text-align:left;
+    .sub-dashboard .sd-eyebrow {
+        margin:0 0 4px;
+        color:var(--blue);
+        font-size:10px;
+        font-weight:800;
+        letter-spacing:1.4px;
+        text-transform:uppercase;
     }
-    .sx .sx-table td { padding:15px 22px; border-bottom:1px solid rgba(141,178,218,.22); vertical-align:middle; font-size:14px; color:var(--navy-2); white-space:nowrap; }
-    .sx .sx-table tbody tr:last-child td { border-bottom:0; }
-    .sx .sx-table tbody tr:hover td { background:var(--mist); color:var(--navy-2); }
-    .sx .sx-strong { display:block; font-weight:700; color:var(--navy); line-height:1.3; }
-    .sx .sx-caption { display:block; margin-top:2px; font-size:12px; color:var(--muted); }
-    .sx .sx-code { display:inline-block; padding:2px 10px; border-radius:8px; background:var(--sky-lt); color:var(--royal); font-size:11.5px; font-weight:700; letter-spacing:.05em; }
-    .sx .sx-plan { display:inline-flex; align-items:center; gap:8px; font-weight:700; color:var(--royal); }
-    .sx .sx-plan i { color:var(--sky); font-size:12px; }
-    .sx .sx-amount { font-family:var(--f-head); font-weight:600; color:var(--navy); }
-    .sx .sx-expiry-note { display:block; margin-top:3px; font-size:11.5px; font-weight:700; }
-    .sx .sx-expiry-note.is-soon { color:var(--warn); }
-    .sx .sx-expiry-note.is-expired { color:var(--bad); }
 
-    /* Status badges */
-    .sx .sx-status { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; background:var(--sky-lt); color:var(--royal); font-size:11.5px; font-weight:700; text-transform:capitalize; white-space:nowrap; }
-    .sx .sx-status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
-    .sx .sx-status.active, .sx .sx-status.completed, .sx .sx-status.paid { background:var(--ok-soft); color:var(--ok); }
-    .sx .sx-status.expired, .sx .sx-status.failed { background:var(--bad-soft); color:var(--bad); }
-    .sx .sx-status.suspended, .sx .sx-status.pending, .sx .sx-status.partial { background:var(--warn-soft); color:var(--warn); }
-    .sx .sx-status.cancelled, .sx .sx-status.refunded { background:var(--violet-soft); color:var(--violet); }
-
-    /* Empty */
-    .sx .sx-empty { padding:46px 20px !important; text-align:center; white-space:normal !important; }
-    .sx .sx-empty i { display:block; margin-bottom:12px; font-size:34px; color:var(--sky); }
-    .sx .sx-empty h6 { margin:0 0 4px; font-family:var(--f-head); font-size:1.05rem; font-weight:700; color:var(--navy); }
-    .sx .sx-empty p { margin:0; font-size:13px; color:var(--muted); }
-
-    .sx .sx-foot { padding:6px 4px 18px; font-size:12px; color:var(--muted); }
-
-    /* ---------- Responsive ---------- */
-    @media (max-width:1199.98px) {
-        .sx .sx-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
-        .sx .sx-row { grid-template-columns:1fr; }
+    .sub-dashboard .sd-title {
+        margin:0;
+        color:var(--navy);
+        font-family:'Outfit',sans-serif;
+        font-size:23px;
+        font-weight:700;
     }
-    @media (max-width:575.98px) {
-        .sx .sx-hero { padding:1.2rem; }
-        .sx .sx-kpis { grid-template-columns:1fr; }
+
+    .sub-dashboard .sd-description {
+        margin:4px 0 0;
+        color:#5F7592;
+        font-size:12px;
+    }
+
+    .sub-dashboard .sd-date {
+        color:var(--navy2);
+        font-size:12px;
+        font-weight:700;
+        background:#fff;
+        border:1px solid #DCE8F4;
+        border-radius:9px;
+        padding:10px 13px;
+    }
+
+    /* KPI CARDS */
+    .sub-dashboard .sd-kpis {
+        display:grid;
+        grid-template-columns:repeat(4,minmax(0,1fr));
+        gap:14px;
+        margin-bottom:18px;
+    }
+
+    .sub-dashboard .sd-kpi {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        min-width:0;
+        padding:18px;
+        background:#fff;
+        border:1px solid var(--line);
+        border-radius:14px;
+        box-shadow:0 2px 8px rgba(18,41,74,.035);
+        transition:all .25s ease;
+    }
+
+    .sub-dashboard .sd-kpi:hover {
+        transform:translateY(-4px);
+        border-color:#B9D0EA;
+        box-shadow:0 10px 24px rgba(18,41,74,.09);
+    }
+
+    .sub-dashboard .sd-kpi-label {
+        margin:0 0 7px;
+        color:var(--muted);
+        font-size:10px;
+        font-weight:800;
+        letter-spacing:.55px;
+        text-transform:uppercase;
+    }
+
+    .sub-dashboard .sd-kpi-value {
+        margin:0;
+        color:var(--navy);
+        font-family:'Outfit',sans-serif;
+        font-size:27px;
+        font-weight:700;
+        line-height:1.15;
+    }
+
+    .sub-dashboard .sd-kpi-note {
+        display:block;
+        margin-top:5px;
+        color:var(--muted);
+        font-size:10.5px;
+    }
+
+    .sub-dashboard .sd-kpi-icon {
+        width:43px;
+        height:43px;
+        display:grid;
+        place-items:center;
+        flex:none;
+        border-radius:12px;
+        background:var(--mist);
+        color:var(--blue);
+        font-size:17px;
+        transition:transform .25s ease;
+    }
+
+    .sub-dashboard .sd-kpi:hover .sd-kpi-icon {
+        transform:scale(1.09);
+    }
+
+    .sub-dashboard .sd-kpi-icon.green {
+        background:var(--green-bg);
+        color:var(--green);
+    }
+
+    .sub-dashboard .sd-kpi-icon.amber {
+        background:var(--amber-bg);
+        color:var(--amber);
+    }
+
+    .sub-dashboard .sd-kpi-icon.red {
+        background:var(--red-bg);
+        color:var(--red);
+    }
+
+    /* FINANCIAL SUMMARY */
+    .sub-dashboard .sd-finance {
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        gap:0;
+        margin-bottom:20px;
+        padding:16px 20px;
+        background:#fff;
+        border:1px solid var(--line);
+        border-radius:14px;
+        box-shadow:0 2px 8px rgba(18,41,74,.025);
+    }
+
+    .sub-dashboard .sd-finance-item {
+        padding:2px 20px;
+        border-right:1px solid var(--line);
+    }
+
+    .sub-dashboard .sd-finance-item:first-child {
+        padding-left:0;
+    }
+
+    .sub-dashboard .sd-finance-item:last-child {
+        border-right:0;
+    }
+
+    .sub-dashboard .sd-finance-label {
+        color:var(--muted);
+        font-size:10px;
+        font-weight:700;
+        text-transform:uppercase;
+        letter-spacing:.5px;
+    }
+
+    .sub-dashboard .sd-finance-value {
+        display:block;
+        margin-top:5px;
+        color:var(--navy);
+        font-family:'Outfit',sans-serif;
+        font-size:20px;
+        font-weight:700;
+    }
+
+    /* DATA TABLE CARDS */
+    .sub-dashboard .sd-card {
+        margin-bottom:18px;
+        overflow:hidden;
+        background:#fff;
+        border:1px solid var(--line);
+        border-radius:15px;
+        box-shadow:0 2px 8px rgba(18,41,74,.025);
+        transition:all .25s ease;
+    }
+
+    .sub-dashboard .sd-card:hover {
+        transform:translateY(-3px);
+        border-color:#C5D8EC;
+        box-shadow:0 10px 25px rgba(18,41,74,.075);
+    }
+
+    .sub-dashboard .sd-card-head {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        flex-wrap:wrap;
+        gap:12px;
+        padding:17px 20px;
+        border-bottom:1px solid var(--line);
+    }
+
+    .sub-dashboard .sd-card-title {
+        margin:0;
+        color:var(--navy);
+        font-family:'Outfit',sans-serif;
+        font-size:16px;
+        font-weight:700;
+    }
+
+    .sub-dashboard .sd-card-description {
+        margin:4px 0 0;
+        color:var(--muted);
+        font-size:11px;
+    }
+
+    .sub-dashboard .sd-count {
+        padding:6px 11px;
+        border-radius:20px;
+        background:var(--mist);
+        color:var(--blue);
+        font-size:10px;
+        font-weight:800;
+    }
+
+    /* TABLES */
+    .sub-dashboard .sd-table-wrap {
+        width:100%;
+        overflow-x:auto;
+    }
+
+    .sub-dashboard table {
+        width:100%;
+        min-width:760px;
+        border-collapse:collapse;
+    }
+
+    .sub-dashboard th {
+        padding:12px 17px;
+        background:#F7F9FC;
+        border-bottom:1px solid var(--line);
+        color:var(--muted);
+        font-size:10px;
+        font-weight:800;
+        letter-spacing:.55px;
+        text-align:left;
+        text-transform:uppercase;
+        white-space:nowrap;
+    }
+
+    .sub-dashboard td {
+        padding:14px 17px;
+        border-bottom:1px solid #EDF1F6;
+        color:var(--navy2);
+        font-size:12px;
+        vertical-align:middle;
+        white-space:nowrap;
+    }
+
+    .sub-dashboard tbody tr:last-child td {
+        border-bottom:0;
+    }
+
+    .sub-dashboard tbody tr td {
+        transition:background-color .18s ease;
+    }
+
+    .sub-dashboard tbody tr:hover td {
+        background:#F3F7FC;
+    }
+
+    .sub-dashboard .sd-company {
+        display:block;
+        color:var(--navy);
+        font-weight:700;
+    }
+
+    .sub-dashboard .sd-caption {
+        display:block;
+        margin-top:4px;
+        color:var(--muted);
+        font-size:10px;
+    }
+
+    .sub-dashboard .sd-amount {
+        color:var(--navy);
+        font-family:'Outfit',sans-serif;
+        font-weight:700;
+    }
+
+    /* STATUS BADGES */
+    .sub-dashboard .sd-status {
+        display:inline-flex;
+        align-items:center;
+        padding:5px 9px;
+        border-radius:20px;
+        background:var(--mist);
+        color:var(--blue);
+        font-size:10px;
+        font-weight:800;
+        text-transform:capitalize;
+    }
+
+    .sub-dashboard .sd-status.active,
+    .sub-dashboard .sd-status.completed,
+    .sub-dashboard .sd-status.paid {
+        background:var(--green-bg);
+        color:var(--green);
+    }
+
+    .sub-dashboard .sd-status.expired,
+    .sub-dashboard .sd-status.failed {
+        background:var(--red-bg);
+        color:var(--red);
+    }
+
+    .sub-dashboard .sd-status.suspended,
+    .sub-dashboard .sd-status.pending,
+    .sub-dashboard .sd-status.overdue,
+    .sub-dashboard .sd-status.soon {
+        background:var(--amber-bg);
+        color:var(--amber);
+    }
+
+    .sub-dashboard .sd-status.cancelled,
+    .sub-dashboard .sd-status.refunded {
+        background:#F0EBF8;
+        color:#7658A7;
+    }
+
+    /* EMPTY STATE */
+    .sub-dashboard .sd-empty {
+        padding:35px 15px!important;
+        text-align:center;
+        white-space:normal;
+    }
+
+    .sub-dashboard .sd-empty i {
+        display:block;
+        margin-bottom:9px;
+        color:var(--sky);
+        font-size:25px;
+    }
+
+    .sub-dashboard .sd-empty strong {
+        display:block;
+        color:var(--navy);
+        font-size:13px;
+    }
+
+    .sub-dashboard .sd-empty span {
+        display:block;
+        margin-top:5px;
+        color:var(--muted);
+        font-size:11px;
+    }
+
+    /* FOOTER */
+    .sub-dashboard .sd-footer {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        flex-wrap:wrap;
+        gap:10px;
+        padding:0 2px 12px;
+        color:var(--muted);
+        font-size:10px;
+    }
+
+    .sub-dashboard .sd-footer a {
+        color:var(--blue);
+        font-weight:700;
+    }
+
+    /* RESPONSIVE */
+    @media(max-width:1050px) {
+        .sub-dashboard .sd-kpis {
+            grid-template-columns:repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @media(max-width:600px) {
+        .sub-dashboard .sd-header {
+            padding:17px;
+        }
+
+        .sub-dashboard .sd-title {
+            font-size:20px;
+        }
+
+        .sub-dashboard .sd-kpis {
+            gap:9px;
+        }
+
+        .sub-dashboard .sd-kpi {
+            padding:13px;
+        }
+
+        .sub-dashboard .sd-kpi-value {
+            font-size:22px;
+        }
+
+        .sub-dashboard .sd-kpi-icon {
+            width:35px;
+            height:35px;
+        }
+
+        .sub-dashboard .sd-finance {
+            padding:13px;
+        }
+
+        .sub-dashboard .sd-finance-item {
+            padding:2px 9px;
+        }
+
+        .sub-dashboard .sd-finance-value {
+            font-size:15px;
+        }
+    }
+
+    /* ACCESSIBILITY */
+    @media(prefers-reduced-motion:reduce) {
+        .sub-dashboard *,
+        .sub-dashboard *::before,
+        .sub-dashboard *::after {
+            transition:none !important;
+            animation:none !important;
+        }
+
+        .sub-dashboard .sd-kpi:hover,
+        .sub-dashboard .sd-card:hover {
+            transform:none;
+        }
     }
 </style>
 
-<div class="sx">
+<div class="sub-dashboard">
 
-    {{-- ===================== HERO ===================== --}}
-    <section class="sx-hero">
-        <div class="sx-hero-main">
-            <div class="sx-hero-ico"><i class="fas fa-credit-card"></i></div>
+    {{-- PAGE HEADER --}}
+    <section class="sd-header">
+        <div class="sd-heading">
+            <div class="sd-heading-icon">
+                <i class="fas fa-file-contract"></i>
+            </div>
+
             <div>
-                <p class="sx-crumb">ZAPCODEX Platform Control</p>
-                <h2 class="sx-hero-title">Subscription Control Center</h2>
-                <p class="sx-hero-sub">
-                    Manage company subscriptions, plan allocation, billing performance and payment operations.
+                <p class="sd-eyebrow">ZAPCODEX / PLATFORM MANAGEMENT</p>
+                <h2 class="sd-title">Subscription Management</h2>
+                <p class="sd-description">
+                    Manage company plans, subscription status and billing activity.
                 </p>
             </div>
         </div>
 
-        <div class="sx-hero-side">
-            <span class="sx-chip"><i class="fas fa-heart-pulse"></i> {{ $healthRate }}% active</span>
-            <span class="sx-chip"><i class="far fa-calendar-alt"></i> {{ now()->format('d F Y') }}</span>
+        <div class="sd-date">
+            <i class="far fa-calendar-alt"></i>
+            {{ now()->format('d M Y') }}
         </div>
     </section>
 
-    {{-- ===================== KPI CARDS ===================== --}}
-    <section class="sx-kpis">
+    {{-- SUBSCRIPTION OVERVIEW --}}
+    <section class="sd-kpis">
 
-        <div class="sx-card sx-kpi">
-            <div class="sx-body">
-                <div>
-                    <p class="sx-kpi-label">Subscription Plans</p>
-                    <h3 class="sx-kpi-value">{{ number_format($totalPlans) }}</h3>
-                    <span class="sx-kpi-note">{{ $activePlans }} currently active plans</span>
-                </div>
-                <span class="sx-kpi-ico"><i class="fas fa-layer-group"></i></span>
-            </div>
-        </div>
-
-        <div class="sx-card sx-kpi">
-            <div class="sx-body">
-                <div>
-                    <p class="sx-kpi-label">Registered Companies</p>
-                    <h3 class="sx-kpi-value">{{ number_format($totalCompanies) }}</h3>
-                    <span class="sx-kpi-note">Total companies on platform</span>
-                </div>
-                <span class="sx-kpi-ico is-violet"><i class="fas fa-building"></i></span>
-            </div>
-        </div>
-
-        <div class="sx-card sx-kpi">
-            <div class="sx-body">
-                <div>
-                    <p class="sx-kpi-label">Active Subscriptions</p>
-                    <h3 class="sx-kpi-value">{{ number_format($activeSubscriptions) }}</h3>
-                    <span class="sx-kpi-note">Out of {{ number_format($totalSubscriptions) }} total subscriptions</span>
-                </div>
-                <span class="sx-kpi-ico is-ok"><i class="fas fa-circle-check"></i></span>
-            </div>
-        </div>
-
-        <div class="sx-card sx-kpi">
-            <div class="sx-body">
-                <div>
-                    <p class="sx-kpi-label">Collected Revenue</p>
-                    <h3 class="sx-kpi-value">{{ $currencySymbol }}{{ number_format($totalRevenue, 2) }}</h3>
-                    <span class="sx-kpi-note">{{ $completedPayments }} completed transactions</span>
-                </div>
-                <span class="sx-kpi-ico is-warn"><i class="fas fa-wallet"></i></span>
-            </div>
-        </div>
-
-    </section>
-
-    {{-- ===================== HEALTH + DISTRIBUTION ===================== --}}
-    <section class="sx-row sx-section">
-
-        <div class="sx-card">
-            <div class="sx-head">
-                <h3 class="sx-title">
-                    <span class="sx-title-ico"><i class="fas fa-heart-pulse"></i></span>
-                    <span>
-                        Operational Summary
-                        <span class="sx-sub">Subscription and payment status</span>
-                    </span>
+        <div class="sd-kpi">
+            <div>
+                <p class="sd-kpi-label">Total Subscriptions</p>
+                <h3 class="sd-kpi-value">
+                    {{ number_format($totalSubscriptions) }}
                 </h3>
-                <span class="sx-pill">Live counts</span>
+                <span class="sd-kpi-note">All subscription records</span>
             </div>
-
-            <div class="sx-body">
-                <ul class="sx-health">
-                    <li>
-                        <span class="sx-health-ico is-ok"><i class="fas fa-circle-check"></i></span>
-                        <span class="sx-health-text">Active Subscriptions</span>
-                        <span class="sx-health-num">{{ $activeSubscriptions }}</span>
-                    </li>
-                    <li>
-                        <span class="sx-health-ico is-bad"><i class="fas fa-calendar-xmark"></i></span>
-                        <span class="sx-health-text">Expired Subscriptions</span>
-                        <span class="sx-health-num">{{ $expiredSubscriptions }}</span>
-                    </li>
-                    <li>
-                        <span class="sx-health-ico is-warn"><i class="fas fa-circle-pause"></i></span>
-                        <span class="sx-health-text">Suspended Subscriptions</span>
-                        <span class="sx-health-num">{{ $suspendedSubscriptions }}</span>
-                    </li>
-                    <li>
-                        <span class="sx-health-ico"><i class="fas fa-clock"></i></span>
-                        <span class="sx-health-text">Pending Payments</span>
-                        <span class="sx-health-num">{{ $pendingPayments }}</span>
-                    </li>
-                </ul>
-            </div>
+            <span class="sd-kpi-icon">
+                <i class="fas fa-file-contract"></i>
+            </span>
         </div>
 
-        <div class="sx-card">
-            <div class="sx-head">
-                <h3 class="sx-title">
-                    <span class="sx-title-ico"><i class="fas fa-chart-pie"></i></span>
-                    <span>
-                        Subscription Distribution
-                        <span class="sx-sub">Breakdown by current subscription status</span>
-                    </span>
+        <div class="sd-kpi">
+            <div>
+                <p class="sd-kpi-label">Active Subscriptions</p>
+                <h3 class="sd-kpi-value">
+                    {{ number_format($activeSubscriptions) }}
                 </h3>
-                <span class="sx-pill">{{ $totalSubscriptions }} total</span>
+                <span class="sd-kpi-note">Currently active</span>
             </div>
+            <span class="sd-kpi-icon green">
+                <i class="fas fa-circle-check"></i>
+            </span>
+        </div>
 
-            <div class="sx-body">
-
-                {{-- Segmented overview bar --}}
-                <div class="sx-stack" role="img" aria-label="Subscription status distribution">
-                    @if($totalSubscriptions > 0)
-                        @if($activeSubscriptions > 0)<span class="s-active" style="flex:{{ $activeSubscriptions }};" title="Active: {{ $activeSubscriptions }}"></span>@endif
-                        @if($expiredSubscriptions > 0)<span class="s-expired" style="flex:{{ $expiredSubscriptions }};" title="Expired: {{ $expiredSubscriptions }}"></span>@endif
-                        @if($suspendedSubscriptions > 0)<span class="s-suspended" style="flex:{{ $suspendedSubscriptions }};" title="Suspended: {{ $suspendedSubscriptions }}"></span>@endif
-                        @if($otherSubscriptions > 0)<span class="s-other" style="flex:{{ $otherSubscriptions }};" title="Other: {{ $otherSubscriptions }}"></span>@endif
-                    @endif
-                </div>
-
-                <div class="sx-dist">
-
-                    <div class="sx-dist-row">
-                        <div class="sx-dist-info">
-                            <span class="sx-dist-label"><span class="sx-dot"></span> Active</span>
-                            <span class="sx-dist-value">{{ $activeSubscriptions }} ({{ $activePercent }}%)</span>
-                        </div>
-                        <div class="sx-bar"><i style="width:{{ $activePercent }}%"></i></div>
-                    </div>
-
-                    <div class="sx-dist-row">
-                        <div class="sx-dist-info">
-                            <span class="sx-dist-label"><span class="sx-dot d-expired"></span> Expired</span>
-                            <span class="sx-dist-value">{{ $expiredSubscriptions }} ({{ $expiredPercent }}%)</span>
-                        </div>
-                        <div class="sx-bar"><i class="is-expired" style="width:{{ $expiredPercent }}%"></i></div>
-                    </div>
-
-                    <div class="sx-dist-row">
-                        <div class="sx-dist-info">
-                            <span class="sx-dist-label"><span class="sx-dot d-suspended"></span> Suspended</span>
-                            <span class="sx-dist-value">{{ $suspendedSubscriptions }} ({{ $suspendedPercent }}%)</span>
-                        </div>
-                        <div class="sx-bar"><i class="is-suspended" style="width:{{ $suspendedPercent }}%"></i></div>
-                    </div>
-
-                    <div class="sx-dist-row">
-                        <div class="sx-dist-info">
-                            <span class="sx-dist-label"><span class="sx-dot d-other"></span> Other</span>
-                            <span class="sx-dist-value">{{ $otherSubscriptions }} ({{ $otherPercent }}%)</span>
-                        </div>
-                        <div class="sx-bar"><i class="is-other" style="width:{{ $otherPercent }}%"></i></div>
-                    </div>
-
-                </div>
-
-                <div class="sx-dist-foot">
-                    <span>Completed Payments</span>
-                    <strong>{{ $completedPayments }}</strong>
-                </div>
-
+        <div class="sd-kpi">
+            <div>
+                <p class="sd-kpi-label">Expiring in 30 Days</p>
+                <h3 class="sd-kpi-value">
+                    {{ number_format($expiringInThirtyDays) }}
+                </h3>
+                <span class="sd-kpi-note">Upcoming renewals</span>
             </div>
+            <span class="sd-kpi-icon amber">
+                <i class="fas fa-hourglass-half"></i>
+            </span>
+        </div>
+
+        <div class="sd-kpi">
+            <div>
+                <p class="sd-kpi-label">Expired Subscriptions</p>
+                <h3 class="sd-kpi-value">
+                    {{ number_format($expiredSubscriptions) }}
+                </h3>
+                <span class="sd-kpi-note">Require attention</span>
+            </div>
+            <span class="sd-kpi-icon red">
+                <i class="fas fa-calendar-xmark"></i>
+            </span>
         </div>
 
     </section>
 
-    {{-- ===================== RECENT SUBSCRIPTIONS ===================== --}}
-    <section class="sx-card sx-section">
-        <div class="sx-head">
-            <h3 class="sx-title">
-                <span class="sx-title-ico"><i class="fas fa-file-contract"></i></span>
-                <span>
-                    Recent Subscriptions
-                    <span class="sx-sub">Latest subscription assignments across registered companies</span>
-                </span>
-            </h3>
-            <span class="sx-pill">Last 8 records</span>
+    {{-- FINANCIAL SUMMARY --}}
+    <section class="sd-finance">
+
+        <div class="sd-finance-item">
+            <span class="sd-finance-label">Total Revenue Collected</span>
+            <strong class="sd-finance-value">
+                {{ $currencySymbol }}{{ number_format($totalRevenue, 2) }}
+            </strong>
         </div>
 
-        <div class="sx-wrap">
-            <table class="sx-table">
+        <div class="sd-finance-item">
+            <span class="sd-finance-label">Revenue This Month</span>
+            <strong class="sd-finance-value">
+                {{ $currencySymbol }}{{ number_format($monthlyRevenue, 2) }}
+            </strong>
+        </div>
+
+        <div class="sd-finance-item">
+            <span class="sd-finance-label">Overdue Payments</span>
+            <strong class="sd-finance-value">
+                {{ number_format($overduePayments) }}
+            </strong>
+        </div>
+
+    </section>
+
+    {{-- RECENT SUBSCRIPTIONS --}}
+    <section class="sd-card">
+
+        <div class="sd-card-head">
+            <div>
+                <h3 class="sd-card-title">Recent Subscriptions</h3>
+                <p class="sd-card-description">
+                    Latest subscription assignments across registered companies.
+                </p>
+            </div>
+
+            <span class="sd-count">Latest 8 records</span>
+        </div>
+
+        <div class="sd-table-wrap">
+            <table>
                 <thead>
                     <tr>
                         <th>Company</th>
-                        <th>Subscription Plan</th>
+                        <th>Plan</th>
                         <th>Billing Cycle</th>
                         <th>Amount</th>
                         <th>Start Date</th>
@@ -402,92 +640,100 @@
 
                 <tbody>
                     @forelse($recentSubscriptions as $subscription)
-
-                        @php $expiry = $expiryState($subscription->expiry_date); @endphp
+                        @php
+                            $expiry = $expiryState($subscription->expiry_date);
+                            $paymentStatus = $subscription->payment_status ?? 'pending';
+                            $subscriptionStatus = $subscription->status ?? 'unknown';
+                        @endphp
 
                         <tr>
                             <td>
-                                <span class="sx-strong">{{ $subscription->company->company_name ?? 'N/A' }}</span>
-                                <span class="sx-caption">Company ID: {{ $subscription->central_company_id }}</span>
-                            </td>
-
-                            <td>
-                                <span class="sx-plan">
-                                    <i class="fas fa-layer-group"></i>
-                                    {{ $subscription->plan->plan_name ?? 'N/A' }}
+                                <span class="sd-company">
+                                    {{ $subscription->company->company_name ?? 'N/A' }}
+                                </span>
+                                <span class="sd-caption">
+                                    Company ID: {{ $subscription->central_company_id }}
                                 </span>
                             </td>
 
-                            <td>{{ ucfirst($subscription->billing_cycle) }}</td>
+                            <td>
+                                {{ $subscription->plan->plan_name ?? 'N/A' }}
+                            </td>
 
                             <td>
-                                <span class="sx-amount">
+                                {{ ucfirst($subscription->billing_cycle ?? 'N/A') }}
+                            </td>
+
+                            <td>
+                                <span class="sd-amount">
                                     {{ $currencySymbol }}{{ number_format($subscription->subscription_amount, 2) }}
                                 </span>
                             </td>
 
-                            <td>{{ $subscription->start_date?->format('d M Y') ?? 'N/A' }}</td>
+                            <td>
+                                {{ $subscription->start_date?->format('d M Y') ?? 'N/A' }}
+                            </td>
 
                             <td>
                                 {{ $subscription->expiry_date?->format('d M Y') ?? 'N/A' }}
 
                                 @if($expiry === 'soon')
-                                    <span class="sx-expiry-note is-soon">
-                                        <i class="fas fa-hourglass-half"></i>
-                                        Expires {{ $subscription->expiry_date->diffForHumans() }}
+                                    <span class="sd-caption">
+                                        {{ $subscription->expiry_date->diffForHumans() }}
                                     </span>
                                 @elseif($expiry === 'expired')
-                                    <span class="sx-expiry-note is-expired">
-                                        <i class="fas fa-circle-exclamation"></i>
-                                        Expired {{ $subscription->expiry_date->diffForHumans() }}
+                                    <span class="sd-caption">
+                                        {{ $subscription->expiry_date->diffForHumans() }}
                                     </span>
                                 @endif
                             </td>
 
                             <td>
-                                <span class="sx-status {{ $subscription->payment_status }}">
-                                    {{ str_replace('_', ' ', $subscription->payment_status) }}
+                                <span class="sd-status {{ $paymentStatus }}">
+                                    {{ str_replace('_', ' ', $paymentStatus) }}
                                 </span>
                             </td>
 
                             <td>
-                                <span class="sx-status {{ $subscription->status }}">
-                                    {{ $subscription->status }}
+                                <span class="sd-status {{ $subscriptionStatus }}">
+                                    {{ str_replace('_', ' ', $subscriptionStatus) }}
                                 </span>
                             </td>
                         </tr>
 
                     @empty
-
                         <tr>
-                            <td colspan="8" class="sx-empty">
+                            <td colspan="8" class="sd-empty">
                                 <i class="fas fa-file-contract"></i>
-                                <h6>No Subscription Records Found</h6>
-                                <p>Subscription records will appear here after plans are assigned to companies.</p>
+                                <strong>No Subscription Records Found</strong>
+                                <span>
+                                    Subscription records will appear here after plans are assigned.
+                                </span>
                             </td>
                         </tr>
-
                     @endforelse
                 </tbody>
             </table>
         </div>
+
     </section>
 
-    {{-- ===================== RECENT PAYMENTS ===================== --}}
-    <section class="sx-card sx-section">
-        <div class="sx-head">
-            <h3 class="sx-title">
-                <span class="sx-title-ico"><i class="fas fa-receipt"></i></span>
-                <span>
-                    Billing &amp; Payment Activity
-                    <span class="sx-sub">Latest payment transactions recorded on the platform</span>
-                </span>
-            </h3>
-            <span class="sx-pill">Last 5 transactions</span>
+    {{-- RECENT PAYMENTS --}}
+    <section class="sd-card">
+
+        <div class="sd-card-head">
+            <div>
+                <h3 class="sd-card-title">Recent Payment Activity</h3>
+                <p class="sd-card-description">
+                    Latest recorded subscription payment transactions.
+                </p>
+            </div>
+
+            <span class="sd-count">Latest 5 transactions</span>
         </div>
 
-        <div class="sx-wrap">
-            <table class="sx-table">
+        <div class="sd-table-wrap">
+            <table>
                 <thead>
                     <tr>
                         <th>Payment Reference</th>
@@ -502,48 +748,75 @@
 
                 <tbody>
                     @forelse($recentPayments as $payment)
-                        <tr>
-                            <td><span class="sx-code">{{ $payment->payment_reference }}</span></td>
+                        @php
+                            $paymentStatus = $payment->status ?? 'pending';
+                        @endphp
 
+                        <tr>
                             <td>
-                                <span class="sx-strong">{{ $payment->subscription->company->company_name ?? 'N/A' }}</span>
+                                <strong>
+                                    {{ $payment->payment_reference ?: 'N/A' }}
+                                </strong>
                             </td>
 
-                            <td>{{ $payment->payment_date?->format('d M Y') ?? 'N/A' }}</td>
-
-                            <td>{{ ucfirst(str_replace('_', ' ', $payment->payment_method)) }}</td>
-
-                            <td>{{ $payment->transaction_id ?: '—' }}</td>
+                            <td>
+                                <span class="sd-company">
+                                    {{ $payment->subscription->company->company_name ?? 'N/A' }}
+                                </span>
+                            </td>
 
                             <td>
-                                <span class="sx-amount">
+                                {{ $payment->payment_date?->format('d M Y') ?? 'N/A' }}
+                            </td>
+
+                            <td>
+                                {{ ucfirst(str_replace('_', ' ', $payment->payment_method ?? 'N/A')) }}
+                            </td>
+
+                            <td>
+                                {{ $payment->transaction_id ?: '—' }}
+                            </td>
+
+                            <td>
+                                <span class="sd-amount">
                                     {{ $currencySymbol }}{{ number_format($payment->amount, 2) }}
                                 </span>
                             </td>
 
                             <td>
-                                <span class="sx-status {{ $payment->status }}">
-                                    {{ $payment->status }}
+                                <span class="sd-status {{ $paymentStatus }}">
+                                    {{ str_replace('_', ' ', $paymentStatus) }}
                                 </span>
                             </td>
                         </tr>
+
                     @empty
                         <tr>
-                            <td colspan="7" class="sx-empty">
+                            <td colspan="7" class="sd-empty">
                                 <i class="fas fa-receipt"></i>
-                                <h6>No Payment Transactions Found</h6>
-                                <p>Payment records will appear here when transactions are recorded.</p>
+                                <strong>No Payment Transactions Found</strong>
+                                <span>
+                                    Payment records will appear here when transactions are recorded.
+                                </span>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+
     </section>
 
-    <div class="sx-foot">
-        <i class="fas fa-shield-halved"></i>
-        ZAPCODEX Super Admin &nbsp;·&nbsp; Subscription Management
+    {{-- FOOTER --}}
+    <div class="sd-footer">
+        <span>
+            <i class="fas fa-shield-halved"></i>
+            ZAPCODEX Super Admin · Subscription Management
+        </span>
+
+        <a href="{{ route('super-admin.subscriptions.records.index') }}">
+            View all subscriptions <i class="fas fa-arrow-right"></i>
+        </a>
     </div>
 
 </div>

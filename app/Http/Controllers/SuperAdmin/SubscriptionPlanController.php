@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SubscriptionPlan;
+use App\Models\CompanySubscription;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -27,17 +28,30 @@ class SubscriptionPlanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $plans = $query->latest()->paginate(10)->withQueryString();
+        $plans = $query->latest()
+            ->paginate(10)
+            ->withQueryString();
 
+        // Plan portfolio summary
         $totalPlans = SubscriptionPlan::count();
-        $activePlans = SubscriptionPlan::where('status', 'active')->count();
-        $inactivePlans = SubscriptionPlan::where('status', 'inactive')->count();
+
+        $activePlans = SubscriptionPlan::where('status', 'active')
+            ->count();
+
+        $inactivePlans = SubscriptionPlan::where('status', 'inactive')
+            ->count();
+
+        // Count distinct plans assigned to company subscriptions
+        $assignedPlans = CompanySubscription::whereNotNull('subscription_plan_id')
+            ->distinct()
+            ->count('subscription_plan_id');
 
         return view('super-admin.subscriptions.plans.index', compact(
             'plans',
             'totalPlans',
             'activePlans',
-            'inactivePlans'
+            'inactivePlans',
+            'assignedPlans'
         ));
     }
 

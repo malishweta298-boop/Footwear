@@ -9,37 +9,44 @@ use PragmaRX\Google2FAQRCode\Google2FA;
 
 class TwoFactorController extends Controller
 {
-    /**
-     * Open Security Settings and generate QR code.
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Existing Security Settings
+    |--------------------------------------------------------------------------
+    */
+
     public function showSecuritySettings(Request $request)
     {
         $user = $request->user();
 
-        if ($user->two_factor_confirmed_at) {
-            return redirect()->route('dashboard');
+        $qrCodeUrl = null;
+
+        if (!$user->two_factor_confirmed_at) {
+            $google2fa = new Google2FA();
+
+            if (!$user->two_factor_secret) {
+                $user->two_factor_secret = $google2fa->generateSecretKey();
+                $user->save();
+            }
+
+            $qrCodeUrl = $google2fa->getQRCodeInline(
+                config('app.name'),
+                $user->email,
+                $user->two_factor_secret,
+                200
+            );
         }
 
-        $google2fa = new Google2FA();
+        $isReenrollment = false;
+        $reenrollmentPasswordForm = false;
 
-        if (!$user->two_factor_secret) {
-            $user->two_factor_secret = $google2fa->generateSecretKey();
-            $user->save();
-        }
-
-        $qrCodeUrl = $google2fa->getQRCodeInline(
-            config('app.name'),
-            $user->email,
-            $user->two_factor_secret,
-            200
-        );
-
-        return view('auth.two-factor-setup', compact('qrCodeUrl'));
+        return view('auth.two-factor-setup', compact(
+            'qrCodeUrl',
+            'isReenrollment',
+            'reenrollmentPasswordForm'
+        ));
     }
 
-    /**
-     * Start enabling 2FA.
-     */
     public function startSetup(Request $request)
     {
         $user = $request->user();
@@ -56,20 +63,14 @@ class TwoFactorController extends Controller
         $user->save();
 
         return redirect()->route('settings.security')
-            ->with('success', 'Scan the new QR code to continue enabling 2FA.');
+            ->with('success', 'A new QR code is ready. Scan it to continue.');
     }
 
-    /**
-     * Keep the old setup URL compatible.
-     */
     public function showSetup(Request $request)
     {
         return redirect()->route('settings.security');
     }
 
-    /**
-     * Confirm and activate 2FA.
-     */
     public function confirmSetup(Request $request)
     {
         $request->validate([
@@ -103,6 +104,17 @@ class TwoFactorController extends Controller
             ]);
         }
 
+        return $this->completeEnrollment($request, $user);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Recovery Codes
+    |--------------------------------------------------------------------------
+    */
+
+    private function completeEnrollment(Request $request, $user)
+    {
         $recoveryCodes = [];
         $displayCodes = [];
 
@@ -125,9 +137,6 @@ class TwoFactorController extends Controller
             ->with('recovery_codes', $displayCodes);
     }
 
-    /**
-     * Display recovery codes once.
-     */
     public function showRecoveryCodes(Request $request)
     {
         $recoveryCodes = session('recovery_codes');
@@ -136,15 +145,15 @@ class TwoFactorController extends Controller
             return redirect()->route('settings.security');
         }
 
-        return view(
-            'auth.two-factor-recovery',
-            compact('recoveryCodes')
-        );
+        return view('auth.two-factor-recovery', compact('recoveryCodes'));
     }
 
-    /**
-     * Show login verification.
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Login Verification
+    |--------------------------------------------------------------------------
+    */
+
     public function showChallenge(Request $request)
     {
         $user = $request->user();
@@ -163,9 +172,6 @@ class TwoFactorController extends Controller
         return view('auth.two-factor-challenge');
     }
 
-    /**
-     * Verify authenticator or one-time recovery code.
-     */
     public function verifyChallenge(Request $request)
     {
         $request->validate([
@@ -222,9 +228,150 @@ class TwoFactorController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    /**
-     * Disable 2FA after password and authenticator verification.
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Secure Re-enrollment - Reuse Existing Security Settings View
+    |--------------------------------------------------------------------------
+    */
+
+    public function showReenrollment(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user->two_factor_confirmed_at || !$user->two_factor_secret) {
+            return redirect()->route('settings.security');
+        }
+
+        $qrCodeUrl = null;
+        $isReenrollment = true;
+        $reenrollmentPasswordForm = true;
+
+        return view('auth.two-factor-setup', compact(
+            'qrCodeUrl',
+            'isReenrollment',
+            'reenrollmentPasswordForm'
+        ));
+    }
+
+    public function startReenrollment(Request $request)
+    {
+        $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = $request->user();
+
+        if (!$user->two_factor_confirmed_at || !$user->two_factor_secret) {
+            return redirect()->route('two-factor.challenge');
+        }
+
+        if (!Hash::check($request->password, $user->password)) {
+            return back()->withErrors([
+                'password' => 'The account password is incorrect.',
+            ]);
+        }
+
+        $google2fa = new Google2FA();
+
+        $pendingSecret = $google2fa->generateSecretKey();
+
+        $request->session()->put('two_factor_reenrollment', [
+            'user_id' => $user->id,
+            'company_id' => $request->session()->get('central_company_id'),
+            'secret' => $pendingSecret,
+        ]);
+
+        return redirect()->route('two-factor.reenroll.qr');
+    }
+
+    public function showReenrollmentQr(Request $request)
+    {
+        $user = $request->user();
+
+        $pending = $request->session()->get('two_factor_reenrollment');
+
+        if (
+            !$pending ||
+            (int) $pending['user_id'] !== (int) $user->id ||
+            (int) $pending['company_id'] !==
+                (int) $request->session()->get('central_company_id')
+        ) {
+            return redirect()->route('two-factor.challenge')
+                ->withErrors([
+                    'code' => 'Your re-enrollment session expired. Please start again.',
+                ]);
+        }
+
+        $google2fa = new Google2FA();
+
+        $qrCodeUrl = $google2fa->getQRCodeInline(
+            config('app.name'),
+            $user->email,
+            $pending['secret'],
+            200
+        );
+
+        $isReenrollment = true;
+        $reenrollmentPasswordForm = false;
+
+        return view('auth.two-factor-setup', compact(
+            'qrCodeUrl',
+            'isReenrollment',
+            'reenrollmentPasswordForm'
+        ));
+    }
+
+    public function confirmReenrollment(Request $request)
+    {
+        $request->validate([
+            'code' => ['required', 'digits:6'],
+        ]);
+
+        $user = $request->user();
+
+        $pending = $request->session()->get('two_factor_reenrollment');
+
+        if (
+            !$pending ||
+            (int) $pending['user_id'] !== (int) $user->id ||
+            (int) $pending['company_id'] !==
+                (int) $request->session()->get('central_company_id')
+        ) {
+            return redirect()->route('two-factor.challenge')
+                ->withErrors([
+                    'code' => 'Your re-enrollment session expired. Please start again.',
+                ]);
+        }
+
+        $google2fa = new Google2FA();
+
+        $valid = $google2fa->verifyKey(
+            $pending['secret'],
+            trim($request->code),
+            2
+        );
+
+        if (!$valid) {
+            return redirect()->route('two-factor.reenroll.qr')
+                ->withErrors([
+                    'code' => 'Invalid code. Scan the QR code and try again.',
+                ]);
+        }
+
+        // Replace the old secret only after the new code is verified.
+        $user->two_factor_secret = $pending['secret'];
+
+        $request->session()->forget('two_factor_reenrollment');
+
+        return $this->completeEnrollment($request, $user);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Disable 2FA
+    |--------------------------------------------------------------------------
+    */
+
     public function disable(Request $request)
     {
         $request->validate([
@@ -265,6 +412,7 @@ class TwoFactorController extends Controller
         $user->save();
 
         $request->session()->forget('two_factor_verified');
+        $request->session()->forget('two_factor_reenrollment');
 
         return redirect()->route('settings.security')
             ->with('success', 'Two-factor authentication has been disabled.');

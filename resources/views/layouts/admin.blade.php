@@ -1,9 +1,10 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') | {{ $company?->name ?? 'ZAPCODEX Footwear' }}</title>
 
     {{-- Circular favicon image --}}
@@ -550,6 +551,197 @@
     }
 }
 
+
+/* COMPANY ADMIN NOTIFICATION POPUP */
+.notification-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.notification-link {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #DCE8F4;
+    border-radius: 50%;
+    background: #EEF4FB;
+    color: #24507F;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.notification-link:hover {
+    background: #DCE8F4;
+    color: #12294A;
+}
+
+.notification-count {
+    position: absolute;
+    top: -4px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 20px;
+    background: #DC3545;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+}
+
+.notification-count[hidden],
+.notification-dropdown[hidden] {
+    display: none !important;
+}
+
+.notification-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 350px;
+    max-width: calc(100vw - 24px);
+    background: #fff;
+    border: 1px solid #DCE8F4;
+    border-radius: 12px;
+    box-shadow: 0 12px 35px rgba(18, 41, 74, .16);
+    z-index: 1050;
+    overflow: hidden;
+}
+
+.notification-header {
+    padding: 15px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #EEF4FB;
+}
+
+.notification-header strong {
+    display: block;
+    color: #12294A;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.notification-header span {
+    display: block;
+    margin-top: 3px;
+    color: #718096;
+    font-size: 11px;
+}
+
+.notification-header button {
+    border: 0;
+    background: transparent;
+    color: #3F73AD;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.notification-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px 16px;
+    border-bottom: 1px solid #F0F4F8;
+}
+
+.notification-item:last-child {
+    border-bottom: 0;
+}
+
+.notification-item.unread {
+    background: #F4F8FD;
+}
+
+.notification-item-dot {
+    width: 8px;
+    height: 8px;
+    min-width: 8px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #3F73AD;
+}
+
+.notification-item.read .notification-item-dot {
+    background: #DCE8F4;
+}
+
+.notification-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-item-content strong {
+    display: block;
+    color: #17375C;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.notification-item-content p {
+    margin: 4px 0;
+    color: #64748B;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.notification-item-content small {
+    color: #94A3B8;
+    font-size: 10px;
+}
+
+.notification-read-button {
+    border: 0;
+    background: transparent;
+    color: #3F73AD;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px;
+    white-space: nowrap;
+}
+
+.notification-loading,
+.notification-empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: #718096;
+    font-size: 12px;
+}
+
+@media (max-width: 576px) {
+    .notification-dropdown {
+        position: fixed;
+        top: 65px;
+        right: 12px;
+        width: 340px;
+    }
+
+    .notification-link {
+        width: 36px;
+        height: 36px;
+    }
+}
+
     </style>
 </head>
 
@@ -597,7 +789,31 @@
                     </span>
                 </li>
 
-                @auth
+                
+                {{-- COMPANY ADMIN NOTIFICATION POPUP --}}
+                <li class="nav-item">
+                    <div class="notification-wrapper" id="notificationWrapper">
+                        <button type="button" class="notification-link" id="notificationTrigger"
+                                title="Notifications" aria-label="Open notifications"
+                                aria-expanded="false" aria-controls="notificationDropdown">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-count" id="notificationCount" hidden>0</span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown" hidden>
+                            <div class="notification-header">
+                                <div>
+                                    <strong>Notifications</strong>
+                                    <span id="notificationSubtitle">Your latest updates</span>
+                                </div>
+                                <button type="button" id="markAllNotificationsRead">Mark all read</button>
+                            </div>
+                            <div class="notification-list" id="notificationList">
+                                <div class="notification-loading">Loading notifications...</div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+@auth
                     <li class="nav-item">
                         <span class="nav-link zap-user-name">
                             <i class="fas fa-user-circle me-1"></i>
@@ -652,6 +868,7 @@
 
                 @php
                     $user = auth()->user();
+$moduleAccess = app(\App\Services\SubscriptionModuleAccess::class);
                 @endphp
 
                 <ul class="nav sidebar-menu flex-column"
@@ -659,7 +876,7 @@
                     role="menu">
 
                     {{-- Dashboard --}}
-                    @if($user && $user->hasPermission('DASHBOARD_VIEW'))
+                    @if($user && true && $user->hasPermission('DASHBOARD_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('dashboard') }}"
                                class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
@@ -670,12 +887,12 @@
                     @endif
 
                     {{-- MASTER MANAGEMENT --}}
-                    @if($user && $user->hasAnyPermission(['BRANCHES_VIEW', 'PRODUCTS_VIEW', 'PRODUCTS_CREATE', 'PRODUCTS_EDIT', 'PRODUCTS_DELETE']))
+                    @if($user && (true || true) && $user->hasAnyPermission(['BRANCHES_VIEW', 'PRODUCTS_VIEW', 'PRODUCTS_CREATE', 'PRODUCTS_EDIT', 'PRODUCTS_DELETE']))
                         <li class="nav-header">MASTER MANAGEMENT</li>
                     @endif
 
                     {{-- Branch Management --}}
-                    @if($user && $user->hasPermission('BRANCHES_VIEW'))
+                    @if($user && true && $user->hasPermission('BRANCHES_VIEW'))
                         <li class="nav-item {{ request()->routeIs('branches.*') ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link {{ request()->routeIs('branches.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-store"></i>
@@ -702,7 +919,7 @@
                     @endif
 
                     {{-- Product Management --}}
-                    @if($user && $user->hasAnyPermission(['PRODUCTS_VIEW', 'PRODUCTS_CREATE', 'PRODUCTS_EDIT', 'PRODUCTS_DELETE']))
+                    @if($user && true && $user->hasAnyPermission(['PRODUCTS_VIEW', 'PRODUCTS_CREATE', 'PRODUCTS_EDIT', 'PRODUCTS_DELETE']))
                         <li class="nav-item {{ request()->routeIs('products.*', 'sizes.*', 'colours.*') ? 'menu-open' : '' }}">
                             <a href="#"
                                class="nav-link {{ request()->routeIs('products.*', 'sizes.*', 'colours.*') ? 'active' : '' }}">
@@ -753,7 +970,7 @@
                     @endif
 
                     {{-- Categories, Brands & Units --}}
-                    @if($user && $user->hasAnyPermission(['PRODUCTS_VIEW', 'PRODUCTS_CREATE']))
+                    @if($user && true && $user->hasAnyPermission(['PRODUCTS_VIEW', 'PRODUCTS_CREATE']))
                         <li class="nav-item {{ request()->routeIs('categories.*', 'brands.*', 'units.*') ? 'menu-open' : '' }}">
                             <a href="#"
                                class="nav-link {{ request()->routeIs('categories.*', 'brands.*', 'units.*') ? 'active' : '' }}">
@@ -820,12 +1037,12 @@
                     {{-- Barcode has no matching permission code in the current permission list, so it is hidden. --}}
 
                     {{-- BUSINESS OPERATIONS --}}
-                    @if($user && $user->hasAnyPermission(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW', 'PURCHASES_VIEW', 'SUPPLIERS_VIEW', 'CUSTOMERS_VIEW']))
+                    @if($user && (true || true || true || true) && $user->hasAnyPermission(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW', 'PURCHASES_VIEW', 'SUPPLIERS_VIEW', 'CUSTOMERS_VIEW']))
                         <li class="nav-header">BUSINESS OPERATIONS</li>
                     @endif
 
                     {{-- Retail POS Billing --}}
-                    @if($user && $user->hasPermission('RETAIL_POS_VIEW'))
+                    @if($user && true && $user->hasPermission('RETAIL_POS_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('retail-pos.index') }}"
                                class="nav-link {{ request()->routeIs('retail-pos.*') ? 'active' : '' }}">
@@ -836,7 +1053,7 @@
                     @endif
 
                     {{-- Wholesale Billing --}}
-                    @if($user && $user->hasPermission('WHOLESALE_SALES_VIEW'))
+                    @if($user && true && $user->hasPermission('WHOLESALE_SALES_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('wholesale-sales.index') }}"
                                class="nav-link {{ request()->routeIs('wholesale-sales.*') ? 'active' : '' }}">
@@ -847,7 +1064,7 @@
                     @endif
 
                     {{-- Purchase --}}
-                    @if($user && $user->hasPermission('PURCHASES_VIEW'))
+                    @if($user && true && $user->hasPermission('PURCHASES_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('purchases.index') }}"
                                class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
@@ -858,7 +1075,7 @@
                     @endif
 
                     {{-- Suppliers --}}
-                    @if($user && $user->hasPermission('SUPPLIERS_VIEW'))
+                    @if($user && true && $user->hasPermission('SUPPLIERS_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('suppliers.index') }}"
                                class="nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
@@ -869,7 +1086,7 @@
                     @endif
 
                     {{-- Customers --}}
-                    @if($user && $user->hasPermission('CUSTOMERS_VIEW'))
+                    @if($user && true && $user->hasPermission('CUSTOMERS_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('customers.index') }}"
                                class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
@@ -880,7 +1097,7 @@
                     @endif
 
                     {{-- Expense Management --}}
-                    @if($user && $user->hasPermission('EXPENSES_VIEW'))
+                    @if($user && true && $user->hasPermission('EXPENSES_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('expenses.index') }}"
                                class="nav-link {{ request()->routeIs('expenses.*') ? 'active' : '' }}">
@@ -891,7 +1108,7 @@
                     @endif
 
                     {{-- Sales History --}}
-                    @if($user && $user->hasAnyPermission(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW']))
+                    @if($user && (true || true) && $user->hasAnyPermission(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW']))
                         <li class="nav-item">
                             <a href="{{ route('sales.index') }}"
                                class="nav-link {{ request()->routeIs('sales.index') ? 'active' : '' }}">
@@ -902,7 +1119,7 @@
                     @endif
 
                     {{-- Inventory Management --}}
-                    @if($user && $user->hasAnyPermission(['INVENTORY_VIEW', 'TRANSFER_STOCK']))
+                    @if($user && (true || true) && $user->hasAnyPermission(['INVENTORY_VIEW', 'TRANSFER_STOCK']))
                         <li class="nav-item {{ request()->routeIs('inventory.stock.*', 'inventory.stock-movements.*', 'inventory.transfers.*') ? 'menu-open' : '' }}">
                             <a href="#"
                                class="nav-link {{ request()->routeIs('inventory.stock.*', 'inventory.stock-movements.*', 'inventory.transfers.*') ? 'active' : '' }}">
@@ -911,7 +1128,7 @@
                             </a>
 
                             <ul class="nav nav-treeview">
-                                @if($user->hasPermission('INVENTORY_VIEW'))
+                                @if(true && $user->hasPermission('INVENTORY_VIEW'))
                                     <li class="nav-item">
                                         <a href="{{ route('inventory.stock.index') }}"
                                            class="nav-link {{ request()->routeIs('inventory.stock.index') ? 'active' : '' }}">
@@ -929,7 +1146,7 @@
                                     </li>
                                 @endif
 
-                                @if($user->hasPermission('TRANSFER_STOCK'))
+                                @if(true && $user->hasPermission('TRANSFER_STOCK'))
                                     <li class="nav-item">
                                         <a href="{{ route('inventory.transfers.index') }}"
                                            class="nav-link {{ request()->routeIs('inventory.transfers.*') ? 'active' : '' }}">
@@ -943,12 +1160,12 @@
                     @endif
 
                     {{-- REPORTS & SETTINGS --}}
-                    @if($user && $user->hasAnyPermission(['REPORTS_VIEW', 'COMPANY_SETTINGS_VIEW', 'COMPANY_SETTINGS_EDIT']))
+                    @if($user && ((true && $user->hasPermission('REPORTS_VIEW')) || $user->hasAnyPermission(['COMPANY_SETTINGS_VIEW', 'COMPANY_SETTINGS_EDIT'])))
                         <li class="nav-header">REPORTS & SETTINGS</li>
                     @endif
 
                     {{-- Reports --}}
-                    @if($user && $user->hasPermission('REPORTS_VIEW'))
+                    @if($user && true && $user->hasPermission('REPORTS_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('reports.index') }}"
                                class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
@@ -959,7 +1176,7 @@
                     @endif
 
                     {{-- STAFF & ROLE MANAGEMENT --}}
-                    @if($user && $user->hasAnyPermission([
+                    @if($user && (true || true) && $user->hasAnyPermission([
                         'USER_MANAGEMENT_VIEW',
                         'USER_MANAGEMENT_CREATE',
                         'ROLES_PERMISSIONS_VIEW',
@@ -982,7 +1199,7 @@
                             <ul class="nav nav-treeview">
 
                                 {{-- User Management --}}
-                                @if($user->hasAnyPermission(['USER_MANAGEMENT_VIEW', 'USER_MANAGEMENT_CREATE']))
+                                @if(true && $user->hasAnyPermission(['USER_MANAGEMENT_VIEW', 'USER_MANAGEMENT_CREATE']))
                                     <li class="nav-item">
                                         <a href="{{ route('staff.index') }}"
                                            class="nav-link {{ request()->routeIs('staff.*') ? 'active' : '' }}">
@@ -993,7 +1210,7 @@
                                 @endif
 
                                 {{-- Roles & Permissions --}}
-                                @if($user->hasAnyPermission([
+                                @if(true && $user->hasAnyPermission([
                                     'ROLES_PERMISSIONS_VIEW',
                                     'ROLES_PERMISSIONS_CREATE',
                                     'ROLES_PERMISSIONS_EDIT',
@@ -1010,7 +1227,7 @@
                                 @endif
 
                                 {{-- Approval Requests --}}
-                                @if($user->hasPermission('ACTIVITY_LOGS_VIEW'))
+                                @if(true && $user->hasPermission('ACTIVITY_LOGS_VIEW'))
                                     <li class="nav-item">
                                         <a href="{{ route('approval-requests.index') }}"
                                            class="nav-link {{ request()->routeIs('approval-requests.*') ? 'active' : '' }}">
@@ -1025,7 +1242,7 @@
                     @endif
 
                     {{-- Activity Logs --}}
-                    @if($user && $user->hasPermission('ACTIVITY_LOGS_VIEW'))
+                    @if($user && true && $user->hasPermission('ACTIVITY_LOGS_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('activity-logs.index') }}"
                                class="nav-link {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}">
@@ -1036,7 +1253,7 @@
                     @endif
 
                     {{-- Session Management --}}
-                    @if($user && $user->hasPermission('ACTIVITY_LOGS_VIEW'))
+                    @if($user && true && $user->hasPermission('ACTIVITY_LOGS_VIEW'))
                         <li class="nav-item">
                             <a href="{{ route('session-management.index') }}"
                                class="nav-link {{ request()->routeIs('session-management.*') ? 'active' : '' }}">
@@ -1209,5 +1426,191 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const wrapper = document.getElementById('notificationWrapper');
+    const trigger = document.getElementById('notificationTrigger');
+    const dropdown = document.getElementById('notificationDropdown');
+    const countBadge = document.getElementById('notificationCount');
+    const subtitle = document.getElementById('notificationSubtitle');
+    const list = document.getElementById('notificationList');
+    const markAllButton = document.getElementById('markAllNotificationsRead');
+
+    if (!wrapper || !trigger || !dropdown || !countBadge || !list) return;
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const indexUrl = @json(route('notifications.index'));
+    const markAllUrl = @json(route('notifications.read-all'));
+    const readUrl = @json(url('/notifications'));
+
+    function updateCount(count) {
+        const unread = Number(count) || 0;
+
+        countBadge.textContent = unread > 99 ? '99+' : unread;
+        countBadge.hidden = unread === 0;
+
+        if (subtitle) {
+            subtitle.textContent = unread > 0
+                ? unread + ' unread notification' + (unread === 1 ? '' : 's')
+                : 'You are all caught up';
+        }
+
+        markAllButton.disabled = unread === 0;
+        markAllButton.style.opacity = unread === 0 ? '.5' : '1';
+    }
+
+    function createNotification(item) {
+        const row = document.createElement('div');
+        row.className = 'notification-item ' + (item.is_read ? 'read' : 'unread');
+
+        const dot = document.createElement('span');
+        dot.className = 'notification-item-dot';
+
+        const content = document.createElement('div');
+        content.className = 'notification-item-content';
+
+        const title = document.createElement('strong');
+        title.textContent = item.title || 'Notification';
+
+        const message = document.createElement('p');
+        message.textContent = item.message || '';
+
+        const time = document.createElement('small');
+        time.textContent = item.created_at || '';
+
+        content.append(title, message, time);
+        row.append(dot, content);
+
+        if (!item.is_read) {
+            const readButton = document.createElement('button');
+            readButton.type = 'button';
+            readButton.className = 'notification-read-button';
+            readButton.textContent = 'Mark read';
+
+            readButton.addEventListener('click', function () {
+                markOneAsRead(item.id);
+            });
+
+            row.appendChild(readButton);
+        }
+
+        return row;
+    }
+
+    async function loadNotifications() {
+        try {
+            const response = await fetch(indexUrl, {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!response.ok) throw new Error('Unable to load notifications.');
+
+            const data = await response.json();
+
+            updateCount(data.unread_count);
+
+            list.replaceChildren();
+
+            if (!data.notifications || data.notifications.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'notification-empty';
+                empty.textContent = 'No notifications yet.';
+                list.appendChild(empty);
+                return;
+            }
+
+            data.notifications.forEach(function (item) {
+                list.appendChild(createNotification(item));
+            });
+
+        } catch (error) {
+            list.textContent = 'Unable to load notifications. Please try again.';
+        }
+    }
+
+    async function markOneAsRead(id) {
+        try {
+            const response = await fetch(
+                readUrl + '/' + encodeURIComponent(id) + '/read',
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    }
+                }
+            );
+
+            if (!response.ok) throw new Error('Unable to update notification.');
+
+            const data = await response.json();
+            updateCount(data.unread_count);
+            await loadNotifications();
+
+        } catch (error) {
+            alert('Unable to mark this notification as read.');
+        }
+    }
+
+    async function markAllAsRead() {
+        if (markAllButton.disabled) return;
+
+        markAllButton.disabled = true;
+
+        try {
+            const response = await fetch(markAllUrl, {
+                method: 'PATCH',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                }
+            });
+
+            if (!response.ok) throw new Error('Unable to update notifications.');
+
+            const data = await response.json();
+            updateCount(data.unread_count);
+            await loadNotifications();
+
+        } catch (error) {
+            alert('Unable to mark notifications as read.');
+            markAllButton.disabled = false;
+        }
+    }
+
+    trigger.addEventListener('click', function () {
+        const isOpening = dropdown.hidden;
+
+        dropdown.hidden = !isOpening;
+        trigger.setAttribute('aria-expanded', String(isOpening));
+
+        if (isOpening) loadNotifications();
+    });
+
+    markAllButton.addEventListener('click', markAllAsRead);
+
+    document.addEventListener('click', function (event) {
+        if (!wrapper.contains(event.target)) {
+            dropdown.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+       loadNotifications();
+
+    // Refresh notifications automatically every 30 seconds
+    setInterval(loadNotifications, 30000);
+});
+</script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
