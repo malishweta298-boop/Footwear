@@ -1009,12 +1009,23 @@
                         The selected company's database will be backed up independently in the central private repository.
                     </div>
                 </div>
-                <div class="bk-modal-footer">
-                    <button type="button" class="bk-btn" id="cancelBackupModal">Cancel</button>
-                    <button type="submit" class="bk-btn bk-btn-primary">
-                        <i class="fas fa-database"></i> Create Backup
-                    </button>
-                </div>
+               <div class="bk-modal-footer" style="display:flex !important; justify-content:flex-end !important; align-items:center !important; gap:12px !important;">
+
+    <button type="button"
+            class="bk-btn"
+            id="cancelBackupModal">
+        Cancel
+    </button>
+
+    <button type="submit"
+            id="submitCreateBackup"
+            class="bk-btn bk-btn-primary"
+            style="display:inline-flex !important; visibility:visible !important; opacity:1 !important; background:#0F3A4A !important; border:1px solid #0F3A4A !important; color:#FFFFFF !important; min-height:42px !important; padding:0 18px !important; align-items:center !important; justify-content:center !important; gap:8px !important;">
+        <i class="fas fa-database"></i>
+        Create Backup
+    </button>
+
+</div>
             </form>
         </div>
     </div>
@@ -1097,9 +1108,18 @@
                         Restoring replaces data in the selected company's database. A safety backup is created before the restore begins. Make sure you selected the correct company and ZIP file.
                     </div>
                 </div>
-                <div class="bk-modal-footer">
-                    <button type="button" class="bk-btn" id="cancelRestoreUploadModal">Cancel</button>
-                    <button type="submit" class="bk-btn bk-btn-primary" id="restoreDatabaseButton">
+                <div class="bk-modal-footer" style="display:flex !important; visibility:visible !important; opacity:1 !important; justify-content:flex-end !important; align-items:center !important; gap:12px !important; width:100% !important;">
+                    <button type="button"
+                            class="bk-btn"
+                            id="cancelRestoreUploadModal"
+                            style="display:inline-flex !important; visibility:visible !important; opacity:1 !important;">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="bk-btn bk-btn-primary"
+                            id="restoreDatabaseButton"
+                            style="display:inline-flex !important; visibility:visible !important; opacity:1 !important; position:relative !important; background:#0F3A4A !important; border:1px solid #0F3A4A !important; color:#FFFFFF !important; min-height:42px !important; padding:0 20px !important; align-items:center !important; justify-content:center !important; gap:8px !important; cursor:pointer !important;">
                         <i class="fas fa-rotate"></i> Restore
                     </button>
                 </div>
