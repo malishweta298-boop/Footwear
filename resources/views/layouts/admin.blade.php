@@ -1064,7 +1064,14 @@ $moduleAccess = app(\App\Services\SubscriptionModuleAccess::class);
                         </li>
                     @endif
 
-                    {{-- Barcode has no matching permission code in the current permission list, so it is hidden. --}}
+                    {{-- BARCODE MANAGEMENT --}}
+<li class="nav-item">
+    <a href="{{ route('barcodes.index') }}"
+       class="nav-link {{ request()->routeIs('barcodes.*') ? 'active' : '' }}">
+        <i class="nav-icon fas fa-barcode"></i>
+        <p>Barcode Management</p>
+    </a>
+</li>
 
                     {{-- BUSINESS OPERATIONS --}}
                     @if($user && (true || true || true || true) && $user->hasAnyPermission(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW', 'PURCHASES_VIEW', 'SUPPLIERS_VIEW', 'CUSTOMERS_VIEW']))
