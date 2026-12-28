@@ -317,12 +317,32 @@
                                value="{{ old('default_mrp', $product->default_mrp) }}">
                     </div>
 
-                    <div class="col-md-4">
-                        <label>GST Rate (%) <span class="required-star">*</span></label>
-                        <input type="number" step="0.01" min="0" max="100"
-                               name="gst_rate" class="form-control"
-                               value="{{ old('gst_rate', $product->gst_rate) }}" required>
-                    </div>
+                  <div class="col-md-4">
+    <label>HSN Code <span class="required-star">*</span></label>
+    <select name="hsn_code_id" id="hsnCodeSelect"
+            class="form-select" required>
+        <option value="">Select HSN Code</option>
+
+        @foreach ($hsnCodes as $hsn)
+            <option value="{{ $hsn->id }}"
+                    data-tax-rate="{{ $hsn->taxRate->tax_percentage }}"
+                @selected(old('hsn_code_id', $product->hsn_code_id) == $hsn->id)>
+                {{ $hsn->hsn_code }} - {{ $hsn->description }}
+                ({{ $hsn->taxRate->tax_percentage }}%)
+            </option>
+        @endforeach
+    </select>
+</div>
+
+<div class="col-md-4">
+    <label>GST Rate (%)</label>
+    <input type="text" id="gstRateDisplay"
+           class="form-control" readonly
+           value="{{ old('hsn_code_id') ? optional($hsnCodes->firstWhere('id', old('hsn_code_id'))?->taxRate)->tax_percentage : ($product->gst_rate ?? 0) }}%">
+    <input type="hidden" name="gst_rate"
+           id="gstRateHidden"
+           value="{{ $product->gst_rate }}">
+</div>
 
                     <div class="col-md-4">
                         <label>Minimum Stock</label>
@@ -499,6 +519,18 @@
 document.addEventListener('DOMContentLoaded', function () {
     const container = document.getElementById('variantContainer');
     const addButton = document.getElementById('addVariant');
+
+    const hsnSelect = document.getElementById('hsnCodeSelect');
+const gstRateDisplay = document.getElementById('gstRateDisplay');
+const gstRateHidden = document.getElementById('gstRateHidden');
+
+hsnSelect.addEventListener('change', function () {
+    const selectedOption = this.options[this.selectedIndex];
+    const rate = selectedOption.dataset.taxRate || '';
+
+    gstRateDisplay.value = rate ? rate + '%' : '';
+    gstRateHidden.value = rate;
+});
 
     let variantIndex = {{ count($variantRows) }};
 

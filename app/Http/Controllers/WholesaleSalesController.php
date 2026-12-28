@@ -463,6 +463,7 @@ $search = trim($request->q ?? '');
                     'product_variant_id' => $variant->id,
                     'product_name' => $productName,
                     'sku' => $variant->sku,
+                    'hsn_code' => $variant->product->hsnCode?->hsn_code,
                     'barcode' => $variant->barcode ?: ($variant->sku ?: 'VAR-'.$variant->id),
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],

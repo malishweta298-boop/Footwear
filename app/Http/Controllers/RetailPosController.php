@@ -553,6 +553,7 @@ class RetailPosController extends Controller
                     'product_name' => $productName,
                     'sku' => $variant->sku,
                     'barcode' => $variant->barcode,
+                        'hsn_code' => $variant->product->hsnCode?->hsn_code,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
 

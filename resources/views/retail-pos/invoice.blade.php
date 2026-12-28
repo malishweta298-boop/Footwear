@@ -857,101 +857,97 @@
                     </tbody>
                 </table>
 
-                {{-- ITEMS --}}
-                <table class="g inv-items">
+               
+{{-- ITEMS --}}
+<table class="g inv-items">
 
-                    <colgroup>
-                        <col style="width:4%">
-                        <col style="width:27%">
-                        <col style="width:9%">
-                        <col style="width:11%">
-                        <col style="width:7%">
-                        <col style="width:11%">
-                        <col style="width:10%">
-                        <col style="width:8%">
-                        <col style="width:13%">
-                    </colgroup>
+    <colgroup>
+        <col style="width:4%">
+        <col style="width:22%">
+        <col style="width:9%">
+        <col style="width:8%">
+        <col style="width:9%">
+        <col style="width:7%">
+        <col style="width:10%">
+        <col style="width:9%">
+        <col style="width:8%">
+        <col style="width:14%">
+    </colgroup>
 
-                    <thead>
-                        <tr>
-                            <th class="center">#</th>
-                            <th>Product / SKU</th>
-                            <th>Size</th>
-                            <th>Colour</th>
-                            <th class="right">Qty</th>
-                            <th class="right">Rate</th>
-                            <th class="right">Discount</th>
-                            <th class="right">GST</th>
-                            <th class="right">Amount</th>
-                        </tr>
-                    </thead>
+    <thead>
+        <tr>
+            <th class="center">#</th>
+            <th>Product / SKU</th>
+            <th class="center">HSN/SAC</th>
+            <th>Size</th>
+            <th>Colour</th>
+            <th class="right">Qty</th>
+            <th class="right">Rate</th>
+            <th class="right">Discount</th>
+            <th class="right">GST</th>
+            <th class="right">Amount</th>
+        </tr>
+    </thead>
 
-                    <tbody>
+    <tbody>
+        @foreach($sale->items as $index => $item)
+            <tr>
+                <td class="center">{{ $index + 1 }}</td>
 
-                        @foreach($sale->items as $index => $item)
-                            <tr>
+                <td>
+                    <strong>{{ $item->product_name }}</strong>
+                    <span class="inv-sku">{{ $item->sku }}</span>
+                </td>
 
-                                <td class="center">{{ $index + 1 }}</td>
+                <td class="center nowrap">
+                    {{ $item->hsn_code ?: '—' }}
+                </td>
 
-                                <td>
-                                    <strong>{{ $item->product_name }}</strong>
-                                    <span class="inv-sku">{{ $item->sku }}</span>
-                                </td>
+                <td>
+                    {{ $item->productVariant?->size?->size_name ?? '-' }}
+                </td>
 
-                                <td>
-                                    {{ $item->productVariant?->size?->size_name ?? '-' }}
-                                </td>
+                <td>
+                    {{ $item->productVariant?->colour?->colour_name ?? '-' }}
+                </td>
 
-                                <td>
-                                    {{ $item->productVariant?->colour?->colour_name ?? '-' }}
-                                </td>
+                <td class="right">{{ $item->quantity }}</td>
 
-                                <td class="right">{{ $item->quantity }}</td>
+                <td class="right nowrap">{{ $money($item->unit_price) }}</td>
 
-                                <td class="right nowrap">
-                                    {{ $money($item->unit_price) }}
-                                </td>
+                <td class="right nowrap">{{ $money($item->discount_amount) }}</td>
 
-                                <td class="right nowrap">
-                                    {{ $money($item->discount_amount) }}
-                                </td>
+                <td class="right nowrap">
+                    {{ number_format((float) $item->gst_rate, 2) }}%
+                </td>
 
-                                <td class="right nowrap">
-                                    {{ number_format((float) $item->gst_rate, 2) }}%
-                                </td>
+                <td class="right nowrap">
+                    <strong>{{ $money($item->total_amount) }}</strong>
+                </td>
+            </tr>
+        @endforeach
+    </tbody>
 
-                                <td class="right nowrap">
-                                    <strong>{{ $money($item->total_amount) }}</strong>
-                                </td>
+    <tfoot>
+        <tr>
+            <td colspan="5" class="right">TOTAL</td>
 
-                            </tr>
-                        @endforeach
+            <td class="right">
+                {{ rtrim(rtrim(number_format($totalQty, 3, '.', ''), '0'), '.') }}
+            </td>
 
-                    </tbody>
+            <td></td>
 
-                    <tfoot>
-                        <tr>
-                            <td colspan="4" class="right">TOTAL</td>
+            <td class="right nowrap">{{ $money($itemsDiscount) }}</td>
 
-                            <td class="right">
-                                {{ rtrim(rtrim(number_format($totalQty, 3, '.', ''), '0'), '.') }}
-                            </td>
+            <td></td>
 
-                            <td></td>
+            <td class="right nowrap">{{ $money($itemsTotal) }}</td>
+        </tr>
+    </tfoot>
 
-                            <td class="right nowrap">
-                                {{ $money($itemsDiscount) }}
-                            </td>
+</table>
 
-                            <td></td>
-
-                            <td class="right nowrap">
-                                {{ $money($itemsTotal) }}
-                            </td>
-                        </tr>
-                    </tfoot>
-
-                </table>
 
                 {{-- AMOUNT IN WORDS + PAYMENT DETAILS + SUMMARY --}}
                 <table class="g inv-bottom">

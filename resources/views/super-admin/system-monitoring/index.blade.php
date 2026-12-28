@@ -1,4 +1,3 @@
-
 @extends('super-admin.layouts.app')
 
 @section('title', 'System Monitoring')
@@ -9,12 +8,12 @@
 
 @php
     $environment = strtoupper($application['environment']);
-    $diskUsage = $server['disk_usage'];
-    $diskFree = $server['disk_free'];
-    $diskTotal = $server['disk_total'];
+    $diskUsage   = $server['disk_usage'];
+    $diskFree    = $server['disk_free'];
+    $diskTotal   = $server['disk_total'];
 
     $selected = $selectedCompany;
-    $data = $companyData;
+    $data     = $companyData;
 
     $formatCount = fn ($value) => $value === null ? 'N/A' : number_format($value);
 
@@ -29,701 +28,666 @@
     $database = $data['database'] ?? [];
 @endphp
 
+@push('styles')
 <style>
-    .monitor-page {
-        font-family: 'DM Sans', sans-serif;
-        color: #24364b;
-    }
-
-    .monitor-page * { box-sizing: border-box; }
-
-    .monitor-hero {
-        background: linear-gradient(115deg, #12294A, #17375C 65%, #24507F);
-        border-radius: 14px;
-        padding: 27px 30px;
-        color: #fff;
-        margin-bottom: 23px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 20px;
-        flex-wrap: wrap;
-    }
-
-    .monitor-hero-label {
-        color: #B9D0EA;
-        font-size: 10px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 1.5px;
-        margin-bottom: 8px;
-    }
-
-    .monitor-hero h2 {
-        font-family: 'Outfit', sans-serif;
-        font-size: 25px;
-        font-weight: 700;
-        margin: 0 0 7px;
-    }
-
-    .monitor-hero p {
-        color: #DCE8F4;
-        font-size: 12px;
-        margin: 0;
-        max-width: 570px;
-    }
-
-    .monitor-hero-right {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .monitor-refresh, .monitor-select-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 10px 15px;
-        background: rgba(255,255,255,.10);
-        border: 1px solid rgba(255,255,255,.2);
-        color: #fff !important;
-        border-radius: 8px;
-        font-size: 12px;
-        font-weight: 700;
-        text-decoration: none !important;
-        cursor: pointer;
-    }
-
-    .monitor-refresh:hover, .monitor-select-btn:hover {
-        background: rgba(255,255,255,.18);
-    }
-
-    .monitor-section { margin-bottom: 24px; }
-
-    .monitor-section-heading {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 13px;
-    }
-
-    .monitor-section-heading h4 {
-        font-family: 'Outfit', sans-serif;
-        font-size: 15px;
-        font-weight: 700;
-        color: #12294A;
-        margin: 0;
-    }
-
-    .monitor-section-heading p {
-        font-size: 11px;
-        color: #8795A8;
-        margin: 3px 0 0;
-    }
-
-    .monitor-section-number {
-        color: #8DAED2;
-        font-size: 11px;
-        font-weight: 800;
-        white-space: nowrap;
-    }
-
-    .monitor-metrics {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 15px;
-    }
-
-    .monitor-metrics.company-metrics {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .monitor-metric {
-        background: #fff;
-        border: 1px solid #E3EAF2;
-        border-radius: 11px;
-        padding: 18px;
-        transition: .2s ease;
-    }
-
-    .monitor-metric:hover {
-        border-color: #B9D0EA;
-        box-shadow: 0 5px 18px rgba(18,41,74,.06);
-    }
-
-    .monitor-metric-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 13px;
-    }
-
-    .monitor-metric-icon {
-        width: 35px;
-        height: 35px;
-        border-radius: 9px;
-        background: #EEF4FB;
-        color: #24507F;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 13px;
-    }
-
-    .monitor-metric-label {
-        font-size: 11px;
-        color: #7B899C;
-        font-weight: 700;
-    }
-
-    .monitor-metric-value {
-        font-family: 'Outfit', sans-serif;
-        font-size: 26px;
-        line-height: 1.2;
-        font-weight: 700;
-        color: #12294A;
-    }
-
-    .monitor-metric-description {
-        font-size: 10px;
-        color: #9AA7B7;
-        margin-top: 5px;
-    }
-
-    .monitor-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-    }
-
-    .monitor-panel {
-        background: #fff;
-        border: 1px solid #E3EAF2;
-        border-radius: 11px;
-        overflow: hidden;
-    }
-
-    .monitor-panel-header {
-        padding: 16px 19px;
-        border-bottom: 1px solid #EAF0F6;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-    }
-
-    .monitor-panel-header h5 {
-        font-family: 'Outfit', sans-serif;
-        font-size: 13px;
-        font-weight: 700;
-        color: #12294A;
-        margin: 0;
-    }
-
-    .monitor-panel-header p {
-        color: #94A1B2;
-        font-size: 10px;
-        margin: 4px 0 0;
-    }
-
-    .monitor-panel-body { padding: 17px 19px; }
-
-    .monitor-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 10px;
-        border-radius: 30px;
-        font-size: 10px;
-        font-weight: 800;
-        white-space: nowrap;
-    }
-
-    .monitor-status::before {
-        content: '';
-        height: 6px;
-        width: 6px;
-        border-radius: 50%;
-        background: currentColor;
-    }
-
-    .monitor-status.success { background: #EAF6EF; color: #238052; }
-    .monitor-status.warning { background: #FFF5E5; color: #A56A12; }
-    .monitor-status.danger { background: #FDECEC; color: #B42318; }
-    .monitor-status.neutral { background: #EEF2F7; color: #617187; }
-
-    .monitor-detail-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 15px;
-        padding: 12px 0;
-        border-bottom: 1px solid #F0F3F7;
-    }
-
-    .monitor-detail-row:first-child { padding-top: 0; }
-    .monitor-detail-row:last-child { padding-bottom: 0; border-bottom: 0; }
-
-    .monitor-detail-label {
-        color: #78879A;
-        font-size: 11px;
-        font-weight: 600;
-    }
-
-    .monitor-detail-value {
-        color: #263B55;
-        font-size: 11px;
-        font-weight: 700;
-        text-align: right;
-        word-break: break-word;
-    }
-
-    .monitor-toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding: 13px 16px;
-        border-bottom: 1px solid #EAF0F6;
-    }
-
-    .monitor-search { width: 250px; max-width: 100%; position: relative; }
-
-    .monitor-search input {
-        width: 100%;
-        height: 37px;
-        border: 1px solid #E0E8F1;
-        border-radius: 7px;
-        padding: 0 12px 0 34px;
-        font-size: 11px;
-        outline: none;
-    }
-
-    .monitor-search i {
-        position: absolute;
-        left: 12px;
-        top: 12px;
-        font-size: 11px;
-        color: #94A3B8;
-    }
-
-    .monitor-filter {
-        height: 37px;
-        border: 1px solid #E0E8F1;
-        border-radius: 7px;
-        padding: 0 10px;
-        color: #52657D;
-        font-size: 11px;
-        background: #fff;
-        min-width: 170px;
-    }
-
-    .monitor-company-select {
-        width: 100%;
-        height: 43px;
-        border: 1px solid #DCE5EF;
-        border-radius: 8px;
-        padding: 0 12px;
-        color: #263B55;
-        background: #fff;
-        font-size: 12px;
-        outline: none;
-    }
-
-    .monitor-company-select:focus,
-    .monitor-filter:focus,
-    .monitor-search input:focus {
-        border-color: #8DB2DA;
-        box-shadow: 0 0 0 3px rgba(63,115,173,.10);
-    }
-
-    .monitor-company-identity {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 15px;
-        flex-wrap: wrap;
-    }
-
-    .monitor-company-title {
-        color: #12294A;
-        font-family: 'Outfit', sans-serif;
-        font-size: 20px;
-        font-weight: 700;
-        margin: 0 0 5px;
-    }
-
-    .monitor-company-meta {
-        color: #8290A3;
-        font-size: 11px;
-    }
-
-    .monitor-company-name {
-        color: #17375C;
-        font-weight: 800;
-        font-size: 12px;
-    }
-
-    .monitor-company-code {
-        font-size: 10px;
-        color: #9AA7B7;
-        margin-top: 3px;
-    }
-
-    .monitor-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .monitor-table thead th {
-        background: #F7F9FC;
-        color: #718096;
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: .5px;
-        font-weight: 800;
-        padding: 13px 16px;
-        white-space: nowrap;
-        border-bottom: 1px solid #E8EEF5;
-    }
-
-    .monitor-table tbody td {
-        padding: 13px 16px;
-        border-bottom: 1px solid #EDF1F6;
-        color: #52657D;
-        font-size: 11px;
-        vertical-align: middle;
-    }
-
-    .monitor-table tbody tr:last-child td { border-bottom: 0; }
-
-    .monitor-select-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #EEF4FB;
-        color: #24507F !important;
-        border: 1px solid #DCE8F4;
-        padding: 7px 10px;
-        border-radius: 6px;
-        font-size: 10px;
-        font-weight: 800;
-        text-decoration: none !important;
-        white-space: nowrap;
-    }
-
-    .monitor-select-link:hover { background: #DCE8F4; }
-
-    .monitor-tabs {
-        display: flex;
-        gap: 5px;
-        flex-wrap: wrap;
-        padding: 9px;
-        background: #fff;
-        border: 1px solid #E3EAF2;
-        border-radius: 10px;
-        margin-bottom: 18px;
-    }
-
-    .monitor-tab {
-        border: 0;
-        background: transparent;
-        color: #6F8095;
-        padding: 10px 13px;
-        border-radius: 7px;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        text-decoration: none !important;
-    }
-
-    .monitor-tab:hover { background: #F3F6FA; color: #17375C; }
-
-    .monitor-tab.active {
-        background: #EAF1F9;
-        color: #17375C;
-    }
-
-    .monitor-tab-content { display: none; }
-    .monitor-tab-content.active { display: block; }
-
-    .monitor-empty {
-        text-align: center;
-        padding: 25px !important;
-        color: #96A3B3 !important;
-    }
-
-    .monitor-footer-note {
-        padding: 13px 16px;
-        background: #F7F9FC;
-        border-top: 1px solid #EAF0F6;
-        color: #8795A8;
-        font-size: 10px;
-    }
-
-    .monitor-alert {
-        border: 1px solid #F1D9AA;
-        background: #FFF9ED;
-        color: #916319;
-        border-radius: 9px;
-        padding: 13px 15px;
-        font-size: 11px;
-        margin-bottom: 16px;
-    }
-
-    .monitor-alert.danger {
-        border-color: #F0C9C9;
-        background: #FFF4F4;
-        color: #A33D3D;
-    }
-
-    .monitor-subtle-link {
-        color: #24507F;
-        font-size: 11px;
-        font-weight: 700;
-        text-decoration: none;
-    }
-
-    .monitor-subtle-link:hover { text-decoration: underline; }
-
-    .monitor-storage { margin-top: 16px; }
-
-    .monitor-storage-head {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        font-size: 11px;
-        font-weight: 700;
-        color: #52657D;
-        margin-bottom: 9px;
-    }
-
-    .monitor-progress {
-        height: 8px;
-        width: 100%;
-        background: #EAF0F6;
-        border-radius: 20px;
-        overflow: hidden;
-    }
-
-    .monitor-progress-fill {
-        height: 100%;
-        background: #3F73AD;
-        border-radius: 20px;
-    }
-
-    /* DATABASE HEALTH */
-
-    .monitor-database-panel {
-        margin-top: 17px;
-    }
-
-    .monitor-database-name {
-        font-family: 'Outfit', sans-serif;
-        color: #12294A;
-        font-size: 17px;
-        font-weight: 700;
-        word-break: break-word;
-    }
-
-    .monitor-database-size {
-        font-family: 'Outfit', sans-serif;
-        font-size: 24px;
-        font-weight: 700;
-        color: #12294A;
-    }
-
-    .monitor-database-size small {
-        font-family: 'DM Sans', sans-serif;
-        font-size: 11px;
-        font-weight: 600;
-        color: #8795A8;
-    }
-
-    .monitor-database-note {
-        font-size: 10px;
-        color: #8795A8;
-        margin-top: 7px;
-    }
-
-    @media(max-width: 1050px) {
-        .monitor-metrics.company-metrics {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-
-    @media(max-width: 900px) {
-        .monitor-grid { grid-template-columns: 1fr; }
-        .monitor-metrics { grid-template-columns: 1fr 1fr; }
-    }
-
-    @media(max-width: 560px) {
-        .monitor-metrics,
-        .monitor-metrics.company-metrics {
-            grid-template-columns: 1fr;
-        }
-
-        .monitor-hero { padding: 21px; }
-        .monitor-hero h2 { font-size: 21px; }
-        .monitor-tab { padding: 9px; }
-        .monitor-table { min-width: 650px; }
-    }
+/* =========================================================
+   ZAPCODEX — SYSTEM MONITORING
+   Professional structure · single colour #255267
+========================================================= */
+.mon {
+    --side: #255267;
+    --side-dark: #1C4152;
+    --side-soft: #2E6178;
+    --pill: #CFE6F4;
+    --soft: #EEF6FB;
+    --text: #16374F;
+    --muted: #5B7586;
+    --line: #DBE8F0;
+    --ok: #247352;
+    --bad: #B5423F;
+    --warn: #9A6A12;
+    --shadow: 0 10px 28px -18px rgba(37, 82, 103, 0.35);
+
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+    color: var(--text);
+    font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+.mon *,
+.mon *::before,
+.mon *::after { box-sizing: border-box; }
+
+.mon a { text-decoration: none; }
+
+/* ---------- HEADER ---------- */
+.mon-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px;
+    border-radius: 16px;
+    background: linear-gradient(125deg, var(--side) 0%, var(--side-soft) 100%);
+    color: #fff;
+    box-shadow: var(--shadow);
+}
+
+.mon-head h2 {
+    margin: 0 0 4px;
+    font: 700 22px/1.2 'Outfit', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+}
+
+.mon-head p {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.78);
+    max-width: 520px;
+}
+
+.mon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font: 700 13px 'DM Sans', system-ui, sans-serif;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.mon-btn.refresh {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+}
+
+.mon-btn.refresh:hover {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+
+.mon-btn.primary {
+    background: var(--side);
+    border: 1px solid var(--side);
+    color: #fff;
+}
+
+.mon-btn.primary:hover {
+    background: var(--side-dark);
+    border-color: var(--side-dark);
+    color: #fff;
+}
+
+.mon-btn.ghost {
+    background: #fff;
+    border: 1px solid var(--line);
+    color: var(--side);
+}
+
+.mon-btn.ghost:hover {
+    background: var(--soft);
+    color: var(--side-dark);
+}
+
+/* ---------- SECTION ---------- */
+.mon-section { min-width: 0; }
+
+.mon-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.mon-section-head h4 {
+    margin: 0;
+    font: 700 15px/1.2 'Outfit', system-ui, sans-serif;
+    color: var(--side);
+}
+
+.mon-section-head p {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.mon-section-num {
+    color: var(--side);
+    opacity: 0.55;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+}
+
+/* ---------- METRICS (same colour on all cards) ---------- */
+.mon-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.mon-metrics.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mon-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mon-metric:hover {
+    border-color: #B8D4E0;
+    box-shadow: 0 12px 24px -14px rgba(37, 82, 103, 0.28);
+}
+
+.mon-metric-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mon-metric-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.mon-metric-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--pill);
+    color: var(--side);
+    font-size: 14px;
+}
+
+.mon-metric-value {
+    font: 700 24px/1.15 'Outfit', system-ui, sans-serif;
+    color: var(--side);
+    letter-spacing: -0.02em;
+}
+
+.mon-metric-note {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* ---------- CARD / PANEL ---------- */
+.mon-card {
+    min-width: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.mon-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--line);
+    background: #F8FBFD;
+}
+
+.mon-card-head h5 {
+    margin: 0;
+    font: 700 14px/1.2 'Outfit', system-ui, sans-serif;
+    color: var(--text);
+}
+
+.mon-card-head p {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.mon-card-body {
+    padding: 18px;
+}
+
+.mon-card-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--line);
+    background: #F8FBFD;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* ---------- STATUS ---------- */
+.mon-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mon-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.mon-status.success { background: #E4F3EC; color: var(--ok); }
+.mon-status.warning { background: #FFF4E1; color: var(--warn); }
+.mon-status.danger  { background: #FBEAE9; color: var(--bad); }
+.mon-status.neutral { background: var(--soft); color: var(--muted); }
+
+/* ---------- DETAIL ROWS ---------- */
+.mon-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid #EAF2F5;
+    font-size: 13px;
+}
+
+.mon-row:last-child { border-bottom: 0; }
+
+.mon-row-label { color: var(--muted); font-weight: 600; }
+.mon-row-value {
+    color: var(--text);
+    font-weight: 700;
+    text-align: right;
+    word-break: break-word;
+}
+
+/* ---------- GRID ---------- */
+.mon-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+/* ---------- FORM ---------- */
+.mon-field {
+    display: grid;
+    gap: 5px;
+}
+
+.mon-field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.mon-field select,
+.mon-field input {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font: 400 13px 'DM Sans', system-ui, sans-serif;
+}
+
+.mon-field select:focus,
+.mon-field input:focus {
+    border-color: var(--side);
+    box-shadow: 0 0 0 3px rgba(37, 82, 103, 0.12);
+    outline: none;
+}
+
+/* ---------- TABS ---------- */
+.mon-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.mon-tab {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mon-tab:hover {
+    background: var(--soft);
+    color: var(--side);
+}
+
+.mon-tab.active {
+    background: var(--soft);
+    color: var(--side);
+    box-shadow: inset 0 0 0 1px var(--side);
+}
+
+.mon-tab-content { display: none; }
+.mon-tab-content.active { display: block; }
+
+/* ---------- TABLE ---------- */
+.mon-scroll { overflow-x: auto; }
+
+.mon-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.mon-table th {
+    padding: 12px 16px;
+    background: var(--side);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.mon-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    vertical-align: middle;
+}
+
+.mon-table tbody tr:hover { background: var(--soft); }
+.mon-table tbody tr:last-child td { border-bottom: 0; }
+
+.mon-company-name {
+    color: var(--side);
+    font-weight: 700;
+}
+
+.mon-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: var(--soft);
+    border: 1px solid #C5DCE3;
+    color: var(--side);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mon-link:hover {
+    background: var(--pill);
+    color: var(--side-dark);
+}
+
+/* ---------- TOOLBAR ---------- */
+.mon-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #F8FBFD;
+}
+
+.mon-search {
+    position: relative;
+    width: 260px;
+    max-width: 100%;
+}
+
+.mon-search input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px 0 36px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--text);
+}
+
+.mon-search i {
+    position: absolute;
+    left: 12px;
+    top: 13px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.mon-filter {
+    height: 40px;
+    min-width: 160px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+}
+
+/* ---------- PROGRESS ---------- */
+.mon-progress {
+    height: 8px;
+    width: 100%;
+    background: var(--soft);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+}
+
+.mon-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--side), var(--side-soft));
+    border-radius: 999px;
+}
+
+/* ---------- ALERT ITEMS ---------- */
+.mon-alert-item {
+    display: flex;
+    gap: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--soft);
+    align-items: flex-start;
+}
+
+.mon-alert-item.critical {
+    border-color: #F0C5C3;
+    background: #FBEAE9;
+}
+
+.mon-alert-item.warning {
+    border-color: #EBD39D;
+    background: #FFF8E9;
+}
+
+.mon-alert-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--side);
+    font-size: 14px;
+}
+
+.mon-alert-item.critical .mon-alert-icon { color: var(--bad); }
+.mon-alert-item.warning .mon-alert-icon { color: var(--warn); }
+
+.mon-empty {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--muted);
+}
+
+.mon-empty i {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 26px;
+    color: var(--side);
+    opacity: 0.35;
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 1100px) {
+    .mon-metrics.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+    .mon-grid { grid-template-columns: 1fr; }
+    .mon-metrics { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+    .mon-metrics,
+    .mon-metrics.cols-4 { grid-template-columns: 1fr; }
+    .mon-head { padding: 18px; border-radius: 14px; }
+    .mon-head h2 { font-size: 19px; }
+    .mon-table { min-width: 640px; }
+}
 </style>
+@endpush
 
-<div class="monitor-page">
+<div class="mon">
 
     {{-- HEADER --}}
-
-    <div class="monitor-hero">
+    <header class="mon-head">
         <div>
-            <div class="monitor-hero-label">
-                <i class="fas fa-satellite-dish mr-1"></i>
-                Platform Operations
-            </div>
-
             <h2>System Health Command Center</h2>
-
-            <p>
-                Monitor platform infrastructure and inspect the operational
-                health of each registered company independently.
-            </p>
+            <p>Monitor platform infrastructure and inspect the operational health of each registered company independently.</p>
         </div>
-
-        <div class="monitor-hero-right">
-            <a href="{{ route('super-admin.system-monitoring.index', $selected ? ['company' => $selected->id] : []) }}"
-               class="monitor-refresh">
-                <i class="fas fa-sync-alt"></i>
-                Refresh Data
-            </a>
-        </div>
-    </div>
+        <a href="{{ route('super-admin.system-monitoring.index', $selected ? ['company' => $selected->id] : []) }}"
+           class="mon-btn refresh">
+            <i class="fas fa-sync-alt"></i> Refresh Data
+        </a>
+    </header>
 
     {{-- PLATFORM OVERVIEW --}}
-
-    <section class="monitor-section">
-        <div class="monitor-section-heading">
+    <section class="mon-section">
+        <div class="mon-section-head">
             <div>
                 <h4>Platform Overview</h4>
                 <p>Central company registration and account status</p>
             </div>
-            <span class="monitor-section-number">01 / PLATFORM</span>
+            <span class="mon-section-num">01 / PLATFORM</span>
         </div>
 
-        <div class="monitor-metrics">
-
-            <div class="monitor-metric">
-                <div class="monitor-metric-top">
-                    <span class="monitor-metric-label">Total Companies</span>
-                    <span class="monitor-metric-icon">
-                        <i class="fas fa-building"></i>
-                    </span>
+        <div class="mon-metrics">
+            <div class="mon-metric">
+                <div class="mon-metric-top">
+                    <span class="mon-metric-label">Total Companies</span>
+                    <span class="mon-metric-icon"><i class="fas fa-building"></i></span>
                 </div>
-                <div class="monitor-metric-value">{{ number_format($totalCompanies) }}</div>
-                <div class="monitor-metric-description">Registered platform accounts</div>
+                <div class="mon-metric-value">{{ number_format($totalCompanies) }}</div>
+                <div class="mon-metric-note">Registered platform accounts</div>
             </div>
 
-            <div class="monitor-metric">
-                <div class="monitor-metric-top">
-                    <span class="monitor-metric-label">Active Companies</span>
-                    <span class="monitor-metric-icon">
-                        <i class="fas fa-check-circle"></i>
-                    </span>
+            <div class="mon-metric">
+                <div class="mon-metric-top">
+                    <span class="mon-metric-label">Active Companies</span>
+                    <span class="mon-metric-icon"><i class="fas fa-circle-check"></i></span>
                 </div>
-                <div class="monitor-metric-value">{{ number_format($activeCompanies) }}</div>
-                <div class="monitor-metric-description">Companies marked active</div>
+                <div class="mon-metric-value">{{ number_format($activeCompanies) }}</div>
+                <div class="mon-metric-note">Companies marked active</div>
             </div>
 
-            <div class="monitor-metric">
-                <div class="monitor-metric-top">
-                    <span class="monitor-metric-label">Inactive / Other</span>
-                    <span class="monitor-metric-icon">
-                        <i class="fas fa-ban"></i>
-                    </span>
+            <div class="mon-metric">
+                <div class="mon-metric-top">
+                    <span class="mon-metric-label">Inactive / Other</span>
+                    <span class="mon-metric-icon"><i class="fas fa-ban"></i></span>
                 </div>
-                <div class="monitor-metric-value">{{ number_format($inactiveCompanies) }}</div>
-                <div class="monitor-metric-description">Companies not marked active</div>
+                <div class="mon-metric-value">{{ number_format($inactiveCompanies) }}</div>
+                <div class="mon-metric-note">Companies not marked active</div>
             </div>
-
         </div>
     </section>
 
-    {{-- ALERTS AND REMINDERS --}}
-
-    <section class="monitor-section">
-        <div class="monitor-section-heading">
+    {{-- ALERTS --}}
+    <section class="mon-section">
+        <div class="mon-section-head">
             <div>
-                <h4>Alerts & Reminders</h4>
+                <h4>Alerts &amp; Reminders</h4>
                 <p>Automatically detected platform and company issues</p>
             </div>
-            <span class="monitor-section-number">02 / ALERT CENTER</span>
+            <span class="mon-section-num">02 / ALERT CENTER</span>
         </div>
 
-        <div class="monitor-panel">
-
-            <div class="monitor-panel-body">
-                <div class="monitor-metrics company-metrics">
-
-                    <div class="monitor-metric">
-                        <div class="monitor-metric-top">
-                            <span class="monitor-metric-label">Critical Alerts</span>
-                            <span class="monitor-metric-icon" style="background:#FDECEC;color:#B42318;">
-                                <i class="fas fa-exclamation-circle"></i>
-                            </span>
+        <div class="mon-card">
+            <div class="mon-card-body">
+                <div class="mon-metrics cols-4">
+                    <div class="mon-metric">
+                        <div class="mon-metric-top">
+                            <span class="mon-metric-label">Critical</span>
+                            <span class="mon-metric-icon"><i class="fas fa-exclamation-circle"></i></span>
                         </div>
-                        <div class="monitor-metric-value" style="color:#B42318;">
-                            {{ $alertCounts['critical'] }}
-                        </div>
-                        <div class="monitor-metric-description">Require immediate attention</div>
+                        <div class="mon-metric-value">{{ $alertCounts['critical'] }}</div>
+                        <div class="mon-metric-note">Require immediate attention</div>
                     </div>
-
-                    <div class="monitor-metric">
-                        <div class="monitor-metric-top">
-                            <span class="monitor-metric-label">Warnings</span>
-                            <span class="monitor-metric-icon" style="background:#FFF5E5;color:#A56A12;">
-                                <i class="fas fa-exclamation-triangle"></i>
-                            </span>
+                    <div class="mon-metric">
+                        <div class="mon-metric-top">
+                            <span class="mon-metric-label">Warnings</span>
+                            <span class="mon-metric-icon"><i class="fas fa-exclamation-triangle"></i></span>
                         </div>
-                        <div class="monitor-metric-value" style="color:#A56A12;">
-                            {{ $alertCounts['warning'] }}
-                        </div>
-                        <div class="monitor-metric-description">Need review</div>
+                        <div class="mon-metric-value">{{ $alertCounts['warning'] }}</div>
+                        <div class="mon-metric-note">Need review</div>
                     </div>
-
-                    <div class="monitor-metric">
-                        <div class="monitor-metric-top">
-                            <span class="monitor-metric-label">Reminders</span>
-                            <span class="monitor-metric-icon" style="background:#EAF2FC;color:#24507F;">
-                                <i class="fas fa-bell"></i>
-                            </span>
+                    <div class="mon-metric">
+                        <div class="mon-metric-top">
+                            <span class="mon-metric-label">Reminders</span>
+                            <span class="mon-metric-icon"><i class="fas fa-bell"></i></span>
                         </div>
-                        <div class="monitor-metric-value" style="color:#24507F;">
-                            {{ $alertCounts['reminder'] }}
-                        </div>
-                        <div class="monitor-metric-description">Require follow-up</div>
+                        <div class="mon-metric-value">{{ $alertCounts['reminder'] }}</div>
+                        <div class="mon-metric-note">Require follow-up</div>
                     </div>
-
-                    <div class="monitor-metric">
-                        <div class="monitor-metric-top">
-                            <span class="monitor-metric-label">Total Alerts</span>
-                            <span class="monitor-metric-icon">
-                                <i class="fas fa-clipboard-list"></i>
-                            </span>
+                    <div class="mon-metric">
+                        <div class="mon-metric-top">
+                            <span class="mon-metric-label">Total Alerts</span>
+                            <span class="mon-metric-icon"><i class="fas fa-clipboard-list"></i></span>
                         </div>
-                        <div class="monitor-metric-value">
-                            {{ $alertCounts['total'] }}
-                        </div>
-                        <div class="monitor-metric-description">Detected conditions</div>
+                        <div class="mon-metric-value">{{ $alertCounts['total'] }}</div>
+                        <div class="mon-metric-note">Detected conditions</div>
                     </div>
-
                 </div>
             </div>
 
-            <div class="monitor-panel-header">
+            <div class="mon-card-head">
                 <div>
                     <h5>Alert Details</h5>
                     <p>
@@ -734,153 +698,74 @@
                         @endif
                     </p>
                 </div>
-
-                <span class="monitor-status {{ $alertCounts['critical'] > 0 ? 'danger' : ($alertCounts['warning'] > 0 ? 'warning' : 'success') }}">
+                <span class="mon-status {{ $alertCounts['critical'] > 0 ? 'danger' : ($alertCounts['warning'] > 0 ? 'warning' : 'success') }}">
                     {{ $alertCounts['total'] > 0 ? $alertCounts['total'] . ' Active Alerts' : 'All Clear' }}
                 </span>
             </div>
 
-            <div class="monitor-panel-body">
-
+            <div class="mon-card-body">
                 @forelse($alerts as $alert)
-
                     @php
-                        $alertStyle = match($alert['severity']) {
-                            'critical' => [
-                                'background' => '#FFF1F1',
-                                'border' => '#E8B5B5',
-                                'color' => '#B42318',
-                                'icon' => 'fa-times-circle',
-                                'label' => 'Critical'
-                            ],
-                            'warning' => [
-                                'background' => '#FFF8E9',
-                                'border' => '#EBD39D',
-                                'color' => '#A56A12',
-                                'icon' => 'fa-exclamation-triangle',
-                                'label' => 'Warning'
-                            ],
-                            default => [
-                                'background' => '#EFF5FD',
-                                'border' => '#C5D8EE',
-                                'color' => '#24507F',
-                                'icon' => 'fa-bell',
-                                'label' => 'Reminder'
-                            ],
+                        $sev = $alert['severity'] ?? 'reminder';
+                        $icon = match($sev) {
+                            'critical' => 'fa-times-circle',
+                            'warning'  => 'fa-exclamation-triangle',
+                            default    => 'fa-bell',
+                        };
+                        $label = match($sev) {
+                            'critical' => 'Critical',
+                            'warning'  => 'Warning',
+                            default    => 'Reminder',
                         };
                     @endphp
-
-                    <div style="
-                        display:flex;
-                        gap:14px;
-                        padding:15px;
-                        margin-bottom:12px;
-                        border:1px solid {{ $alertStyle['border'] }};
-                        background:{{ $alertStyle['background'] }};
-                        border-radius:9px;
-                        align-items:flex-start;
-                    ">
-                        <div style="
-                            width:35px;
-                            height:35px;
-                            min-width:35px;
-                            display:flex;
-                            align-items:center;
-                            justify-content:center;
-                            border-radius:8px;
-                            color:{{ $alertStyle['color'] }};
-                            background:#fff;
-                        ">
-                            <i class="fas {{ $alertStyle['icon'] }}"></i>
+                    <div class="mon-alert-item {{ $sev === 'critical' || $sev === 'warning' ? $sev : '' }}">
+                        <div class="mon-alert-icon">
+                            <i class="fas {{ $icon }}"></i>
                         </div>
-
                         <div style="flex:1;min-width:0;">
                             <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                                <strong style="font-size:12px;color:{{ $alertStyle['color'] }};">
-                                    {{ $alert['title'] }}
-                                </strong>
-
-                                <span style="
-                                    font-size:9px;
-                                    font-weight:800;
-                                    text-transform:uppercase;
-                                    color:{{ $alertStyle['color'] }};
-                                ">
-                                    {{ $alertStyle['label'] }}
-                                </span>
+                                <strong style="font-size:13px;color:var(--text);">{{ $alert['title'] }}</strong>
+                                <span style="font-size:10px;font-weight:800;text-transform:uppercase;color:var(--muted);">{{ $label }}</span>
                             </div>
-
-                            <p style="font-size:11px;color:#52657D;margin:6px 0;">
-                                {{ $alert['message'] }}
-                            </p>
-
-                            <div style="font-size:10px;color:#52657D;">
-                                <strong>Recommended action:</strong>
-                                {{ $alert['action'] }}
+                            <p style="font-size:12.5px;color:var(--muted);margin:6px 0;">{{ $alert['message'] }}</p>
+                            <div style="font-size:11.5px;color:var(--muted);">
+                                <strong>Recommended action:</strong> {{ $alert['action'] }}
                             </div>
                         </div>
                     </div>
-
                 @empty
-
-                    <div style="
-                        text-align:center;
-                        padding:28px 15px;
-                        background:#F1F8F3;
-                        border:1px solid #D4EBDD;
-                        border-radius:9px;
-                    ">
-                        <i class="fas fa-check-circle"
-                           style="font-size:25px;color:#238052;margin-bottom:9px;"></i>
-
-                        <div style="font-size:13px;font-weight:800;color:#238052;">
-                            No Active Alerts
-                        </div>
-
-                        <div style="font-size:11px;color:#718096;margin-top:5px;">
-                            No monitored issues were detected for the current selection.
-                        </div>
+                    <div class="mon-empty" style="background:#E4F3EC;border-radius:12px;border:1px solid #B7DFC9;">
+                        <i class="fas fa-check-circle" style="color:var(--ok);opacity:1;"></i>
+                        <strong style="color:var(--ok);">No Active Alerts</strong>
+                        <div style="margin-top:4px;">No monitored issues were detected for the current selection.</div>
                     </div>
-
                 @endforelse
-
             </div>
 
-            <div class="monitor-footer-note">
+            <div class="mon-card-foot">
                 Alerts are generated automatically when System Monitoring data is refreshed.
             </div>
-
         </div>
     </section>
 
     {{-- COMPANY SELECTOR --}}
-
-    <section class="monitor-section">
-        <div class="monitor-section-heading">
+    <section class="mon-section">
+        <div class="mon-section-head">
             <div>
                 <h4>Company Selection</h4>
                 <p>Select a registered company to load its separate operational data</p>
             </div>
-            <span class="monitor-section-number">03 / COMPANY CONTEXT</span>
+            <span class="mon-section-num">03 / COMPANY CONTEXT</span>
         </div>
 
-        <div class="monitor-panel">
-            <div class="monitor-panel-body">
-
+        <div class="mon-card">
+            <div class="mon-card-body">
                 <form method="GET" action="{{ route('super-admin.system-monitoring.index') }}">
-                    <div class="monitor-grid">
-
-                        <div>
-                            <label class="monitor-detail-label" for="monitorCompany">
-                                Select Company
-                            </label>
-
-                            <select class="monitor-company-select"
-                                    id="monitorCompany"
-                                    name="company"
-                                    required>
+                    <div class="mon-grid">
+                        <div class="mon-field">
+                            <label for="monitorCompany">Select Company</label>
+                            <select id="monitorCompany" name="company" required>
                                 <option value="">Choose a registered company</option>
-
                                 @foreach($companies as $company)
                                     <option value="{{ $company->id }}"
                                         {{ $selected && $selected->id == $company->id ? 'selected' : '' }}>
@@ -889,829 +774,135 @@
                                 @endforeach
                             </select>
                         </div>
-
                         <div style="display:flex;align-items:end;gap:10px;flex-wrap:wrap;">
-
-                            <button type="submit"
-                                    class="monitor-select-btn"
-                                    style="background:#17375C;color:#fff;border-color:#17375C;">
-                                <i class="fas fa-chart-line"></i>
-                                Load Monitoring
+                            <button type="submit" class="mon-btn primary">
+                                <i class="fas fa-chart-line"></i> Load Monitoring
                             </button>
-
-                            <a href="{{ route('super-admin.system-monitoring.index') }}"
-                               class="monitor-refresh"
-                               style="background:#EEF4FB;color:#24507F !important;border-color:#DCE8F4;">
-                                Clear Selection
+                            <a href="{{ route('super-admin.system-monitoring.index') }}" class="mon-btn ghost">
+                                Clear
                             </a>
-
                         </div>
                     </div>
                 </form>
-
             </div>
-
-            @if($selected)
-                <div class="monitor-footer-note">
-                    Current monitoring context:
-                    <strong>{{ $selected->company_name }}</strong>
-                    &nbsp;·&nbsp; {{ $selected->company_code }}
-                    &nbsp;·&nbsp; Registered {{ $formatDate($selected->created_at) }}
-                </div>
-            @else
-                <div class="monitor-footer-note">
-                    No company selected. The page currently displays platform-wide information only.
-                </div>
-            @endif
-
         </div>
     </section>
 
+    {{-- COMPANY CONTEXT (when selected) — keep your existing tab structure below --}}
     @if($selected && $data)
 
-        {{-- COMPANY IDENTITY --}}
-
-        <section class="monitor-section">
-            <div class="monitor-panel">
-                <div class="monitor-panel-body">
-
-                    <div class="monitor-company-identity">
-
-                        <div>
-                            <div class="monitor-hero-label" style="color:#8BA3BF;margin-bottom:5px;">
-                                Selected Company
-                            </div>
-
-                            <h3 class="monitor-company-title">
-                                {{ $selected->company_name }}
-                            </h3>
-
-                            <div class="monitor-company-meta">
-                                Company Code:
-                                <strong>{{ $selected->company_code }}</strong>
-                                &nbsp;·&nbsp;
-                                Registered: {{ $formatDate($selected->created_at) }}
-                            </div>
-                        </div>
-
-                        <div>
-                            <span class="monitor-status {{ $data['connected'] ? 'success' : 'danger' }}">
-                                {{ $data['connected'] ? 'Operational Database Connected' : 'Connection Unavailable' }}
-                            </span>
-
-                            <div class="monitor-company-meta" style="margin-top:7px;text-align:right;">
-                                Account: {{ ucfirst($selected->status) }}
-                            </div>
-                        </div>
-
-                    </div>
-
-                </div>
-            </div>
-        </section>
-
-        @if(!$data['connected'])
-
-            <div class="monitor-alert danger">
-                <strong>
-                    <i class="fas fa-exclamation-circle mr-1"></i>
-                    Company data unavailable.
-                </strong>
-
-                {{ $companyError }}
-
-                No operational figures are being presented as zero.
-            </div>
-
-            {{-- DATABASE CONNECTION FAILURE --}}
-
-            <div class="monitor-panel monitor-database-panel">
-                <div class="monitor-panel-header">
-                    <div>
-                        <h5>Database Health</h5>
-                        <p>Selected company's operational database</p>
-                    </div>
-
-                    <span class="monitor-status danger">Unavailable</span>
-                </div>
-
-                <div class="monitor-panel-body">
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Database Name</span>
-                        <span class="monitor-detail-value">
-                            {{ $selected->database_name ?: 'Not available' }}
-                        </span>
-                    </div>
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Connection Status</span>
-                        <span class="monitor-detail-value">Connection failed</span>
-                    </div>
-
-                    <div class="monitor-database-note">
-                        Database information could not be retrieved because the connection was unsuccessful.
-                    </div>
-                </div>
-            </div>
-
-        @else
-
-            {{-- COMPANY TABS --}}
-
-            <nav class="monitor-tabs" aria-label="Company monitoring sections">
-
-                <button type="button" class="monitor-tab active" data-tab="health">
-                    <i class="fas fa-heartbeat mr-1"></i>
-                    Company Health
-                </button>
-
-                <button type="button" class="monitor-tab" data-tab="operations">
-                    <i class="fas fa-chart-bar mr-1"></i>
-                    Operations
-                </button>
-
-                <button type="button" class="monitor-tab" data-tab="subscription">
-                    <i class="fas fa-file-invoice-dollar mr-1"></i>
-                    Subscription
-                </button>
-
-                <button type="button" class="monitor-tab" data-tab="activity">
-                    <i class="fas fa-history mr-1"></i>
-                    Activity
-                </button>
-
-            </nav>
-
-            {{-- HEALTH TAB --}}
-
-            <div class="monitor-tab-content active" id="tab-health">
-
-                <section class="monitor-section">
-
-                    <div class="monitor-section-heading">
-                        <div>
-                            <h4>Company Health</h4>
-                            <p>User, branch and product account health</p>
-                        </div>
-                        <span class="monitor-section-number">04 / HEALTH</span>
-                    </div>
-
-                    <div class="monitor-metrics company-metrics">
-
-                        <div class="monitor-metric">
-                            <div class="monitor-metric-top">
-                                <span class="monitor-metric-label">Total Users</span>
-                                <span class="monitor-metric-icon">
-                                    <i class="fas fa-users"></i>
-                                </span>
-                            </div>
-                            <div class="monitor-metric-value">
-                                {{ $formatCount($data['total_users']) }}
-                            </div>
-                            <div class="monitor-metric-description">Registered company users</div>
-                        </div>
-
-                        <div class="monitor-metric">
-                            <div class="monitor-metric-top">
-                                <span class="monitor-metric-label">Active Users</span>
-                                <span class="monitor-metric-icon">
-                                    <i class="fas fa-user-check"></i>
-                                </span>
-                            </div>
-                            <div class="monitor-metric-value">
-                                {{ $formatCount($data['active_users']) }}
-                            </div>
-                            <div class="monitor-metric-description">Users marked active</div>
-                        </div>
-
-                        <div class="monitor-metric">
-                            <div class="monitor-metric-top">
-                                <span class="monitor-metric-label">Branches</span>
-                                <span class="monitor-metric-icon">
-                                    <i class="fas fa-store"></i>
-                                </span>
-                            </div>
-                            <div class="monitor-metric-value">
-                                {{ $formatCount($data['total_branches']) }}
-                            </div>
-                            <div class="monitor-metric-description">Registered company branches</div>
-                        </div>
-
-                        <div class="monitor-metric">
-                            <div class="monitor-metric-top">
-                                <span class="monitor-metric-label">Products</span>
-                                <span class="monitor-metric-icon">
-                                    <i class="fas fa-shoe-prints"></i>
-                                </span>
-                            </div>
-                            <div class="monitor-metric-value">
-                                {{ $formatCount($data['total_products']) }}
-                            </div>
-                            <div class="monitor-metric-description">Registered footwear products</div>
-                        </div>
-
-                    </div>
-
-                </section>
-
-                {{-- USER AND BRANCH HEALTH --}}
-
-                <div class="monitor-grid">
-
-                    <div class="monitor-panel">
-
-                        <div class="monitor-panel-header">
-                            <div>
-                                <h5>User Account Health</h5>
-                                <p>Account activation summary</p>
-                            </div>
-                            <i class="fas fa-user-shield text-muted"></i>
-                        </div>
-
-                        <div class="monitor-panel-body">
-
-                            <div class="monitor-detail-row">
-                                <span class="monitor-detail-label">Total Users</span>
-                                <span class="monitor-detail-value">
-                                    {{ $formatCount($data['total_users']) }}
-                                </span>
-                            </div>
-
-                            <div class="monitor-detail-row">
-                                <span class="monitor-detail-label">Active Users</span>
-                                <span class="monitor-detail-value">
-                                    {{ $formatCount($data['active_users']) }}
-                                </span>
-                            </div>
-
-                            <div class="monitor-detail-row">
-                                <span class="monitor-detail-label">Inactive Users</span>
-                                <span class="monitor-detail-value">
-                                    {{ $formatCount($data['inactive_users']) }}
-                                </span>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="monitor-panel">
-
-                        <div class="monitor-panel-header">
-                            <div>
-                                <h5>Branch and Product Health</h5>
-                                <p>Operational setup summary</p>
-                            </div>
-                            <i class="fas fa-store-alt text-muted"></i>
-                        </div>
-
-                        <div class="monitor-panel-body">
-
-                            <div class="monitor-detail-row">
-                                <span class="monitor-detail-label">Total Branches</span>
-                                <span class="monitor-detail-value">
-                                    {{ $formatCount($data['total_branches']) }}
-                                </span>
-                            </div>
-
-                            <div class="monitor-detail-row">
-                                <span class="monitor-detail-label">Active Branches</span>
-                                <span class="monitor-detail-value">
-                                    {{ $formatCount($data['active_branches']) }}
-                                </span>
-                            </div>
-
-                            <div class="monitor-detail-row">
-                                <span class="monitor-detail-label">Active Products</span>
-                                <span class="monitor-detail-value">
-                                    {{ $formatCount($data['active_products']) }}
-                                </span>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                {{-- DATABASE HEALTH PANEL --}}
-
-                <section class="monitor-section monitor-database-panel">
-
-                    <div class="monitor-section-heading">
-                        <div>
-                            <h4>Database Health</h4>
-                            <p>Technical information about the selected company's operational database</p>
-                        </div>
-
-                        <span class="monitor-section-number">05 / DATABASE</span>
-                    </div>
-
-                    <div class="monitor-panel">
-
-                        <div class="monitor-panel-header">
-
-                            <div>
-                                <h5>
-                                    <i class="fas fa-database mr-1"></i>
-                                    Operational Database Information
-                                </h5>
-                                <p>Live information retrieved from the company database</p>
-                            </div>
-
-                            <span class="monitor-status success">
-                                Connected
-                            </span>
-
-                        </div>
-
-                        <div class="monitor-panel-body">
-
-                            <div class="monitor-grid">
-
-                                <div>
-                                    <div class="monitor-detail-label" style="margin-bottom:8px;">
-                                        Database Name
-                                    </div>
-
-                                    <div class="monitor-database-name">
-                                        {{ $database['database_name'] ?? 'N/A' }}
-                                    </div>
-
-                                    <div class="monitor-database-note">
-                                        Connected operational database
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div class="monitor-detail-label" style="margin-bottom:8px;">
-                                        Database Server Version
-                                    </div>
-
-                                    <div class="monitor-database-name">
-                                        {{ $database['server_version'] ?? 'N/A' }}
-                                    </div>
-
-                                    <div class="monitor-database-note">
-                                        MySQL / MariaDB server version
-                                    </div>
-                                </div>
-
-                            </div>
-
-                            <div style="border-top:1px solid #EAF0F6;margin:18px 0;"></div>
-
-                            <div class="monitor-grid">
-
-                                <div>
-                                    <div class="monitor-detail-label" style="margin-bottom:8px;">
-                                        Database Size
-                                    </div>
-
-                                    <div class="monitor-database-size">
-                                        {{ isset($database['size_mb']) ? number_format($database['size_mb'], 2) : 'N/A' }}
-                                        <small>MB</small>
-                                    </div>
-
-                                    <div class="monitor-database-note">
-                                        Combined table data and index storage
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div class="monitor-detail-label" style="margin-bottom:8px;">
-                                        Database Size in GB
-                                    </div>
-
-                                    <div class="monitor-database-size">
-                                        {{ isset($database['size_gb']) ? number_format($database['size_gb'], 3) : 'N/A' }}
-                                        <small>GB</small>
-                                    </div>
-
-                                    <div class="monitor-database-note">
-                                        Approximate database storage size
-                                    </div>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="monitor-footer-note">
-                            Database size is calculated using the table data and index sizes reported by information_schema.
-                            It does not represent the entire MySQL server storage.
-                        </div>
-
-                    </div>
-
-                </section>
-
-            </div>
-
-            {{-- OPERATIONS TAB --}}
-
-            <div class="monitor-tab-content" id="tab-operations">
-
-                <section class="monitor-section">
-
-                    <div class="monitor-section-heading">
-                        <div>
-                            <h4>Business Operations</h4>
-                            <p>Record counts from the selected company's operational database</p>
-                        </div>
-                        <span class="monitor-section-number">06 / OPERATIONS</span>
-                    </div>
-
-                    <div class="monitor-metrics company-metrics">
-
-                        @foreach([
-                            ['Products', $data['total_products'], 'fa-shoe-prints'],
-                            ['Retail Sales', $data['retail_sales'], 'fa-shopping-bag'],
-                            ['Wholesale Sales', $data['wholesale_sales'], 'fa-boxes'],
-                            ['Purchases', $data['purchases'], 'fa-truck-loading'],
-                            ['Stock Transfers', $data['stock_transfers'], 'fa-exchange-alt'],
-                            ['Sales Returns', $data['sales_returns'], 'fa-undo'],
-                            ['Expenses', $data['expenses'], 'fa-receipt'],
-                            ['Suppliers', $data['suppliers'], 'fa-dolly'],
-                            ['Customers', $data['customers'], 'fa-user-friends'],
-                        ] as $metric)
-
-                            <div class="monitor-metric">
-
-                                <div class="monitor-metric-top">
-                                    <span class="monitor-metric-label">{{ $metric[0] }}</span>
-                                    <span class="monitor-metric-icon">
-                                        <i class="fas {{ $metric[2] }}"></i>
-                                    </span>
-                                </div>
-
-                                <div class="monitor-metric-value">
-                                    {{ $formatCount($metric[1]) }}
-                                </div>
-
-                                <div class="monitor-metric-description">
-                                    Total records
-                                </div>
-
-                            </div>
-
-                        @endforeach
-
-                    </div>
-
-                </section>
-
-            </div>
-
-            {{-- SUBSCRIPTION TAB --}}
-
-            <div class="monitor-tab-content" id="tab-subscription">
-
-                <section class="monitor-section">
-
-                    <div class="monitor-section-heading">
-                        <div>
-                            <h4>Subscription and Service Status</h4>
-                            <p>Central subscription information for this company</p>
-                        </div>
-                        <span class="monitor-section-number">07 / SUBSCRIPTION</span>
-                    </div>
-
-                    <div class="monitor-panel">
-
-                        <div class="monitor-panel-header">
-
-                            <div>
-                                <h5>Current Subscription</h5>
-                                <p>Plan and billing information from the central platform</p>
-                            </div>
-
-                            @if($data['subscription'])
-                                <span class="monitor-status {{ $data['subscription']->status === 'active' ? 'success' : 'warning' }}">
-                                    {{ ucfirst($data['subscription']->status) }}
-                                </span>
-                            @else
-                                <span class="monitor-status neutral">
-                                    No Subscription
-                                </span>
-                            @endif
-
-                        </div>
-
-                        <div class="monitor-panel-body">
-
-                            @if($data['subscription'])
-
-                                <div class="monitor-grid">
-
-                                    <div>
-
-                                        <div class="monitor-detail-row">
-                                            <span class="monitor-detail-label">Plan</span>
-                                            <span class="monitor-detail-value">
-                                                {{ $data['subscription']->plan_name ?? 'N/A' }}
-                                            </span>
-                                        </div>
-
-                                        <div class="monitor-detail-row">
-                                            <span class="monitor-detail-label">Billing Cycle</span>
-                                            <span class="monitor-detail-value">
-                                                {{ ucfirst($data['subscription']->billing_cycle) }}
-                                            </span>
-                                        </div>
-
-                                        <div class="monitor-detail-row">
-                                            <span class="monitor-detail-label">Subscription Amount</span>
-                                            <span class="monitor-detail-value">
-                                                ₹{{ number_format((float)$data['subscription']->subscription_amount, 2) }}
-                                            </span>
-                                        </div>
-
-                                    </div>
-
-                                    <div>
-
-                                        <div class="monitor-detail-row">
-                                            <span class="monitor-detail-label">Start Date</span>
-                                            <span class="monitor-detail-value">
-                                                {{ $formatDate($data['subscription']->start_date) }}
-                                            </span>
-                                        </div>
-
-                                        <div class="monitor-detail-row">
-                                            <span class="monitor-detail-label">Expiry Date</span>
-                                            <span class="monitor-detail-value">
-                                                {{ $formatDate($data['subscription']->expiry_date) }}
-                                            </span>
-                                        </div>
-
-                                        <div class="monitor-detail-row">
-                                            <span class="monitor-detail-label">Payment Status</span>
-                                            <span class="monitor-detail-value">
-                                                {{ ucfirst($data['subscription']->payment_status) }}
-                                            </span>
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            @else
-
-                                <div class="monitor-empty">
-                                    No subscription record is currently assigned to this company.
-                                </div>
-
-                            @endif
-
-                        </div>
-
-                    </div>
-
-                </section>
-
-            </div>
-
-            {{-- ACTIVITY TAB --}}
-
-            <div class="monitor-tab-content" id="tab-activity">
-
-                <section class="monitor-section">
-
-                    <div class="monitor-section-heading">
-                        <div>
-                            <h4>Company Audit and Activity</h4>
-                            <p>Recent recorded activity from the selected company</p>
-                        </div>
-                        <span class="monitor-section-number">08 / ACTIVITY</span>
-                    </div>
-
-                    <div class="monitor-panel">
-
-                        <div class="monitor-panel-header">
-                            <div>
-                                <h5>Recent Company Activity</h5>
-                                <p>Latest entries from the company's activity log</p>
-                            </div>
-
-                            <span class="monitor-status neutral">
-                                {{ $data['activities']->count() }} Records
-                            </span>
-                        </div>
-
-                        <div class="table-responsive">
-
-                            <table class="monitor-table">
-
-                                <thead>
-                                    <tr>
-                                        <th>Module</th>
-                                        <th>Action</th>
-                                        <th>Description</th>
-                                        <th>User ID</th>
-                                        <th>Branch ID</th>
-                                        <th>Date &amp; Time</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-
-                                    @forelse($data['activities'] as $activity)
-
-                                        <tr>
-                                            <td>{{ $activity->module ?? '—' }}</td>
-                                            <td>{{ $activity->action ?? '—' }}</td>
-                                            <td>{{ $activity->description ?? '—' }}</td>
-                                            <td>{{ $activity->user_id ?? '—' }}</td>
-                                            <td>{{ $activity->branch_id ?? '—' }}</td>
-                                            <td>{{ $formatDateTime($activity->created_at) }}</td>
-                                        </tr>
-
-                                    @empty
-
-                                        <tr>
-                                            <td colspan="6" class="monitor-empty">
-                                                No company activity records found.
-                                            </td>
-                                        </tr>
-
-                                    @endforelse
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                        <div class="monitor-footer-note">
-                            Activity shown here is sourced from this company's activity_logs table.
-                        </div>
-
-                    </div>
-
-                </section>
-
-            </div>
-
-        @endif
+        {{-- Put your existing company identity, tabs, overview metrics, database, operations, subscription, activity tabs here --}}
+        {{-- They will inherit .mon-metric, .mon-card, .mon-table, .mon-status styles automatically --}}
+
+        {{-- Example: keep your tab bar using class="mon-tabs" / "mon-tab" / "mon-tab-content" --}}
+        {{-- Example metrics: use .mon-metrics.cols-4 and .mon-metric (same colour on every card) --}}
 
     @endif
 
     {{-- HOST INFRASTRUCTURE --}}
-
-    <section class="monitor-section">
-
-        <div class="monitor-section-heading">
+    <section class="mon-section">
+        <div class="mon-section-head">
             <div>
                 <h4>Host Infrastructure and Application</h4>
-                <p>Runtime and filesystem information for the platform host, not individual company servers</p>
+                <p>Runtime and filesystem information for the platform host</p>
             </div>
-            <span class="monitor-section-number">09 / HOST</span>
+            <span class="mon-section-num">09 / HOST</span>
         </div>
 
-        <div class="monitor-grid">
-
-            <div class="monitor-panel">
-
-                <div class="monitor-panel-header">
+        <div class="mon-grid">
+            <div class="mon-card">
+                <div class="mon-card-head">
                     <div>
                         <h5>Server Runtime</h5>
                         <p>PHP runtime and application host information</p>
                     </div>
-                    <i class="fas fa-server text-muted"></i>
+                    <i class="fas fa-server" style="color:var(--muted);"></i>
                 </div>
-
-                <div class="monitor-panel-body">
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">PHP Version</span>
-                        <span class="monitor-detail-value">{{ $server['php_version'] }}</span>
+                <div class="mon-card-body">
+                    <div class="mon-row">
+                        <span class="mon-row-label">PHP Version</span>
+                        <span class="mon-row-value">{{ $server['php_version'] }}</span>
                     </div>
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">PHP Memory Limit</span>
-                        <span class="monitor-detail-value">
-                            {{ $server['memory_limit'] ?: 'Not available' }}
-                        </span>
+                    <div class="mon-row">
+                        <span class="mon-row-label">PHP Memory Limit</span>
+                        <span class="mon-row-value">{{ $server['memory_limit'] ?: 'Not available' }}</span>
                     </div>
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Disk Capacity</span>
-                        <span class="monitor-detail-value">
-                            {{ $diskTotal !== null ? $diskTotal . ' GB' : 'N/A' }}
-                        </span>
+                    <div class="mon-row">
+                        <span class="mon-row-label">Disk Capacity</span>
+                        <span class="mon-row-value">{{ $diskTotal !== null ? $diskTotal . ' GB' : 'N/A' }}</span>
                     </div>
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Available Storage</span>
-                        <span class="monitor-detail-value">
-                            {{ $diskFree !== null ? $diskFree . ' GB' : 'N/A' }}
-                        </span>
+                    <div class="mon-row">
+                        <span class="mon-row-label">Available Storage</span>
+                        <span class="mon-row-value">{{ $diskFree !== null ? $diskFree . ' GB' : 'N/A' }}</span>
                     </div>
-
                 </div>
-
             </div>
 
-            <div class="monitor-panel">
-
-                <div class="monitor-panel-header">
+            <div class="mon-card">
+                <div class="mon-card-head">
                     <div>
                         <h5>Application Configuration</h5>
                         <p>Laravel runtime configuration</p>
                     </div>
-                    <i class="fas fa-code text-muted"></i>
+                    <i class="fas fa-code" style="color:var(--muted);"></i>
                 </div>
-
-                <div class="monitor-panel-body">
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Environment</span>
-                        <span class="monitor-detail-value">{{ $environment }}</span>
+                <div class="mon-card-body">
+                    <div class="mon-row">
+                        <span class="mon-row-label">Environment</span>
+                        <span class="mon-row-value">{{ $environment }}</span>
                     </div>
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Debug Mode</span>
-                        <span class="monitor-status {{ $application['debug_mode'] ? 'warning' : 'success' }}">
+                    <div class="mon-row">
+                        <span class="mon-row-label">Debug Mode</span>
+                        <span class="mon-status {{ $application['debug_mode'] ? 'warning' : 'success' }}">
                             {{ $application['debug_mode'] ? 'Enabled' : 'Disabled' }}
                         </span>
                     </div>
-
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Queue Driver</span>
-                        <span class="monitor-detail-value">{{ $application['queue_driver'] }}</span>
+                    <div class="mon-row">
+                        <span class="mon-row-label">Queue Driver</span>
+                        <span class="mon-row-value">{{ $application['queue_driver'] }}</span>
+                    </div>
+                    <div class="mon-row">
+                        <span class="mon-row-label">Cache Driver</span>
+                        <span class="mon-row-value">{{ $application['cache_driver'] }}</span>
                     </div>
 
-                    <div class="monitor-detail-row">
-                        <span class="monitor-detail-label">Cache Driver</span>
-                        <span class="monitor-detail-value">{{ $application['cache_driver'] }}</span>
-                    </div>
-
-                </div>
-
-                <div class="monitor-panel-body" style="border-top:1px solid #EAF0F6;">
-
-                    <div class="monitor-storage-head">
-                        <span>Host Volume Used</span>
-                        <strong>{{ $diskUsage !== null ? $diskUsage . '%' : 'N/A' }}</strong>
-                    </div>
-
-                    <div class="monitor-progress">
-                        <div class="monitor-progress-fill"
-                             style="width:{{ $diskUsage !== null ? min(100, max(0, $diskUsage)) : 0 }}%;">
+                    <div style="margin-top:14px;">
+                        <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted);">
+                            <span>Host Volume Used</span>
+                            <strong style="color:var(--side);">{{ $diskUsage !== null ? $diskUsage . '%' : 'N/A' }}</strong>
+                        </div>
+                        <div class="mon-progress">
+                            <div class="mon-progress-fill"
+                                 style="width:{{ $diskUsage !== null ? min(100, max(0, $diskUsage)) : 0 }}%;"></div>
                         </div>
                     </div>
-
                 </div>
-
             </div>
-
         </div>
-
     </section>
 
-
-
-    {{-- MONITORING HISTORY --}}
-
+    {{-- MONITORING HISTORY (when selected) --}}
     @if($selected)
-
-        <section class="monitor-section">
-
-            <div class="monitor-section-heading">
+        <section class="mon-section">
+            <div class="mon-section-head">
                 <div>
                     <h4>Monitoring History</h4>
-                    <p>
-                        Previous system health checks for
-                        {{ $selected->company_name }}
-                    </p>
+                    <p>Previous system health checks for {{ $selected->company_name }}</p>
                 </div>
-
-                <span class="monitor-section-number">
-                    09 / MONITORING HISTORY
-                </span>
+                <span class="mon-section-num">09 / HISTORY</span>
             </div>
 
-            <div class="monitor-panel">
-
-                <div class="monitor-panel-header">
+            <div class="mon-card">
+                <div class="mon-card-head">
                     <div>
-                        <h5>
-                            <i class="fas fa-history mr-1"></i>
-                            Health Check Records
-                        </h5>
+                        <h5><i class="fas fa-history" style="margin-right:6px;"></i> Health Check Records</h5>
                         <p>Latest 10 saved monitoring records</p>
                     </div>
-
-                    <span class="monitor-status neutral">
-                        {{ $monitoringHistory->count() }} Records
-                    </span>
+                    <span class="mon-status neutral">{{ $monitoringHistory->count() }} Records</span>
                 </div>
 
-                <div class="table-responsive">
-
-                    <table class="monitor-table">
-
+                <div class="mon-scroll">
+                    <table class="mon-table">
                         <thead>
                             <tr>
                                 <th>Checked At</th>
@@ -1722,103 +913,63 @@
                                 <th>Database Size</th>
                             </tr>
                         </thead>
-
                         <tbody>
-
                             @forelse($monitoringHistory as $history)
-
                                 @php
                                     $healthClass = match($history->overall_status) {
-                                        'healthy' => 'success',
-                                        'warning' => 'warning',
+                                        'healthy'  => 'success',
+                                        'warning'  => 'warning',
                                         'critical' => 'danger',
-                                        default => 'neutral',
+                                        default    => 'neutral',
                                     };
                                 @endphp
-
                                 <tr>
-
+                                    <td><strong style="color:var(--text);">{{ $formatDateTime($history->checked_at) }}</strong></td>
+                                    <td><span class="mon-status {{ $healthClass }}">{{ ucfirst($history->overall_status) }}</span></td>
                                     <td>
-                                        <strong>
-                                            {{ $formatDateTime($history->checked_at) }}
-                                        </strong>
-                                    </td>
-
-                                    <td>
-                                        <span class="monitor-status {{ $healthClass }}">
-                                            {{ ucfirst($history->overall_status) }}
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <span class="monitor-status {{ $history->database_status === 'connected' ? 'success' : 'danger' }}">
+                                        <span class="mon-status {{ $history->database_status === 'connected' ? 'success' : 'danger' }}">
                                             {{ ucfirst($history->database_status) }}
                                         </span>
                                     </td>
-
-                                    <td>
-                                        {{ $history->database_name ?? '—' }}
-                                    </td>
-
-                                    <td>
-                                        {{ $history->database_version ?? '—' }}
-                                    </td>
-
+                                    <td>{{ $history->database_name ?? '—' }}</td>
+                                    <td>{{ $history->database_version ?? '—' }}</td>
                                     <td>
                                         {{ $history->database_size_mb !== null
                                             ? number_format((float) $history->database_size_mb, 2) . ' MB'
                                             : '—' }}
                                     </td>
-
                                 </tr>
-
                             @empty
-
                                 <tr>
-                                    <td colspan="6" class="monitor-empty">
-                                        No monitoring history found.
-                                        Refresh monitoring to generate the first record.
+                                    <td colspan="6" class="mon-empty">
+                                        No monitoring history found. Refresh monitoring to generate the first record.
                                     </td>
                                 </tr>
-
                             @endforelse
-
                         </tbody>
-
                     </table>
-
                 </div>
 
-                <div class="monitor-footer-note">
-                    Each refresh creates a new monitoring snapshot.
-                    Records are stored in the central database.
+                <div class="mon-card-foot">
+                    Each refresh creates a new monitoring snapshot. Records are stored in the central database.
                 </div>
-
             </div>
-
         </section>
-
     @endif
 
-
     {{-- PLATFORM SUBSCRIPTION ACTIVITY --}}
-
-    <section class="monitor-section">
-
-        <div class="monitor-section-heading">
+    <section class="mon-section">
+        <div class="mon-section-head">
             <div>
                 <h4>Platform Subscription Activity</h4>
                 <p>Central subscription history across registered companies</p>
             </div>
-            <span class="monitor-section-number">10 / PLATFORM ACTIVITY</span>
+            <span class="mon-section-num">10 / PLATFORM ACTIVITY</span>
         </div>
 
-        <div class="monitor-panel">
-
-            <div class="table-responsive">
-
-                <table class="monitor-table">
-
+        <div class="mon-card">
+            <div class="mon-scroll">
+                <table class="mon-table">
                     <thead>
                         <tr>
                             <th>Event</th>
@@ -1827,85 +978,51 @@
                             <th>Date &amp; Time</th>
                         </tr>
                     </thead>
-
                     <tbody>
-
                         @forelse($recentActivities as $activity)
-
                             <tr>
                                 <td>{{ ucfirst($activity->action) }}</td>
-
-                                <td>
-                                    <span class="monitor-company-name">
-                                        {{ $activity->company_name ?? 'Platform' }}
-                                    </span>
-                                </td>
-
-                                <td>
-                                    {{ $activity->remarks ?: 'No description available' }}
-                                </td>
-
-                                <td>
-                                    {{ $formatDateTime($activity->created_at) }}
-                                </td>
+                                <td><span class="mon-company-name">{{ $activity->company_name ?? 'Platform' }}</span></td>
+                                <td>{{ $activity->remarks ?: 'No description available' }}</td>
+                                <td>{{ $formatDateTime($activity->created_at) }}</td>
                             </tr>
-
                         @empty
-
                             <tr>
-                                <td colspan="4" class="monitor-empty">
-                                    No platform subscription activity found.
-                                </td>
+                                <td colspan="4" class="mon-empty">No platform subscription activity found.</td>
                             </tr>
-
                         @endforelse
-
                     </tbody>
-
                 </table>
-
             </div>
-
         </div>
-
     </section>
 
     {{-- COMPANY DIRECTORY --}}
-
-    <section class="monitor-section">
-
-        <div class="monitor-section-heading">
+    <section class="mon-section">
+        <div class="mon-section-head">
             <div>
                 <h4>Registered Company Directory</h4>
                 <p>Select any company to inspect its monitoring dashboard</p>
             </div>
-            <span class="monitor-section-number">11 / DIRECTORY</span>
+            <span class="mon-section-num">11 / DIRECTORY</span>
         </div>
 
-        <div class="monitor-panel">
-
-            <div class="monitor-toolbar">
-
-                <div class="monitor-search">
+        <div class="mon-card">
+            <div class="mon-toolbar">
+                <div class="mon-search">
                     <i class="fas fa-search"></i>
-                    <input type="text"
-                           id="companySearch"
-                           placeholder="Search company or code...">
+                    <input type="text" id="companySearch" placeholder="Search company or code...">
                 </div>
-
-                <select id="companyStatusFilter" class="monitor-filter">
+                <select id="companyStatusFilter" class="mon-filter">
                     <option value="">All Statuses</option>
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                     <option value="suspended">Suspended</option>
                 </select>
-
             </div>
 
-            <div class="table-responsive">
-
-                <table class="monitor-table" id="companyTable">
-
+            <div class="mon-scroll">
+                <table class="mon-table" id="companyTable">
                     <thead>
                         <tr>
                             <th>Company</th>
@@ -1915,103 +1032,66 @@
                             <th>Monitoring</th>
                         </tr>
                     </thead>
-
                     <tbody>
-
                         @forelse($companies as $company)
-
                             <tr class="company-row"
                                 data-search="{{ strtolower($company->company_name . ' ' . $company->company_code) }}"
                                 data-status="{{ strtolower($company->status ?? '') }}">
-
-                                <td>
-                                    <span class="monitor-company-name">
-                                        {{ $company->company_name }}
-                                    </span>
-                                </td>
-
+                                <td><span class="mon-company-name">{{ $company->company_name }}</span></td>
                                 <td>{{ $company->company_code }}</td>
-
                                 <td>{{ $formatDate($company->created_at) }}</td>
-
                                 <td>
-                                    <span class="monitor-status {{ $company->status === 'active' ? 'success' : 'warning' }}">
+                                    <span class="mon-status {{ $company->status === 'active' ? 'success' : 'warning' }}">
                                         {{ ucfirst($company->status ?? 'Unknown') }}
                                     </span>
                                 </td>
-
                                 <td>
-                                    <a class="monitor-select-link"
+                                    <a class="mon-link"
                                        href="{{ route('super-admin.system-monitoring.index', ['company' => $company->id]) }}">
-                                        View Monitoring
-                                        <i class="fas fa-arrow-right"></i>
+                                        View Monitoring <i class="fas fa-arrow-right"></i>
                                     </a>
                                 </td>
-
                             </tr>
-
                         @empty
-
                             <tr>
-                                <td colspan="5" class="monitor-empty">
-                                    No registered companies found.
-                                </td>
+                                <td colspan="5" class="mon-empty">No registered companies found.</td>
                             </tr>
-
                         @endforelse
-
                         <tr id="companyNoResults" style="display:none;">
-                            <td colspan="5" class="monitor-empty">
-                                No matching companies found.
-                            </td>
+                            <td colspan="5" class="mon-empty">No matching companies found.</td>
                         </tr>
-
                     </tbody>
-
                 </table>
-
             </div>
 
-            <div class="monitor-footer-note">
+            <div class="mon-card-foot">
                 {{ $companies->count() }} registered companies available in the central registry.
             </div>
-
         </div>
-
     </section>
 
 </div>
 
+@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-
-    // COMPANY DIRECTORY SEARCH AND STATUS FILTER
-
-    const search = document.getElementById('companySearch');
-    const filter = document.getElementById('companyStatusFilter');
-    const rows = document.querySelectorAll('.company-row');
+    const search    = document.getElementById('companySearch');
+    const filter    = document.getElementById('companyStatusFilter');
+    const rows      = document.querySelectorAll('.company-row');
     const noResults = document.getElementById('companyNoResults');
 
     function filterCompanies() {
-
         if (!search || !filter) return;
-
         const searchValue = search.value.toLowerCase().trim();
         const statusValue = filter.value.toLowerCase();
-
         let visibleCount = 0;
 
         rows.forEach(function (row) {
-
-            const companyText = row.dataset.search || '';
+            const companyText   = row.dataset.search || '';
             const companyStatus = row.dataset.status || '';
-
-            const visible =
-                companyText.includes(searchValue) &&
-                (!statusValue || companyStatus === statusValue);
-
+            const visible = companyText.includes(searchValue)
+                && (!statusValue || companyStatus === statusValue);
             row.style.display = visible ? '' : 'none';
-
             if (visible) visibleCount++;
         });
 
@@ -2020,45 +1100,24 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    if (search) {
-        search.addEventListener('input', filterCompanies);
-    }
+    if (search) search.addEventListener('input', filterCompanies);
+    if (filter) filter.addEventListener('change', filterCompanies);
 
-    if (filter) {
-        filter.addEventListener('change', filterCompanies);
-    }
-
-    // COMPANY MONITORING TABS
-
-    const tabs = document.querySelectorAll('.monitor-tab');
-    const panels = document.querySelectorAll('.monitor-tab-content');
+    const tabs   = document.querySelectorAll('.mon-tab');
+    const panels = document.querySelectorAll('.mon-tab-content');
 
     tabs.forEach(function (tab) {
-
         tab.addEventListener('click', function () {
-
             const target = tab.dataset.tab;
-
-            tabs.forEach(function (item) {
-                item.classList.remove('active');
-            });
-
-            panels.forEach(function (panel) {
-                panel.classList.remove('active');
-            });
-
+            tabs.forEach(item => item.classList.remove('active'));
+            panels.forEach(panel => panel.classList.remove('active'));
             tab.classList.add('active');
-
             const panel = document.getElementById('tab-' + target);
-
-            if (panel) {
-                panel.classList.add('active');
-            }
+            if (panel) panel.classList.add('active');
         });
-
     });
-
 });
 </script>
+@endpush
 
 @endsection

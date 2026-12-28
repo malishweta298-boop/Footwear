@@ -16,6 +16,7 @@ class Product extends Model
         'category_id',
         'brand_id',
         'unit_id',
+        'hsn_code_id',
         'product_code',
         'model_number',
         'product_name',
@@ -62,6 +63,11 @@ class Product extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function hsnCode(): BelongsTo
+    {
+        return $this->belongsTo(HsnCode::class, 'hsn_code_id');
     }
 
     public function variants(): HasMany

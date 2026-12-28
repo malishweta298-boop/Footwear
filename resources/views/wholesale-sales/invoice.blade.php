@@ -529,52 +529,62 @@
                     </tbody>
                 </table>
 
-                {{-- 4. ITEMS --}}
-                <table class="g items" style="margin-top:8px;">
-                    <colgroup>
-                        <col style="width:5%"><col style="width:31%"><col style="width:10%"><col style="width:12%">
-                        <col style="width:12%"><col style="width:8%"><col style="width:12%"><col style="width:10%">
-                    </colgroup>
-                    <thead>
-                        <tr>
-                            <th class="c">Sr.</th>
-                            <th>Description of Goods</th>
-                            <th class="r">Qty</th>
-                            <th class="r">Rate</th>
-                            <th class="r">Discount</th>
-                            <th class="r">GST %</th>
-                            <th class="r">Amount</th>
-                            <th class="c">SKU</th>
-                        </tr>
-                    </thead>
+               
+{{-- 4. ITEMS --}}
+<table class="g items" style="margin-top:8px;">
+    <colgroup>
+        <col style="width:5%">
+        <col style="width:25%">
+        <col style="width:10%">
+        <col style="width:10%">
+        <col style="width:12%">
+        <col style="width:12%">
+        <col style="width:7%">
+        <col style="width:11%">
+        <col style="width:8%">
+    </colgroup>
+    <thead>
+        <tr>
+            <th class="c">Sr.</th>
+            <th>Description of Goods</th>
+            <th class="c">HSN/SAC</th>
+            <th class="r">Qty</th>
+            <th class="r">Rate</th>
+            <th class="r">Discount</th>
+            <th class="r">GST %</th>
+            <th class="r">Amount</th>
+            <th class="c">SKU</th>
+        </tr>
+    </thead>
 
-                    <tbody>
-                        @foreach($sale->items as $index => $item)
-                            <tr>
-                                <td class="c">{{ $index + 1 }}</td>
-                                <td><strong>{{ $item->product_name }}</strong></td>
-                                <td class="r nw">{{ $qty($item->quantity) }}</td>
-                                <td class="r nw">{{ $money($item->unit_price) }}</td>
-                                <td class="r nw">{{ $money($item->discount_amount) }}</td>
-                                <td class="r nw">{{ number_format((float) $item->gst_rate, 2) }}%</td>
-                                <td class="r nw"><strong>{{ $money($item->total_amount) }}</strong></td>
-                                <td class="c" style="font-size:8.5px;">{{ $item->sku ?: '—' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+    <tbody>
+        @foreach($sale->items as $index => $item)
+            <tr>
+                <td class="c">{{ $index + 1 }}</td>
+                <td><strong>{{ $item->product_name }}</strong></td>
+                <td class="c nw">{{ $item->hsn_code ?: '—' }}</td>
+                <td class="r nw">{{ $qty($item->quantity) }}</td>
+                <td class="r nw">{{ $money($item->unit_price) }}</td>
+                <td class="r nw">{{ $money($item->discount_amount) }}</td>
+                <td class="r nw">{{ number_format((float) $item->gst_rate, 2) }}%</td>
+                <td class="r nw"><strong>{{ $money($item->total_amount) }}</strong></td>
+                <td class="c" style="font-size:8.5px;">{{ $item->sku ?: '—' }}</td>
+            </tr>
+        @endforeach
+    </tbody>
 
-                    <tfoot>
-                        <tr>
-                            <td colspan="2" class="r">TOTAL</td>
-                            <td class="r">{{ $qty($totalQty) }}</td>
-                            <td></td>
-                            <td class="r nw">{{ $money($itemsDiscount) }}</td>
-                            <td></td>
-                            <td class="r nw">{{ $money($itemsTotal) }}</td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
-                </table>
+    <tfoot>
+        <tr>
+            <td colspan="3" class="r">TOTAL</td>
+            <td class="r">{{ $qty($totalQty) }}</td>
+            <td></td>
+            <td class="r nw">{{ $money($itemsDiscount) }}</td>
+            <td></td>
+            <td class="r nw">{{ $money($itemsTotal) }}</td>
+            <td></td>
+        </tr>
+    </tfoot>
+</table>
 
                 {{-- 5. RATE-WISE GST SUMMARY (only when item amounts exist) --}}
                 @if($rateRows->isNotEmpty())

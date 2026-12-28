@@ -94,7 +94,7 @@
             display:flex;
             flex-direction:column;
             padding:22px 16px 18px;
-            background:linear-gradient(180deg,#12294A 0%,#17375C 100%);
+            background:#255267;
             color:#fff;
             overflow-y:auto;
             scrollbar-width:thin;
@@ -175,10 +175,41 @@
         }
 
         .nav-link.active {
-            background:linear-gradient(145deg,var(--blue),var(--royal));
-            color:#fff;
-            font-weight:700;
-            box-shadow:0 14px 22px -16px rgba(0,0,0,.7);
+            margin-right:-16px;
+            padding-right:26px;
+            border-radius:999px 0 0 999px;
+            background:#CFE6F4;
+            color:#16374F;
+            font-weight:600;
+            box-shadow:none;
+        }
+
+        .nav-link.active::before,
+        .nav-link.active::after {
+            content:"";
+            position:absolute;
+            right:0;
+            width:16px;
+            height:16px;
+            pointer-events:none;
+        }
+
+        .nav-link.active::before {
+            top:-16px;
+            background:radial-gradient(circle at 0 0,#255267 16px,#CFE6F4 16px);
+        }
+
+        .nav-link.active::after {
+            bottom:-16px;
+            background:radial-gradient(circle at 0 100%,#255267 16px,#CFE6F4 16px);
+        }
+
+        .nav-link.active:has(+ .billing-submenu.show)::after {
+            display:none;
+        }
+
+        .nav-link.active .billing-chevron {
+            color:#16374F;
         }
 
         .nav-link:focus-visible {
@@ -187,18 +218,18 @@
         }
 
         .nav-icon {
-            width:34px;
-            height:34px;
+            width:22px;
+            height:auto;
             flex:none;
-            display:grid;
+            display:inline-grid;
             place-items:center;
-            border-radius:11px;
-            background:rgba(255,255,255,.08);
+            border-radius:0;
+            background:transparent;
             font-size:14px;
         }
 
         .nav-link.active .nav-icon {
-            background:rgba(255,255,255,.18);
+            background:transparent;
         }
 
         .nav-text {

@@ -8,13 +8,18 @@
 
 <style>
     .plan-workspace {
-        --navy: #12294A;
-        --blue: #24507F;
-        --accent: #3F73AD;
-        --light: #EEF4FB;
-        --border: #DCE6F1;
-        --muted: #718198;
-        color: var(--navy);
+        --primary: #255267;
+        --dark: #1C4152;
+        --secondary: #2E6178;
+        --accent: #CFE6F4;
+        --soft: #EEF6FB;
+        --text: #16374F;
+        --muted: #5B7586;
+        --border: #DBE8F0;
+        --success: #247352;
+        --danger: #B5423F;
+
+        color: var(--text);
         font-family: 'DM Sans', sans-serif;
     }
 
@@ -25,74 +30,76 @@
     .pw-header {
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         gap: 20px;
-        padding: 23px 25px;
+        padding: 25px;
         margin-bottom: 20px;
-        background: #fff;
         border: 1px solid var(--border);
-        border-radius: 12px;
+        border-radius: 13px;
+        background: linear-gradient(120deg, #EEF6FB 0%, #DCECF6 100%);
     }
 
     .pw-breadcrumb {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 8px;
+        margin-bottom: 10px;
         color: var(--muted);
         font-size: 10px;
-        font-weight: 600;
-        margin-bottom: 10px;
+        font-weight: 700;
     }
 
     .pw-breadcrumb span:last-child {
-        color: var(--blue);
+        color: var(--primary);
     }
 
     .pw-header h3 {
-        font-size: 21px;
-        font-weight: 800;
-        color: var(--navy);
         margin: 0 0 6px;
+        color: var(--dark);
+        font-family: 'Outfit', sans-serif;
+        font-size: 22px;
+        font-weight: 800;
     }
 
     .pw-header p {
+        margin: 0;
         color: var(--muted);
         font-size: 11px;
-        margin: 0;
         line-height: 1.6;
-    }
-
-    .pw-header-action {
-        flex-shrink: 0;
     }
 
     .pw-back {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
-        padding: 10px 14px;
-        border: 1px solid var(--border);
+        padding: 10px 15px;
+        border: 1px solid #C5DCE9;
         border-radius: 7px;
-        color: #526B89 !important;
         background: #fff;
+        color: var(--primary) !important;
         font-size: 10px;
-        font-weight: 700;
+        font-weight: 800;
         text-decoration: none !important;
         white-space: nowrap;
+        transition: .2s ease;
     }
 
     .pw-back:hover {
-        background: #F5F8FC;
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff !important;
     }
 
     .pw-error-summary {
         padding: 14px 17px;
         margin-bottom: 18px;
-        border: 1px solid #F0C9CE;
-        border-left: 4px solid #C94D5C;
+        border: 1px solid #EBCBC9;
+        border-left: 4px solid var(--danger);
         border-radius: 8px;
-        background: #FFF8F8;
-        color: #873A45;
+        background: #FFF8F7;
+        color: #873A36;
         font-size: 11px;
     }
 
@@ -125,10 +132,10 @@
 
     .pw-section,
     .pw-side-section {
-        background: #fff;
+        overflow: hidden;
         border: 1px solid var(--border);
         border-radius: 11px;
-        overflow: hidden;
+        background: #fff;
     }
 
     .pw-section-heading {
@@ -138,7 +145,7 @@
         gap: 12px;
         padding: 16px 19px;
         border-bottom: 1px solid var(--border);
-        background: #FCFDFF;
+        background: #F8FBFD;
     }
 
     .pw-heading-main {
@@ -149,33 +156,34 @@
     }
 
     .pw-section-icon {
-        width: 36px;
-        height: 36px;
         display: grid;
         place-items: center;
+        width: 37px;
+        height: 37px;
         flex-shrink: 0;
-        border-radius: 8px;
-        background: var(--light);
-        color: var(--blue);
+        border-radius: 9px;
+        background: var(--soft);
+        color: var(--primary);
         font-size: 14px;
     }
 
     .pw-section-heading h5 {
-        color: var(--navy);
-        font-size: 12px;
-        font-weight: 800;
         margin: 0 0 4px;
+        color: var(--dark);
+        font-family: 'Outfit', sans-serif;
+        font-size: 13px;
+        font-weight: 800;
     }
 
     .pw-section-heading p {
+        margin: 0;
         color: var(--muted);
         font-size: 10px;
-        margin: 0;
         line-height: 1.5;
     }
 
     .pw-section-number {
-        color: #94A5BA;
+        color: #7893A4;
         font-size: 9px;
         font-weight: 800;
         letter-spacing: 1px;
@@ -203,14 +211,14 @@
 
     .pw-field label {
         display: block;
-        color: #344D6B;
+        margin-bottom: 7px;
+        color: var(--text);
         font-size: 10px;
         font-weight: 800;
-        margin-bottom: 7px;
     }
 
     .pw-required {
-        color: #C94D5C;
+        color: var(--danger);
     }
 
     .pw-control {
@@ -218,23 +226,23 @@
         width: 100%;
         min-height: 41px;
         padding: 9px 11px;
-        border: 1px solid #D9E3EE;
+        border: 1px solid #D4E2EB;
         border-radius: 7px;
         outline: none;
         background: #fff;
-        color: var(--navy);
+        color: var(--text);
         font-family: inherit;
         font-size: 11px;
         transition: border-color .15s, box-shadow .15s;
     }
 
     .pw-control:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(63,115,173,.10);
+        border-color: var(--secondary);
+        box-shadow: 0 0 0 3px rgba(46, 97, 120, .10);
     }
 
     .pw-control::placeholder {
-        color: #A2AFBE;
+        color: #9AAEBB;
     }
 
     textarea.pw-control {
@@ -244,17 +252,17 @@
     }
 
     .pw-help {
+        margin-top: 6px;
         color: var(--muted);
         font-size: 9px;
         line-height: 1.6;
-        margin-top: 6px;
     }
 
     .pw-error {
-        color: #C94D5C;
+        margin-top: 5px;
+        color: var(--danger);
         font-size: 9px;
         font-weight: 700;
-        margin-top: 5px;
     }
 
     .pw-code {
@@ -267,17 +275,17 @@
         gap: 9px;
         padding: 11px 13px;
         margin-bottom: 17px;
-        background: #F4F8FD;
-        border: 1px solid #DCE8F4;
+        border: 1px solid #D6E7F1;
         border-radius: 7px;
-        color: #526B89;
+        background: var(--soft);
+        color: var(--muted);
         font-size: 10px;
         line-height: 1.6;
     }
 
     .pw-pricing-note i {
         margin-top: 2px;
-        color: var(--blue);
+        color: var(--primary);
     }
 
     .pw-pricing-grid {
@@ -295,21 +303,21 @@
     }
 
     .pw-price-item:nth-child(2) {
-        background: #F7FAFE;
-        border-color: #BFD3E9;
+        border-color: #BBD7E7;
+        background: #F4F9FC;
     }
 
     .pw-price-name {
+        margin-bottom: 4px;
+        color: var(--dark);
         font-size: 11px;
         font-weight: 800;
-        color: var(--navy);
-        margin-bottom: 4px;
     }
 
     .pw-price-description {
-        font-size: 9px;
-        color: var(--muted);
         margin-bottom: 13px;
+        color: var(--muted);
+        font-size: 9px;
     }
 
     .pw-currency-input {
@@ -318,15 +326,15 @@
     }
 
     .pw-currency-symbol {
-        width: 35px;
         display: grid;
         place-items: center;
+        width: 35px;
         flex-shrink: 0;
-        border: 1px solid #D9E3EE;
+        border: 1px solid #D4E2EB;
         border-right: 0;
         border-radius: 7px 0 0 7px;
-        background: #F2F6FB;
-        color: #526B89;
+        background: var(--soft);
+        color: var(--primary);
         font-size: 11px;
         font-weight: 800;
     }
@@ -345,20 +353,24 @@
         margin-top: 16px;
         border: 1px solid var(--border);
         border-radius: 8px;
-        background: #FAFCFE;
+        background: #F8FBFD;
         cursor: pointer;
+    }
+
+    .pw-custom-pricing input,
+    .pw-status-option input {
+        accent-color: var(--primary);
     }
 
     .pw-custom-pricing input {
         margin-top: 3px;
-        accent-color: var(--blue);
     }
 
     .pw-custom-pricing strong {
         display: block;
-        font-size: 10px;
-        color: var(--navy);
         margin-bottom: 4px;
+        color: var(--dark);
+        font-size: 10px;
     }
 
     .pw-custom-pricing small {
@@ -378,7 +390,7 @@
         padding: 15px;
         border: 1px solid var(--border);
         border-radius: 8px;
-        background: #FBFCFE;
+        background: #F8FBFD;
     }
 
     .pw-limit-heading {
@@ -389,28 +401,28 @@
     }
 
     .pw-limit-icon {
-        width: 31px;
-        height: 31px;
         display: grid;
         place-items: center;
+        width: 32px;
+        height: 32px;
         flex-shrink: 0;
-        background: #EAF1F9;
-        color: var(--blue);
         border-radius: 7px;
+        background: var(--accent);
+        color: var(--primary);
         font-size: 12px;
     }
 
     .pw-limit-heading strong {
         display: block;
+        color: var(--dark);
         font-size: 10px;
-        color: var(--navy);
     }
 
     .pw-limit-heading small {
         display: block;
-        font-size: 9px;
-        color: var(--muted);
         margin-top: 3px;
+        color: var(--muted);
+        font-size: 9px;
     }
 
     .pw-side-section {
@@ -423,18 +435,19 @@
         gap: 9px;
         padding-bottom: 13px;
         margin-bottom: 14px;
-        border-bottom: 1px solid #EAF0F6;
+        border-bottom: 1px solid var(--border);
     }
 
     .pw-side-heading i {
-        color: var(--blue);
+        color: var(--primary);
         font-size: 13px;
     }
 
     .pw-side-heading h6 {
         margin: 0;
-        color: var(--navy);
-        font-size: 11px;
+        color: var(--dark);
+        font-family: 'Outfit', sans-serif;
+        font-size: 12px;
         font-weight: 800;
     }
 
@@ -446,7 +459,7 @@
         margin-bottom: 9px;
         border: 1px solid var(--border);
         border-radius: 7px;
-        background: #FCFDFF;
+        background: #F8FBFD;
         cursor: pointer;
     }
 
@@ -456,14 +469,13 @@
 
     .pw-status-option input {
         margin-top: 2px;
-        accent-color: var(--blue);
     }
 
     .pw-status-option strong {
         display: block;
-        color: var(--navy);
-        font-size: 10px;
         margin-bottom: 3px;
+        color: var(--dark);
+        font-size: 10px;
     }
 
     .pw-status-option small {
@@ -474,13 +486,14 @@
     }
 
     .pw-side-description {
+        margin: 12px 0 0;
         color: var(--muted);
         font-size: 9px;
         line-height: 1.7;
-        margin: 12px 0 0;
     }
 
-    .pw-guidance-list {
+    .pw-guidance-list,
+    .pw-process {
         display: flex;
         flex-direction: column;
         gap: 13px;
@@ -490,20 +503,14 @@
         display: flex;
         align-items: flex-start;
         gap: 9px;
-        color: #526B89;
+        color: var(--muted);
         font-size: 9px;
         line-height: 1.6;
     }
 
     .pw-guidance-item i {
-        color: #4D8B75;
         margin-top: 2px;
-    }
-
-    .pw-process {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
+        color: var(--success);
     }
 
     .pw-process-item {
@@ -513,23 +520,23 @@
     }
 
     .pw-process-number {
-        width: 25px;
-        height: 25px;
         display: grid;
         place-items: center;
+        width: 26px;
+        height: 26px;
         flex-shrink: 0;
-        border-radius: 6px;
-        background: var(--light);
-        color: var(--blue);
+        border-radius: 7px;
+        background: var(--soft);
+        color: var(--primary);
         font-size: 9px;
         font-weight: 800;
     }
 
     .pw-process-item strong {
         display: block;
-        color: var(--navy);
-        font-size: 9px;
         margin-bottom: 3px;
+        color: var(--dark);
+        font-size: 9px;
     }
 
     .pw-process-item small {
@@ -546,9 +553,9 @@
         gap: 15px;
         padding: 15px 18px;
         margin-top: 18px;
-        background: #fff;
         border: 1px solid var(--border);
         border-radius: 10px;
+        background: #fff;
     }
 
     .pw-footer-note {
@@ -558,8 +565,8 @@
     }
 
     .pw-footer-note i {
-        color: var(--blue);
         margin-right: 5px;
+        color: var(--primary);
     }
 
     .pw-actions {
@@ -575,7 +582,7 @@
         justify-content: center;
         gap: 7px;
         min-height: 38px;
-        padding: 9px 14px;
+        padding: 9px 15px;
         border: 1px solid transparent;
         border-radius: 7px;
         font-family: inherit;
@@ -584,25 +591,28 @@
         text-decoration: none !important;
         cursor: pointer;
         white-space: nowrap;
+        transition: .2s ease;
     }
 
     .pw-button-secondary {
-        background: #fff;
         border-color: var(--border);
-        color: #526B89 !important;
+        background: #fff;
+        color: var(--primary) !important;
     }
 
     .pw-button-secondary:hover {
-        background: #F5F8FC;
+        background: var(--soft);
     }
 
     .pw-button-primary {
-        background: var(--navy);
+        border-color: var(--primary);
+        background: var(--primary);
         color: #fff !important;
     }
 
     .pw-button-primary:hover {
-        background: var(--blue);
+        border-color: var(--dark);
+        background: var(--dark);
     }
 
     @media(max-width: 1050px) {
@@ -618,16 +628,12 @@
 
     @media(max-width: 650px) {
         .pw-header {
+            align-items: stretch;
             flex-direction: column;
             padding: 18px;
         }
 
-        .pw-header-action {
-            width: 100%;
-        }
-
         .pw-back {
-            justify-content: center;
             width: 100%;
         }
 
@@ -667,7 +673,6 @@
 
 <div class="plan-workspace">
 
-    {{-- PAGE HEADER --}}
     <div class="pw-header">
         <div>
             <div class="pw-breadcrumb">
@@ -685,7 +690,7 @@
             </p>
         </div>
 
-        <div class="pw-header-action">
+        <div>
             <a href="{{ route('super-admin.subscriptions.plans.index') }}" class="pw-back">
                 <i class="fas fa-arrow-left"></i>
                 Back to Plans
@@ -693,7 +698,6 @@
         </div>
     </div>
 
-    {{-- VALIDATION SUMMARY --}}
     @if($errors->any())
         <div class="pw-error-summary">
             <strong>
@@ -713,10 +717,9 @@
 
         <div class="pw-layout">
 
-            {{-- MAIN CONFIGURATION --}}
             <main class="pw-main">
 
-                {{-- PLAN IDENTITY --}}
+                {{-- PLAN INFORMATION --}}
                 <section class="pw-section">
                     <div class="pw-section-heading">
                         <div class="pw-heading-main">
@@ -777,7 +780,7 @@
                     </div>
                 </section>
 
-                {{-- PRICING --}}
+                {{-- BILLING AND PRICING --}}
                 <section class="pw-section">
                     <div class="pw-section-heading">
                         <div class="pw-heading-main">
@@ -894,7 +897,7 @@
                     </div>
                 </section>
 
-                {{-- CAPACITY --}}
+                {{-- COMPANY CAPACITY --}}
                 <section class="pw-section">
                     <div class="pw-section-heading">
                         <div class="pw-heading-main">
@@ -974,7 +977,6 @@
             {{-- ADMINISTRATIVE SIDEBAR --}}
             <aside class="pw-sidebar">
 
-                {{-- AVAILABILITY --}}
                 <section class="pw-side-section">
                     <div class="pw-side-heading">
                         <i class="fas fa-toggle-on"></i>
@@ -1014,7 +1016,6 @@
                     </p>
                 </section>
 
-                {{-- REVIEW GUIDANCE --}}
                 <section class="pw-side-section">
                     <div class="pw-side-heading">
                         <i class="fas fa-clipboard-check"></i>
@@ -1044,7 +1045,6 @@
                     </div>
                 </section>
 
-                {{-- NEXT OPERATIONS --}}
                 <section class="pw-side-section">
                     <div class="pw-side-heading">
                         <i class="fas fa-stream"></i>

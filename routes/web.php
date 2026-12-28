@@ -771,6 +771,56 @@ Route::patch('/notifications/read-all', [\App\Http\Controllers\NotificationContr
     Route::get('/reports/gst', [GstReportController::class, 'index'])
         ->middleware('permission:REPORTS_VIEW')
         ->name('reports.financial.gst');
+    // --------------------------------------------------
+    // GST MANAGEMENT - HSN MASTER
+    // --------------------------------------------------
+
+    Route::prefix('gst/hsn')
+        ->name('gst.hsn.')
+        ->group(function () {
+
+            Route::get('/', [\App\Http\Controllers\HsnTaxMasterController::class, 'index'])
+                ->middleware('permission:PRODUCTS_VIEW')
+                ->name('index');
+
+            Route::post('/', [\App\Http\Controllers\HsnTaxMasterController::class, 'store'])
+                ->middleware('permission:PRODUCTS_CREATE')
+                ->name('store');
+
+            Route::put('/{hsnCode}', [\App\Http\Controllers\HsnTaxMasterController::class, 'update'])
+                ->middleware('permission:PRODUCTS_EDIT')
+                ->name('update');
+
+            Route::patch('/{hsnCode}/status', [\App\Http\Controllers\HsnTaxMasterController::class, 'toggleStatus'])
+                ->middleware('permission:PRODUCTS_EDIT')
+                ->name('toggle-status');
+        });
+
+
+    // --------------------------------------------------
+    // GST MANAGEMENT - TAX CONFIGURATION
+    // --------------------------------------------------
+
+    Route::prefix('gst/tax-configuration')
+        ->name('gst.tax-configuration.')
+        ->group(function () {
+
+            Route::get('/', [\App\Http\Controllers\TaxConfigurationController::class, 'index'])
+                ->middleware('permission:PRODUCTS_VIEW')
+                ->name('index');
+
+            Route::post('/', [\App\Http\Controllers\TaxConfigurationController::class, 'store'])
+                ->middleware('permission:PRODUCTS_CREATE')
+                ->name('store');
+
+            Route::put('/{taxRate}', [\App\Http\Controllers\TaxConfigurationController::class, 'update'])
+                ->middleware('permission:PRODUCTS_EDIT')
+                ->name('update');
+
+            Route::patch('/{taxRate}/status', [\App\Http\Controllers\TaxConfigurationController::class, 'toggleStatus'])
+                ->middleware('permission:PRODUCTS_EDIT')
+                ->name('toggle-status');
+        });
 
     Route::get('/reports/cash-flow', [CashFlowReportController::class, 'index'])
         ->middleware('permission:REPORTS_VIEW')

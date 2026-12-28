@@ -28,599 +28,576 @@
     ])->filter()->count();
 @endphp
 
+@push('styles')
 <style>
-    .bill-page {
-        font-family: 'DM Sans', sans-serif;
-        color: #0f172a;
-    }
+/* =========================================================
+   ZAPCODEX — PAYMENT RECORDS
+   Professional structure · single colour #255267
+========================================================= */
+.bill {
+    --side: #255267;
+    --side-dark: #1C4152;
+    --side-soft: #2E6178;
+    --pill: #CFE6F4;
+    --soft: #EEF6FB;
+    --text: #16374F;
+    --muted: #5B7586;
+    --line: #DBE8F0;
+    --ok: #247352;
+    --bad: #B5423F;
+    --warn: #9A6A12;
+    --shadow: 0 10px 28px -18px rgba(37, 82, 103, 0.35);
 
-    .bill-page * { box-sizing: border-box; }
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+    color: var(--text);
+    font-family: 'DM Sans', system-ui, sans-serif;
+}
 
-    /* ── Header ── */
-    .bill-header {
-        position: relative;
-        overflow: hidden;
-        background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1d4ed8 100%);
-        border-radius: 16px;
-        padding: 28px 32px;
-        margin-bottom: 24px;
-        color: #fff;
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
-    }
+.bill *,
+.bill *::before,
+.bill *::after { box-sizing: border-box; }
 
-    .bill-header::before {
-        content: '';
-        position: absolute;
-        width: 220px;
-        height: 220px;
-        border: 28px solid rgba(255,255,255,0.04);
-        border-radius: 50%;
-        right: -50px;
-        top: -90px;
-    }
+.bill a { text-decoration: none; }
 
-    .bill-header-inner {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        flex-wrap: wrap;
-    }
+/* ---------- HEADER ---------- */
+.bill-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px;
+    border-radius: 16px;
+    background: linear-gradient(125deg, var(--side) 0%, var(--side-soft) 100%);
+    color: #fff;
+    box-shadow: var(--shadow);
+}
 
-    .bill-header .eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        color: #93c5fd;
-        margin-bottom: 8px;
-    }
+.bill-head h2 {
+    margin: 0;
+    font: 700 22px/1.2 'Outfit', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+}
 
-    .bill-header h2 {
-        font-family: 'Outfit', sans-serif;
-        font-size: 24px;
-        font-weight: 700;
-        margin: 0 0 6px;
-        letter-spacing: -0.02em;
-    }
+.bill-head p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.78);
+}
 
-    .bill-header p {
-        margin: 0;
-        font-size: 13px;
-        color: #cbd5e1;
-        max-width: 440px;
-        line-height: 1.5;
-    }
+.bill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font: 700 13px 'DM Sans', system-ui, sans-serif;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
 
-    .btn-record {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: #fff;
-        color: #0f172a !important;
-        border: none;
-        border-radius: 10px;
-        padding: 12px 18px;
-        font-size: 13px;
-        font-weight: 700;
-        text-decoration: none !important;
-        white-space: nowrap;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-        transition: transform 0.15s, box-shadow 0.15s;
-    }
+.bill-btn.primary {
+    background: #fff;
+    border: 1px solid #fff;
+    color: var(--side);
+}
 
-    .btn-record:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 6px 16px rgba(0,0,0,0.16);
-        color: #0f172a !important;
-    }
+.bill-btn.primary:hover {
+    background: var(--pill);
+    border-color: var(--pill);
+    color: var(--side-dark);
+}
 
-    /* ── Metrics ── */
-    .bill-metrics {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 24px;
-    }
+.bill-btn.ghost {
+    background: #fff;
+    border: 1px solid var(--line);
+    color: var(--side);
+}
 
-    .bill-metric {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 20px;
-        display: flex;
-        align-items: flex-start;
-        gap: 14px;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-    }
+.bill-btn.ghost:hover {
+    background: var(--soft);
+    color: var(--side-dark);
+}
 
-    .bill-metric:hover {
-        border-color: #93c5fd;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
-        transform: translateY(-2px);
-    }
+.bill-btn.apply {
+    background: var(--side);
+    border: 1px solid var(--side);
+    color: #fff;
+}
 
-    .bill-metric-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 16px;
-        flex-shrink: 0;
-    }
+.bill-btn.apply:hover {
+    background: var(--side-dark);
+    border-color: var(--side-dark);
+    color: #fff;
+}
 
-    .bill-metric-icon.total     { background: #f1f5f9; color: #475569; }
-    .bill-metric-icon.pending   { background: #fffbeb; color: #b45309; }
-    .bill-metric-icon.completed { background: #ecfdf5; color: #047857; }
-    .bill-metric-icon.revenue   { background: #eff6ff; color: #1d4ed8; }
+/* ---------- METRICS (same colour on all cards) ---------- */
+.bill-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
 
-    .bill-metric-body { min-width: 0; }
+.bill-metric {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
 
-    .bill-metric-label {
-        font-size: 12px;
-        font-weight: 600;
-        color: #64748b;
-        margin-bottom: 4px;
-    }
+.bill-metric:hover {
+    border-color: #B8D4E0;
+    box-shadow: 0 12px 24px -14px rgba(37, 82, 103, 0.28);
+}
 
-    .bill-metric-value {
-        font-family: 'Outfit', sans-serif;
-        font-size: 24px;
-        font-weight: 700;
-        color: #0f172a;
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        overflow-wrap: anywhere;
-    }
+.bill-metric-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border-radius: 11px;
+    background: var(--pill);
+    color: var(--side);
+    font-size: 16px;
+}
 
-    .bill-metric-note {
-        font-size: 11px;
-        color: #94a3b8;
-        margin-top: 4px;
-    }
+.bill-metric-body { min-width: 0; }
 
-    /* ── Panel ── */
-    .bill-panel {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        margin-bottom: 20px;
-        overflow: hidden;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-    }
+.bill-metric-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
 
-    .bill-panel-header {
-        padding: 16px 20px;
-        border-bottom: 1px solid #f1f5f9;
-        background: #fafbfc;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-    }
+.bill-metric-value {
+    display: block;
+    margin-top: 2px;
+    font: 700 22px/1.15 'Outfit', system-ui, sans-serif;
+    color: var(--side);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
 
-    .bill-panel-title {
-        font-family: 'Outfit', sans-serif;
-        font-size: 14px;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0;
-    }
+.bill-metric-note {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--muted);
+}
 
-    .bill-panel-subtitle {
-        font-size: 11px;
-        color: #94a3b8;
-        margin: 2px 0 0;
-    }
+/* ---------- CARD / PANEL ---------- */
+.bill-card {
+    min-width: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
 
-    .bill-panel-body {
-        padding: 20px;
-    }
+.bill-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+    background: #F8FBFD;
+}
 
-    /* ── Filters ── */
-    .filter-label {
-        display: block;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 700;
-        margin-bottom: 6px;
-        letter-spacing: 0.02em;
-    }
+.bill-card-head h3 {
+    margin: 0;
+    font: 700 14.5px/1.2 'Outfit', system-ui, sans-serif;
+    color: var(--text);
+}
 
-    .bill-page .form-control,
-    .bill-page .form-select {
-        width: 100%;
-        min-height: 42px;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        color: #334155;
-        font-size: 13px;
-        padding: 8px 12px;
-        background: #fff;
-        box-shadow: none;
-    }
+.bill-card-head p {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
 
-    .bill-page .form-control:focus,
-    .bill-page .form-select:focus {
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-    }
+.bill-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--side);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
 
-    .bill-page .form-control::placeholder {
-        color: #94a3b8;
-    }
+.bill-card-body {
+    padding: 18px;
+}
 
-    .btn-apply {
-        background: #0f172a;
-        border: 1px solid #0f172a;
-        color: #fff !important;
-        border-radius: 8px;
-        padding: 10px 18px;
-        font-size: 12px;
-        font-weight: 700;
-        min-height: 42px;
-        white-space: nowrap;
-        transition: background 0.15s;
-    }
+/* ---------- FILTERS ---------- */
+.bill-filters {
+    display: grid;
+    grid-template-columns: 1.4fr 0.9fr 0.9fr 0.9fr 0.9fr;
+    gap: 12px;
+    align-items: end;
+}
 
-    .btn-apply:hover {
-        background: #1e3a5f;
-        border-color: #1e3a5f;
-        color: #fff !important;
-    }
+.bill-field {
+    display: grid;
+    gap: 5px;
+}
 
-    .btn-reset {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        color: #475569 !important;
-        border-radius: 8px;
-        padding: 10px 16px;
-        font-size: 12px;
-        font-weight: 600;
-        min-height: 42px;
-        white-space: nowrap;
-        text-decoration: none !important;
-        display: inline-flex;
-        align-items: center;
-        transition: background 0.15s;
-    }
+.bill-field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+}
 
-    .btn-reset:hover {
-        background: #f8fafc;
-        color: #0f172a !important;
-    }
+.bill-field input,
+.bill-field select {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font: 400 13px 'DM Sans', system-ui, sans-serif;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
 
-    .filter-badge,
-    .records-badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 5px 12px;
-        border-radius: 999px;
-        background: #eff6ff;
-        color: #1d4ed8;
-        font-size: 11px;
-        font-weight: 700;
-        white-space: nowrap;
-    }
+.bill-field input:focus,
+.bill-field select:focus {
+    border-color: var(--side);
+    box-shadow: 0 0 0 3px rgba(37, 82, 103, 0.12);
+    outline: none;
+}
 
-    /* ── Table ── */
-    .bill-table {
-        width: 100%;
-        min-width: 1100px;
-        margin: 0;
-        border-collapse: collapse;
-    }
+.bill-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
 
-    .bill-table thead th {
-        background: #f8fafc;
-        color: #64748b;
-        border-bottom: 1px solid #e2e8f0;
-        padding: 12px 16px;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.55px;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
+/* ---------- TABLE ---------- */
+.bill-scroll {
+    overflow-x: auto;
+}
 
-    .bill-table tbody td {
-        padding: 14px 16px;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-        color: #475569;
-        font-size: 13px;
-    }
+.bill-table {
+    width: 100%;
+    min-width: 1080px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
 
-    .bill-table tbody tr:last-child td { border-bottom: 0; }
-    .bill-table tbody tr:hover { background: #f8fafc; }
+.bill-table th {
+    padding: 13px 16px;
+    background: var(--side);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
 
-    .ref-text {
-        color: #1e40af;
-        font-size: 12px;
-        font-weight: 700;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        white-space: nowrap;
-    }
+.bill-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+    color: var(--muted);
+}
 
-    .company-name {
-        color: #0f172a;
-        font-size: 13px;
-        font-weight: 700;
-    }
+.bill-table tbody tr {
+    transition: background 0.15s ease;
+}
 
-    .company-plan {
-        color: #94a3b8;
-        font-size: 11px;
-        margin-top: 2px;
-    }
+.bill-table tbody tr:hover {
+    background: var(--soft);
+}
 
-    .amount-text {
-        color: #0f172a;
-        font-weight: 700;
-        font-size: 13px;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-    }
+.bill-table tbody tr:last-child td {
+    border-bottom: 0;
+}
 
-    .method-badge {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 6px;
-        background: #f1f5f9;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
+.bill-ref {
+    color: var(--side);
+    font-size: 12px;
+    font-weight: 700;
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    white-space: nowrap;
+}
 
-    .txn-text {
-        color: #64748b;
-        font-size: 12px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        overflow-wrap: anywhere;
-    }
+.bill-company {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 13px;
+}
 
-    .date-text {
-        color: #334155;
-        font-size: 13px;
-        white-space: nowrap;
-    }
+.bill-plan {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+}
 
-    /* Status */
-    .pay-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 10px;
-        border-radius: 999px;
-        font-size: 10px;
-        font-weight: 800;
-        white-space: nowrap;
-        letter-spacing: 0.02em;
-        text-transform: capitalize;
-    }
+.bill-amount {
+    color: var(--text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
 
-    .pay-status::before {
-        content: '';
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: currentColor;
-        flex-shrink: 0;
-    }
+.bill-method {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--soft);
+    color: var(--side);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
 
-    .status-completed { background: #ecfdf5; color: #047857; }
-    .status-pending   { background: #fffbeb; color: #b45309; }
-    .status-failed    { background: #fef2f2; color: #b91c1c; }
-    .status-refunded  { background: #eef2ff; color: #4338ca; }
-    .status-default   { background: #f1f5f9; color: #475569; }
+.bill-txn {
+    font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
 
-    /* Actions */
-    .pay-actions {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        white-space: nowrap;
-    }
+.bill-date {
+    color: var(--text);
+    white-space: nowrap;
+}
 
-    .btn-act {
-        border: 1px solid transparent;
-        border-radius: 7px;
-        padding: 6px 10px;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: background 0.15s;
-    }
+/* Status */
+.bill-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-transform: capitalize;
+}
 
-    .btn-verify {
-        color: #047857;
-        background: #ecfdf5;
-        border-color: #a7f3d0;
-    }
+.bill-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
 
-    .btn-verify:hover { background: #d1fae5; }
+.bill-status.completed { background: #E4F3EC; color: var(--ok); }
+.bill-status.pending   { background: #FFF4E1; color: var(--warn); }
+.bill-status.failed    { background: #FBEAE9; color: var(--bad); }
+.bill-status.refunded  { background: var(--pill); color: var(--side); }
+.bill-status.default   { background: var(--soft); color: var(--muted); }
 
-    .btn-reject {
-        color: #b91c1c;
-        background: #fef2f2;
-        border-color: #fecaca;
-    }
+/* Actions */
+.bill-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
 
-    .btn-reject:hover { background: #fee2e2; }
+.bill-act {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
 
-    .act-done {
-        color: #94a3b8;
-        font-size: 11px;
-        font-weight: 600;
-    }
+.bill-act.verify {
+    background: #E4F3EC;
+    border-color: #B7DFC9;
+    color: var(--ok);
+}
 
-    /* Empty */
-    .bill-empty {
-        padding: 56px 24px !important;
-        text-align: center;
-    }
+.bill-act.verify:hover { background: #D4ECDF; }
 
-    .empty-icon {
-        width: 56px;
-        height: 56px;
-        margin: 0 auto 16px;
-        background: #f1f5f9;
-        color: #3b82f6;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 14px;
-        font-size: 22px;
-    }
+.bill-act.reject {
+    background: #FBEAE9;
+    border-color: #F0C5C3;
+    color: var(--bad);
+}
 
-    .bill-empty h6 {
-        color: #0f172a;
-        font-weight: 700;
-        font-size: 15px;
-        margin-bottom: 6px;
-    }
+.bill-act.reject:hover { background: #F5DADA; }
 
-    .bill-empty p {
-        color: #94a3b8;
-        font-size: 13px;
-        margin: 0 auto 16px;
-        max-width: 340px;
-        line-height: 1.5;
-    }
+.bill-done {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
 
-    /* Pagination */
-    .bill-pagination {
-        padding: 14px 20px;
-        border-top: 1px solid #f1f5f9;
-        background: #fafbfc;
-    }
+/* Empty */
+.bill-empty {
+    padding: 48px 20px !important;
+    text-align: center;
+    color: var(--muted);
+}
 
-    .bill-pagination nav {
-        display: flex;
-        justify-content: flex-end;
-    }
+.bill-empty i {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 28px;
+    color: var(--side);
+    opacity: 0.35;
+}
 
-    /* Responsive */
-    @media (max-width: 1100px) {
-        .bill-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
+.bill-empty strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text);
+    font-size: 15px;
+}
 
-    @media (max-width: 640px) {
-        .bill-header { padding: 22px; }
-        .bill-header h2 { font-size: 20px; }
-        .bill-header-inner { flex-direction: column; align-items: flex-start; }
-        .bill-metrics { grid-template-columns: 1fr; }
-        .bill-panel-header, .bill-panel-body { padding: 16px; }
-    }
+.bill-empty p {
+    margin: 0 auto 14px;
+    max-width: 340px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Footer / pagination */
+.bill-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 13px 18px;
+    border-top: 1px solid var(--line);
+    background: #F8FBFD;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.bill-foot strong {
+    color: var(--side);
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 1100px) {
+    .bill-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bill-filters { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 700px) {
+    .bill-head { padding: 18px; border-radius: 14px; }
+    .bill-head h2 { font-size: 19px; }
+    .bill-metrics { grid-template-columns: 1fr; }
+    .bill-filters { grid-template-columns: 1fr; }
+    .bill-card-body { padding: 14px; }
+}
 </style>
+@endpush
 
-<div class="bill-page">
+<div class="bill">
 
-    {{-- Header --}}
-    <div class="bill-header">
-        <div class="bill-header-inner">
+    {{-- HEADER --}}
+    <header class="bill-head">
+        <div>
+            <h2>Subscription Payment Records</h2>
+            <p>Monitor company transactions, verify pending payments, and track collected revenue.</p>
+        </div>
+        <a href="{{ route('super-admin.billing.payments.create') }}" class="bill-btn primary">
+            <i class="fas fa-plus"></i> Record Payment
+        </a>
+    </header>
+
+    {{-- METRICS — all same colour --}}
+    <section class="bill-metrics" aria-label="Payment summary">
+        <div class="bill-metric">
+            <span class="bill-metric-icon"><i class="fas fa-receipt"></i></span>
+            <div class="bill-metric-body">
+                <span class="bill-metric-label">Total Records</span>
+                <strong class="bill-metric-value">{{ number_format($totalPayments) }}</strong>
+                <span class="bill-metric-note">All recorded transactions</span>
+            </div>
+        </div>
+
+        <div class="bill-metric">
+            <span class="bill-metric-icon"><i class="fas fa-clock"></i></span>
+            <div class="bill-metric-body">
+                <span class="bill-metric-label">Pending</span>
+                <strong class="bill-metric-value">{{ number_format($pendingPayments) }}</strong>
+                <span class="bill-metric-note">Awaiting verification</span>
+            </div>
+        </div>
+
+        <div class="bill-metric">
+            <span class="bill-metric-icon"><i class="fas fa-circle-check"></i></span>
+            <div class="bill-metric-body">
+                <span class="bill-metric-label">Completed</span>
+                <strong class="bill-metric-value">{{ number_format($completedPayments) }}</strong>
+                <span class="bill-metric-note">Successfully verified</span>
+            </div>
+        </div>
+
+        <div class="bill-metric">
+            <span class="bill-metric-icon"><i class="fas fa-wallet"></i></span>
+            <div class="bill-metric-body">
+                <span class="bill-metric-label">Amount Received</span>
+                <strong class="bill-metric-value">{!! $formatPrice($totalReceived) !!}</strong>
+                <span class="bill-metric-note">From completed payments</span>
+            </div>
+        </div>
+    </section>
+
+    {{-- FILTERS --}}
+    <section class="bill-card">
+        <div class="bill-card-head">
             <div>
-                <div class="eyebrow">
-                    <i class="fas fa-university" style="font-size: 10px;"></i>
-                    Billing &amp; Collections
-                </div>
-                <h2>Subscription Payment Records</h2>
-                <p>Monitor company transactions, verify pending payments, and track collected revenue.</p>
-            </div>
-
-            <a href="{{ route('super-admin.billing.payments.create') }}" class="btn-record">
-                <i class="fas fa-plus"></i>
-                Record Payment
-            </a>
-        </div>
-    </div>
-
-    {{-- Metrics --}}
-    <div class="bill-metrics">
-        <div class="bill-metric">
-            <div class="bill-metric-icon total">
-                <i class="fas fa-receipt"></i>
-            </div>
-            <div class="bill-metric-body">
-                <div class="bill-metric-label">Total Records</div>
-                <div class="bill-metric-value">{{ number_format($totalPayments) }}</div>
-                <div class="bill-metric-note">All recorded transactions</div>
-            </div>
-        </div>
-
-        <div class="bill-metric">
-            <div class="bill-metric-icon pending">
-                <i class="fas fa-clock"></i>
-            </div>
-            <div class="bill-metric-body">
-                <div class="bill-metric-label">Pending</div>
-                <div class="bill-metric-value">{{ number_format($pendingPayments) }}</div>
-                <div class="bill-metric-note">Awaiting verification</div>
-            </div>
-        </div>
-
-        <div class="bill-metric">
-            <div class="bill-metric-icon completed">
-                <i class="fas fa-check-circle"></i>
-            </div>
-            <div class="bill-metric-body">
-                <div class="bill-metric-label">Completed</div>
-                <div class="bill-metric-value">{{ number_format($completedPayments) }}</div>
-                <div class="bill-metric-note">Successfully verified</div>
-            </div>
-        </div>
-
-        <div class="bill-metric">
-            <div class="bill-metric-icon revenue">
-                <i class="fas fa-wallet"></i>
-            </div>
-            <div class="bill-metric-body">
-                <div class="bill-metric-label">Amount Received</div>
-                <div class="bill-metric-value">{!! $formatPrice($totalReceived) !!}</div>
-                <div class="bill-metric-note">From completed payments</div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Filters --}}
-    <div class="bill-panel">
-        <div class="bill-panel-header">
-            <div>
-                <h5 class="bill-panel-title">Search &amp; Filter</h5>
-                <p class="bill-panel-subtitle">Find transactions by reference, company, status, method, or date.</p>
+                <h3>Search &amp; Filter</h3>
+                <p>Find transactions by reference, company, status, method, or date.</p>
             </div>
             @if ($activeFilters > 0)
-                <span class="filter-badge">
+                <span class="bill-badge">
                     {{ $activeFilters }} active {{ \Illuminate\Support\Str::plural('filter', $activeFilters) }}
                 </span>
             @endif
         </div>
 
-        <div class="bill-panel-body">
+        <div class="bill-card-body">
             <form method="GET" action="{{ route('super-admin.billing.payments.index') }}">
-                <div class="row g-3">
-                    <div class="col-lg-4 col-md-6">
-                        <label class="filter-label">Search</label>
+                <div class="bill-filters">
+                    <div class="bill-field">
+                        <label for="search">Search</label>
                         <input type="text"
+                               id="search"
                                name="search"
-                               class="form-control"
                                placeholder="Reference, transaction ID, or company"
                                value="{{ request('search') }}">
                     </div>
 
-                    <div class="col-lg-2 col-md-6">
-                        <label class="filter-label">Status</label>
-                        <select name="status" class="form-select">
+                    <div class="bill-field">
+                        <label for="status">Status</label>
+                        <select id="status" name="status">
                             <option value="">All statuses</option>
                             @foreach (['pending', 'completed', 'failed', 'refunded'] as $status)
                                 <option value="{{ $status }}" @selected(request('status') === $status)>
@@ -630,9 +607,9 @@
                         </select>
                     </div>
 
-                    <div class="col-lg-2 col-md-6">
-                        <label class="filter-label">Method</label>
-                        <select name="payment_method" class="form-select">
+                    <div class="bill-field">
+                        <label for="payment_method">Method</label>
+                        <select id="payment_method" name="payment_method">
                             <option value="">All methods</option>
                             @foreach (['cash', 'bank_transfer', 'upi', 'cheque', 'other'] as $method)
                                 <option value="{{ $method }}" @selected(request('payment_method') === $method)>
@@ -642,44 +619,44 @@
                         </select>
                     </div>
 
-                    <div class="col-lg-2 col-md-6">
-                        <label class="filter-label">From</label>
-                        <input type="date" name="from_date" class="form-control" value="{{ request('from_date') }}">
+                    <div class="bill-field">
+                        <label for="from_date">From</label>
+                        <input type="date" id="from_date" name="from_date" value="{{ request('from_date') }}">
                     </div>
 
-                    <div class="col-lg-2 col-md-6">
-                        <label class="filter-label">To</label>
-                        <input type="date" name="to_date" class="form-control" value="{{ request('to_date') }}">
+                    <div class="bill-field">
+                        <label for="to_date">To</label>
+                        <input type="date" id="to_date" name="to_date" value="{{ request('to_date') }}">
                     </div>
+                </div>
 
-                    <div class="col-12 d-flex flex-wrap gap-2 pt-1">
-                        <button type="submit" class="btn btn-apply">
-                            <i class="fas fa-search me-1"></i> Apply filters
-                        </button>
-                        <a href="{{ route('super-admin.billing.payments.index') }}" class="btn-reset">
-                            <i class="fas fa-redo-alt me-1"></i> Reset
-                        </a>
-                    </div>
+                <div class="bill-filter-actions">
+                    <button type="submit" class="bill-btn apply">
+                        <i class="fas fa-search"></i> Apply filters
+                    </button>
+                    <a href="{{ route('super-admin.billing.payments.index') }}" class="bill-btn ghost">
+                        <i class="fas fa-rotate-left"></i> Reset
+                    </a>
                 </div>
             </form>
         </div>
-    </div>
+    </section>
 
-    {{-- Directory --}}
-    <div class="bill-panel">
-        <div class="bill-panel-header">
+    {{-- DIRECTORY --}}
+    <section class="bill-card">
+        <div class="bill-card-head">
             <div>
-                <h5 class="bill-panel-title">Payment directory</h5>
-                <p class="bill-panel-subtitle">Review transactions and process pending verification.</p>
+                <h3>Payment Directory</h3>
+                <p>Review transactions and process pending verification.</p>
             </div>
-            <span class="records-badge">
+            <span class="bill-badge">
                 {{ number_format($payments->total()) }}
                 {{ \Illuminate\Support\Str::plural('record', $payments->total()) }}
             </span>
         </div>
 
-        <div class="table-responsive">
-            <table class="table bill-table mb-0">
+        <div class="bill-scroll" role="region" aria-label="Payment records" tabindex="0">
+            <table class="bill-table">
                 <thead>
                     <tr>
                         <th>Reference</th>
@@ -696,56 +673,56 @@
                     @forelse ($payments as $payment)
                         @php
                             $statusClass = match ($payment->status) {
-                                'completed' => 'status-completed',
-                                'pending'   => 'status-pending',
-                                'failed'    => 'status-failed',
-                                'refunded'  => 'status-refunded',
-                                default     => 'status-default',
+                                'completed' => 'completed',
+                                'pending'   => 'pending',
+                                'failed'    => 'failed',
+                                'refunded'  => 'refunded',
+                                default     => 'default',
                             };
                         @endphp
                         <tr>
                             <td>
-                                <span class="ref-text">{{ $payment->payment_reference ?: 'N/A' }}</span>
+                                <span class="bill-ref">{{ $payment->payment_reference ?: 'N/A' }}</span>
                             </td>
                             <td>
-                                <div class="company-name">
+                                <div class="bill-company">
                                     {{ $payment->subscription?->company?->company_name ?? 'N/A' }}
                                 </div>
-                                <div class="company-plan">
+                                <div class="bill-plan">
                                     {{ $payment->subscription?->plan?->plan_name ?? 'No plan' }}
                                 </div>
                             </td>
                             <td>
-                                <span class="date-text">
+                                <span class="bill-date">
                                     {{ $payment->payment_date?->format('d M Y') ?? 'N/A' }}
                                 </span>
                             </td>
                             <td>
-                                <span class="amount-text">{!! $formatPrice($payment->amount) !!}</span>
+                                <span class="bill-amount">{!! $formatPrice($payment->amount) !!}</span>
                             </td>
                             <td>
-                                <span class="method-badge">
+                                <span class="bill-method">
                                     {{ ucwords(str_replace('_', ' ', $payment->payment_method ?? 'other')) }}
                                 </span>
                             </td>
                             <td>
-                                <span class="txn-text">{{ $payment->transaction_id ?: '—' }}</span>
+                                <span class="bill-txn">{{ $payment->transaction_id ?: '—' }}</span>
                             </td>
                             <td>
-                                <span class="pay-status {{ $statusClass }}">
+                                <span class="bill-status {{ $statusClass }}">
                                     {{ ucfirst($payment->status ?? 'unknown') }}
                                 </span>
                             </td>
                             <td>
                                 @if ($payment->status === 'pending')
-                                    <div class="pay-actions">
+                                    <div class="bill-actions">
                                         <form method="POST"
                                               action="{{ route('super-admin.billing.payments.verify', $payment->id) }}"
                                               onsubmit="return confirm('Verify this payment and mark it as completed?');">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="btn-act btn-verify">
-                                                <i class="fas fa-check me-1"></i> Verify
+                                            <button type="submit" class="bill-act verify">
+                                                <i class="fas fa-check"></i> Verify
                                             </button>
                                         </form>
                                         <form method="POST"
@@ -753,14 +730,14 @@
                                               onsubmit="return confirm('Reject this payment?');">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="btn-act btn-reject">
-                                                <i class="fas fa-times me-1"></i> Reject
+                                            <button type="submit" class="bill-act reject">
+                                                <i class="fas fa-times"></i> Reject
                                             </button>
                                         </form>
                                     </div>
                                 @else
-                                    <span class="act-done">
-                                        <i class="fas fa-lock me-1"></i> Processed
+                                    <span class="bill-done">
+                                        <i class="fas fa-lock"></i> Processed
                                     </span>
                                 @endif
                             </td>
@@ -768,14 +745,14 @@
                     @empty
                         <tr>
                             <td colspan="8" class="bill-empty">
-                                <div class="empty-icon"><i class="fas fa-receipt"></i></div>
-                                <h6>No payment records found</h6>
+                                <i class="fas fa-receipt"></i>
+                                <strong>No payment records found</strong>
                                 <p>
                                     No transactions match your current filters.
                                     Record a subscription payment to start tracking collections.
                                 </p>
-                                <a href="{{ route('super-admin.billing.payments.create') }}" class="btn btn-apply">
-                                    <i class="fas fa-plus me-1"></i> Record Payment
+                                <a href="{{ route('super-admin.billing.payments.create') }}" class="bill-btn apply">
+                                    <i class="fas fa-plus"></i> Record Payment
                                 </a>
                             </td>
                         </tr>
@@ -785,11 +762,11 @@
         </div>
 
         @if ($payments->hasPages())
-            <div class="bill-pagination">
+            <div class="bill-foot">
                 {{ $payments->withQueryString()->links() }}
             </div>
         @endif
-    </div>
+    </section>
 
 </div>
 

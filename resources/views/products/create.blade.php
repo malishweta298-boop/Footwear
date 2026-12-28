@@ -317,55 +317,84 @@
             </div>
         </div>
 
-        {{-- PRICING --}}
-        <div class="zap-card">
-            <div class="zap-section-title">
-                <span class="zap-title-ico"><i class="fas fa-tags"></i></span> Product Pricing &amp; GST
-            </div>
+{{-- PRICING & GST --}}
+<div class="zap-card">
+    <div class="zap-section-title">
+        <span class="zap-title-ico"><i class="fas fa-tags"></i></span>
+        Product Pricing &amp; GST
+    </div>
 
-            <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label>Purchase Price <span class="required">*</span></label>
-                    <input type="number" name="default_purchase_price"
-                           class="form-control" min="0" step="0.01"
-                           value="{{ old('default_purchase_price', 0) }}" required>
-                </div>
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <label>Purchase Price <span class="required">*</span></label>
+            <input type="number" name="default_purchase_price"
+                   class="form-control" min="0" step="0.01"
+                   value="{{ old('default_purchase_price', 0) }}" required>
+        </div>
 
-                <div class="col-md-3 mb-3">
-                    <label>Retail Selling Price <span class="required">*</span></label>
-                    <input type="number" name="default_selling_price"
-                           class="form-control" min="0" step="0.01"
-                           value="{{ old('default_selling_price', 0) }}" required>
-                </div>
+        <div class="col-md-3 mb-3">
+            <label>Retail Selling Price <span class="required">*</span></label>
+            <input type="number" name="default_selling_price"
+                   class="form-control" min="0" step="0.01"
+                   value="{{ old('default_selling_price', 0) }}" required>
+        </div>
 
-                <div class="col-md-3 mb-3">
-                    <label>Wholesale Selling Price <span class="required">*</span></label>
-                    <input type="number" name="wholesale_selling_price"
-                           class="form-control" min="0" step="0.01"
-                           value="{{ old('wholesale_selling_price', 0) }}" required>
-                </div>
+        <div class="col-md-3 mb-3">
+            <label>Wholesale Selling Price <span class="required">*</span></label>
+            <input type="number" name="wholesale_selling_price"
+                   class="form-control" min="0" step="0.01"
+                   value="{{ old('wholesale_selling_price', 0) }}" required>
+        </div>
 
-                <div class="col-md-3 mb-3">
-                    <label>MRP <span class="required">*</span></label>
-                    <input type="number" name="default_mrp"
-                           class="form-control" min="0" step="0.01"
-                           value="{{ old('default_mrp', 0) }}" required>
-                </div>
+        <div class="col-md-3 mb-3">
+            <label>MRP <span class="required">*</span></label>
+            <input type="number" name="default_mrp"
+                   class="form-control" min="0" step="0.01"
+                   value="{{ old('default_mrp', 0) }}" required>
+        </div>
 
-                <div class="col-md-3 mb-3">
-                    <label>GST Rate (%) <span class="required">*</span></label>
-                    <select name="gst_rate" class="form-select" required>
-                        <option value="">Select GST Rate</option>
-                        @foreach([0,5,12,18,28] as $rate)
-                            <option value="{{ $rate }}"
-                                @selected((string)old('gst_rate') === (string)$rate)>
-                                {{ $rate }}%
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+        <div class="col-md-6 mb-3">
+            <label>HSN Code <span class="required">*</span></label>
+            <select name="hsn_code_id" id="hsnCodeSelect"
+                    class="form-select" required>
+                <option value="">Select HSN Code</option>
+                @foreach($hsnCodes as $hsn)
+                    <option value="{{ $hsn->id }}"
+                            data-tax-rate="{{ $hsn->taxRate->tax_percentage }}"
+                            @selected(old('hsn_code_id') == $hsn->id)>
+                        {{ $hsn->hsn_code }} - {{ $hsn->description }}
+                        ({{ $hsn->taxRate->tax_percentage }}%)
+                    </option>
+                @endforeach
+            </select>
+            <div class="help-text">
+                GST rate is linked to the selected HSN code.
             </div>
         </div>
+
+        <div class="col-md-6 mb-3">
+            <label>GST Rate (%)</label>
+            <input type="text" id="gstRateDisplay"
+                   class="form-control" value="0.00%" readonly>
+            <input type="hidden" name="gst_rate" id="gstRate"
+                   value="{{ old('gst_rate', 0) }}">
+            <div class="help-text">
+                Automatically populated from HSN Tax Configuration.
+            </div>
+        </div>
+    </div>
+
+    @if($hsnCodes->isEmpty())
+        <div class="zap-note">
+            <i class="fas fa-circle-info"></i>
+            <span>
+                No active HSN codes with active tax rates are available.
+                Add an HSN code and tax rate in GST Management before creating this product.
+            </span>
+        </div>
+    @endif
+</div>
+
 
         {{-- PRODUCT IMAGE --}}
         <div class="zap-card">
@@ -601,6 +630,21 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+const hsnCodeSelect = document.getElementById('hsnCodeSelect');
+const gstRate = document.getElementById('gstRate');
+const gstRateDisplay = document.getElementById('gstRateDisplay');
+
+function updateGstRate() {
+    const selectedOption = hsnCodeSelect.selectedOptions[0];
+    const rate = selectedOption?.dataset.taxRate ?? '0';
+
+    gstRate.value = rate;
+    gstRateDisplay.value = Number(rate).toFixed(2) + '%';
+}
+
+hsnCodeSelect.addEventListener('change', updateGstRate);
+updateGstRate();
     const container = document.getElementById('variantContainer');
     const addButton = document.getElementById('addVariant');
     const hasVariants = document.getElementById('hasVariants');

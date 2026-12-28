@@ -1,57 +1,63 @@
-
 @extends('super-admin.layouts.app')
 
 @section('title', 'Plan Features')
-@section('page-heading', 'Module Access Control')
+@section('page-heading', 'Plan Features')
 @section('page-description', 'Manage module entitlements across subscription plans.')
 
-@section('content')
-
-@php
-    $totalPlans = $plans->count();
-    $activePlans = $plans->where('status', 'active')->count();
-    $inactivePlans = $plans->where('status', 'inactive')->count();
-    $totalAssignedModules = $plans->sum('modules_count');
-    $averageModules = $totalPlans > 0
-        ? round($totalAssignedModules / $totalPlans, 1)
-        : 0;
-@endphp
-
+@push('styles')
 <style>
+    /* =========================================================
+       ZAPCODEX — PLAN FEATURES
+       Locked theme · sidebar #255267
+    ========================================================= */
     .pfi {
-        --navy: #12294A;
-        --blue: #24507F;
-        --accent: #5E8FC5;
-        --border: #E2EAF3;
-        --muted: #73839A;
-        color: var(--navy);
+        --side: #255267;
+        --side-dark: #1C4152;
+        --side-soft: #2E6178;
+        --pill: #CFE6F4;
+        --soft: #EEF6FB;
+        --text: #16374F;
+        --muted: #5B7586;
+        --line: #DBE8F0;
+        --ok: #247352;
+        --bad: #B5423F;
+        --shadow: 0 10px 28px -18px rgba(37, 82, 103, 0.35);
+        --f-head: 'Outfit', system-ui, sans-serif;
+        --f-body: 'DM Sans', system-ui, sans-serif;
+
+        display: grid;
+        gap: 18px;
+        min-width: 0;
+        color: var(--text);
+        font-family: var(--f-body);
     }
 
-    .pfi * {
-        box-sizing: border-box;
-    }
+    .pfi *,
+    .pfi *::before,
+    .pfi *::after { box-sizing: border-box; }
 
+    /* ---------- HEADER ---------- */
     .pfi-hero {
-        background: linear-gradient(115deg, #102440 0%, #17375C 55%, #24507F 100%);
-        border-radius: 17px;
-        padding: 28px 30px;
-        color: white;
-        margin-bottom: 20px;
         position: relative;
         overflow: hidden;
+        padding: 22px 24px;
+        border-radius: 16px;
+        background: linear-gradient(125deg, var(--side) 0%, var(--side-soft) 100%);
+        color: #fff;
+        box-shadow: var(--shadow);
     }
 
-    .pfi-hero:after {
+    .pfi-hero::after {
         content: "";
         position: absolute;
         width: 240px;
         height: 240px;
-        border: 1px solid rgba(255,255,255,.10);
+        border: 1px solid rgba(255, 255, 255, 0.10);
         border-radius: 50%;
         right: -65px;
         top: -135px;
-        box-shadow: 0 0 0 30px rgba(255,255,255,.025),
-                    0 0 0 60px rgba(255,255,255,.02);
+        box-shadow: 0 0 0 30px rgba(255, 255, 255, 0.025),
+                    0 0 0 60px rgba(255, 255, 255, 0.02);
     }
 
     .pfi-hero-content {
@@ -64,50 +70,55 @@
     }
 
     .pfi-eyebrow {
-        color: #B9D0EA;
+        margin-bottom: 9px;
+        color: rgba(255, 255, 255, 0.72);
+        font-family: var(--f-head);
         font-size: 10px;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 1.3px;
-        margin-bottom: 9px;
     }
 
     .pfi-hero h2 {
+        margin: 0 0 8px;
+        font-family: var(--f-head);
         font-size: 25px;
         font-weight: 800;
-        margin: 0 0 8px;
+        letter-spacing: -0.02em;
     }
 
     .pfi-hero p {
-        color: #DCE8F4;
-        font-size: 12px;
         margin: 0;
         max-width: 610px;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 12px;
+        line-height: 1.6;
     }
 
     .pfi-hero-tag {
-        background: rgba(255,255,255,.12);
-        border: 1px solid rgba(255,255,255,.22);
-        border-radius: 9px;
         padding: 11px 15px;
-        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
         font-size: 10px;
         font-weight: 800;
         white-space: nowrap;
     }
 
+    /* ---------- METRICS ---------- */
     .pfi-metrics {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 13px;
-        margin-bottom: 20px;
+        gap: 14px;
     }
 
     .pfi-metric {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 12px;
         padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: var(--shadow);
     }
 
     .pfi-metric-top {
@@ -122,79 +133,86 @@
         font-size: 10px;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: .55px;
+        letter-spacing: 0.55px;
     }
 
     .pfi-metric-icon {
-        height: 34px;
-        width: 34px;
-        border-radius: 9px;
-        background: #EAF1FA;
-        color: var(--blue);
         display: grid;
         place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--pill);
+        color: var(--side);
         font-size: 13px;
     }
 
     .pfi-metric-value {
+        color: var(--side);
+        font-family: var(--f-head);
         font-size: 24px;
         font-weight: 800;
         line-height: 1.2;
     }
 
     .pfi-metric-note {
+        margin-top: 5px;
         color: var(--muted);
         font-size: 10px;
-        margin-top: 5px;
     }
 
+    /* ---------- DIRECTORY CARD ---------- */
     .pfi-directory {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 14px;
         overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: var(--shadow);
     }
 
     .pfi-directory-header {
-        padding: 20px 23px;
-        border-bottom: 1px solid var(--border);
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 15px;
+        padding: 20px 23px;
+        border-bottom: 1px solid var(--line);
     }
 
     .pfi-directory-header h4 {
+        margin: 0 0 5px;
+        color: var(--text);
+        font-family: var(--f-head);
         font-size: 15px;
         font-weight: 800;
-        margin: 0 0 5px;
     }
 
     .pfi-directory-header p {
+        margin: 0;
         color: var(--muted);
         font-size: 11px;
-        margin: 0;
     }
 
     .pfi-count {
-        background: #EAF1FA;
-        color: var(--blue);
-        border-radius: 7px;
         padding: 7px 11px;
+        border-radius: 7px;
+        background: var(--pill);
+        color: var(--side);
         font-size: 10px;
         font-weight: 800;
         white-space: nowrap;
     }
 
+    /* ---------- TOOLBAR ---------- */
     .pfi-toolbar {
-        padding: 13px 21px;
-        background: #FAFCFE;
-        border-bottom: 1px solid var(--border);
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
         flex-wrap: wrap;
+        padding: 13px 21px;
+        border-bottom: 1px solid var(--line);
+        background: #F8FBFD;
     }
 
     .pfi-search {
@@ -207,25 +225,25 @@
         position: absolute;
         left: 12px;
         top: 11px;
-        color: #8495A9;
+        color: var(--muted);
         font-size: 12px;
     }
 
     .pfi-search input {
         width: 100%;
         height: 36px;
-        border: 1px solid #DCE5F0;
-        border-radius: 8px;
         padding: 0 12px 0 34px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
         outline: none;
-        color: var(--navy);
+        background: #fff;
+        color: var(--text);
         font-size: 11px;
-        background: white;
     }
 
     .pfi-search input:focus {
-        border-color: #8DB2DA;
-        box-shadow: 0 0 0 3px rgba(94,143,197,.10);
+        border-color: var(--side);
+        box-shadow: 0 0 0 3px rgba(37, 82, 103, 0.12);
     }
 
     .pfi-filters {
@@ -236,35 +254,41 @@
 
     .pfi-filter {
         height: 36px;
-        border: 1px solid #DCE5F0;
-        background: white;
-        border-radius: 8px;
         padding: 0 11px;
-        color: #526780;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        background: #fff;
+        color: var(--text);
         font-size: 10px;
         font-weight: 700;
-        outline: none;
     }
 
+    .pfi-filter:focus {
+        border-color: var(--side);
+        box-shadow: 0 0 0 3px rgba(37, 82, 103, 0.12);
+    }
+
+    /* ---------- PLAN CARDS ---------- */
     .pfi-plan-grid {
-        padding: 21px;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 15px;
+        padding: 21px;
     }
 
     .pfi-plan {
-        border: 1px solid var(--border);
-        border-radius: 13px;
-        padding: 19px;
-        background: #fff;
-        transition: .2s ease;
         min-width: 0;
+        padding: 19px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
 
     .pfi-plan:hover {
-        border-color: #A5BFDC;
-        box-shadow: 0 8px 24px rgba(18,41,74,.06);
+        border-color: #B8D4E0;
+        box-shadow: 0 12px 24px -14px rgba(37, 82, 103, 0.28);
         transform: translateY(-2px);
     }
 
@@ -283,29 +307,31 @@
     }
 
     .pfi-plan-icon {
+        display: grid;
+        place-items: center;
         width: 42px;
         height: 42px;
         flex-shrink: 0;
         border-radius: 11px;
-        background: #EAF1FA;
-        color: var(--blue);
-        display: grid;
-        place-items: center;
+        background: var(--pill);
+        color: var(--side);
         font-size: 16px;
     }
 
     .pfi-plan-name {
-        font-size: 15px;
-        font-weight: 800;
         margin: 0 0 4px;
         overflow-wrap: anywhere;
+        color: var(--text);
+        font-family: var(--f-head);
+        font-size: 15px;
+        font-weight: 800;
     }
 
     .pfi-plan-code {
         color: var(--muted);
         font-size: 10px;
         font-weight: 700;
-        letter-spacing: .5px;
+        letter-spacing: 0.5px;
     }
 
     .pfi-status {
@@ -318,24 +344,25 @@
     }
 
     .pfi-status.active {
-        background: #E8F6EF;
-        color: #187348;
+        background: #E4F3EC;
+        color: var(--ok);
     }
 
     .pfi-status.inactive {
-        background: #FFF3E4;
-        color: #9A5A17;
+        background: #FBEAE9;
+        color: var(--bad);
     }
 
+    /* ---------- PRICE ---------- */
     .pfi-price {
-        margin: 17px 0;
-        padding: 14px;
-        border-radius: 10px;
-        background: #F5F8FC;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
+        margin: 17px 0;
+        padding: 14px;
+        border-radius: 10px;
+        background: var(--soft);
     }
 
     .pfi-price-label {
@@ -345,9 +372,10 @@
     }
 
     .pfi-price-value {
+        color: var(--side);
+        font-family: var(--f-head);
         font-size: 19px;
         font-weight: 800;
-        color: var(--navy);
     }
 
     .pfi-price-period {
@@ -355,6 +383,7 @@
         font-size: 9px;
     }
 
+    /* ---------- CAPACITY ---------- */
     .pfi-capacity {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -363,25 +392,28 @@
     }
 
     .pfi-capacity-item {
-        border: 1px solid #EDF1F6;
-        border-radius: 8px;
         padding: 10px 11px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
     }
 
     .pfi-capacity-item small {
         display: block;
+        margin-bottom: 5px;
         color: var(--muted);
         font-size: 9px;
-        text-transform: uppercase;
         font-weight: 800;
-        margin-bottom: 5px;
+        text-transform: uppercase;
     }
 
     .pfi-capacity-item strong {
+        color: var(--text);
         font-size: 14px;
         font-weight: 800;
     }
 
+    /* ---------- MODULES ---------- */
     .pfi-modules-heading {
         display: flex;
         justify-content: space-between;
@@ -391,17 +423,18 @@
     }
 
     .pfi-modules-heading strong {
+        color: var(--text);
         font-size: 10px;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: .45px;
+        letter-spacing: 0.45px;
     }
 
     .pfi-module-count {
-        color: var(--blue);
-        background: #EAF1FA;
         padding: 5px 8px;
         border-radius: 6px;
+        background: var(--pill);
+        color: var(--side);
         font-size: 9px;
         font-weight: 800;
         white-space: nowrap;
@@ -418,34 +451,35 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        background: #F4F7FB;
-        border: 1px solid #E6EDF5;
-        border-radius: 6px;
         padding: 6px 8px;
-        color: #385779;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--soft);
+        color: var(--side);
         font-size: 9px;
         font-weight: 700;
     }
 
     .pfi-module-chip i {
-        color: #4B8A6B;
+        color: var(--ok);
         font-size: 8px;
     }
 
     .pfi-no-modules {
-        color: #9AA8B8;
-        font-size: 10px;
         padding: 7px 0;
+        color: var(--muted);
+        font-size: 10px;
     }
 
+    /* ---------- CARD FOOTER ---------- */
     .pfi-card-footer {
-        border-top: 1px solid #EDF1F6;
-        margin-top: 17px;
-        padding-top: 14px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 10px;
+        margin-top: 17px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
     }
 
     .pfi-footer-note {
@@ -458,40 +492,48 @@
         justify-content: center;
         align-items: center;
         gap: 7px;
-        background: var(--navy);
-        color: white !important;
-        border-radius: 7px;
         padding: 9px 12px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--side);
+        color: #fff !important;
         font-size: 10px;
         font-weight: 800;
         text-decoration: none !important;
         white-space: nowrap;
+        transition: background 0.2s ease;
     }
 
     .pfi-configure:hover {
-        background: var(--blue);
+        background: var(--side-dark);
+        color: #fff;
     }
 
+    /* ---------- EMPTY STATES ---------- */
     .pfi-empty {
         grid-column: 1 / -1;
-        text-align: center;
         padding: 55px 20px;
+        text-align: center;
         color: var(--muted);
     }
 
     .pfi-empty i {
-        font-size: 32px;
-        color: #A8BBD1;
         margin-bottom: 14px;
+        color: var(--side);
+        font-size: 32px;
+        opacity: 0.35;
     }
 
     .pfi-empty h5 {
-        color: var(--navy);
-        font-weight: 800;
+        margin: 0 0 6px;
+        color: var(--text);
+        font-family: var(--f-head);
         font-size: 15px;
+        font-weight: 800;
     }
 
     .pfi-empty p {
+        margin-bottom: 14px;
         font-size: 11px;
     }
 
@@ -503,62 +545,44 @@
         font-size: 12px;
     }
 
-    @media(max-width: 1000px) {
-        .pfi-metrics {
-            grid-template-columns: repeat(2, 1fr);
-        }
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 1000px) {
+        .pfi-metrics { grid-template-columns: repeat(2, 1fr); }
     }
 
-    @media(max-width: 767px) {
-        .pfi-plan-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .pfi-hero-content {
-            align-items: flex-start;
-            flex-direction: column;
-        }
-
-        .pfi-toolbar {
-            align-items: stretch;
-            flex-direction: column;
-        }
-
-        .pfi-search {
-            width: 100%;
-        }
-
-        .pfi-filters {
-            width: 100%;
-        }
-
-        .pfi-filter {
-            flex: 1;
-        }
+    @media (max-width: 767px) {
+        .pfi-plan-grid { grid-template-columns: 1fr; }
+        .pfi-hero-content { align-items: flex-start; flex-direction: column; }
+        .pfi-toolbar { align-items: stretch; flex-direction: column; }
+        .pfi-search { width: 100%; }
+        .pfi-filters { width: 100%; }
+        .pfi-filter { flex: 1; }
     }
 
-    @media(max-width: 480px) {
-        .pfi-metrics {
-            grid-template-columns: 1fr 1fr;
-        }
-
-        .pfi-metric {
-            padding: 12px;
-        }
-
-        .pfi-metric-value {
-            font-size: 20px;
-        }
-
-        .pfi-directory-header {
-            align-items: flex-start;
-            flex-direction: column;
-        }
+    @media (max-width: 480px) {
+        .pfi-metrics { grid-template-columns: 1fr 1fr; }
+        .pfi-metric { padding: 12px; }
+        .pfi-metric-value { font-size: 20px; }
+        .pfi-directory-header { align-items: flex-start; flex-direction: column; }
     }
 </style>
+@endpush
+
+@section('content')
+
+@php
+    $totalPlans = $plans->count();
+    $activePlans = $plans->where('status', 'active')->count();
+    $inactivePlans = $plans->where('status', 'inactive')->count();
+    $totalAssignedModules = $plans->sum('modules_count');
+    $averageModules = $totalPlans > 0
+        ? round($totalAssignedModules / $totalPlans, 1)
+        : 0;
+@endphp
 
 <div class="pfi">
 
+    {{-- HEADER --}}
     <section class="pfi-hero">
         <div class="pfi-hero-content">
             <div>
@@ -577,6 +601,7 @@
         </div>
     </section>
 
+    {{-- METRICS --}}
     <section class="pfi-metrics">
 
         <div class="pfi-metric">
@@ -617,6 +642,7 @@
 
     </section>
 
+    {{-- DIRECTORY --}}
     <section class="pfi-directory">
 
         <div class="pfi-directory-header">
@@ -765,6 +791,9 @@
 
 </div>
 
+@endsection
+
+@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -773,6 +802,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const moduleFilter = document.getElementById('moduleFilter');
     const cards = document.querySelectorAll('.pfi-plan');
     const noResults = document.getElementById('noResults');
+
+    if (!search || !status || !moduleFilter) return;
 
     function filterPlans() {
 
@@ -814,5 +845,4 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
-
-@endsection
+@endpush

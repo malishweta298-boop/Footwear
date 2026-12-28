@@ -362,11 +362,29 @@
                                 </div>
                             </td>
 
-                            {{-- Category --}}
-                            <td>{{ $product->category->category_name ?? '—' }}</td>
+{{-- Category --}}
+<td>
+    @if($product->category)
+        <span class="zap-badge is-info">
+            <i class="fas fa-layer-group"></i>
+            {{ $product->category->category_name }}
+        </span>
+    @else
+        <span class="text-muted">Not assigned</span>
+    @endif
+</td>
 
-                            {{-- Brand --}}
-                            <td>{{ $product->brand->brand_name ?? '—' }}</td>
+{{-- Brand --}}
+<td>
+    @if($product->brand)
+        <span class="zap-badge is-muted">
+            <i class="fas fa-tag"></i>
+            {{ $product->brand->brand_name }}
+        </span>
+    @else
+        <span class="text-muted">Not assigned</span>
+    @endif
+</td>
 
                             {{-- Gender and Type --}}
                             <td>

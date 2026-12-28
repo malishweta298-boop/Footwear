@@ -1,17 +1,10 @@
 @extends('super-admin.layouts.app')
 
 @section('title', 'Dashboard')
-
 @section('page-heading', 'Super Admin Dashboard')
-
 @section('page-description', 'Central platform management and overview.')
 
 @php
-    /* =====================================================
-       DYNAMIC DATA
-       Every lookup is wrapped so a missing table, column or
-       model can never break the dashboard.
-    ===================================================== */
     $safe = function (callable $callback, $default = null) {
         try {
             return $callback();
@@ -25,7 +18,7 @@
     $hour      = (int) now()->format('G');
     $greeting  = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 
-    /* ---------- Companies ---------- */
+    /* ---------- COMPANY DATA ---------- */
     $companyClass = \App\Models\Company::class;
     $companyReady = class_exists($companyClass);
 
@@ -34,71 +27,67 @@
         false
     );
 
-    $totalCompanies  = $companyReady ? $safe(fn () => $companyClass::count(), 0) : 0;
-    $activeCompanies = $hasActiveColumn ? $safe(fn () => $companyClass::where('is_active', 1)->count(), 0) : null;
+    $totalCompanies  = 0;
+    $activeCompanies = null;
+
+    if ($companyReady) {
+        $agg = $safe(function () use ($companyClass, $hasActiveColumn) {
+            $q = $companyClass::query();
+            return $hasActiveColumn
+                ? $q->selectRaw('COUNT(*) as total, SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')->first()
+                : $q->selectRaw('COUNT(*) as total')->first();
+        });
+
+        $totalCompanies  = (int) ($agg->total ?? 0);
+        $activeCompanies = $hasActiveColumn ? (int) ($agg->active ?? 0) : null;
+    }
+
     $inactiveCompanies = $hasActiveColumn ? max(0, $totalCompanies - $activeCompanies) : null;
-
-    $newThisMonth = $companyReady
-        ? $safe(fn () => $companyClass::where('created_at', '>=', now()->startOfMonth())->count(), 0)
-        : 0;
-
-    $newLastMonth = $companyReady
-        ? $safe(fn () => $companyClass::whereBetween('created_at', [
-            now()->subMonthNoOverflow()->startOfMonth(),
-            now()->subMonthNoOverflow()->endOfMonth(),
-        ])->count(), 0)
-        : 0;
-
-    $monthChange = $newThisMonth - $newLastMonth;
+    $activeRate        = ($hasActiveColumn && $totalCompanies > 0) ? round($activeCompanies / $totalCompanies * 100) : null;
 
     $recentCompanies = $companyReady
-        ? $safe(fn () => $companyClass::latest()->take(6)->get(), collect())
+        ? $safe(fn () => $companyClass::latest()->take(7)->get(), collect())
         : collect();
 
-    /* ---------- Registrations: last 6 months ---------- */
-    $registrationDates = $companyReady
-        ? $safe(
+    /* ---------- REGISTRATIONS: LAST 6 MONTHS ---------- */
+    $registrationCounts = $companyReady
+        ? collect($safe(
             fn () => $companyClass::where('created_at', '>=', now()->subMonths(5)->startOfMonth())->pluck('created_at'),
             collect()
-        )
+        ))->map(fn ($d) => \Carbon\Carbon::parse($d)->format('Y-m'))->countBy()
         : collect();
-
-    $registrationCounts = collect($registrationDates)
-        ->map(fn ($date) => \Carbon\Carbon::parse($date)->format('Y-m'))
-        ->countBy();
 
     $months = collect(range(5, 0))->map(function ($ago) use ($registrationCounts) {
         $date = now()->subMonthsNoOverflow($ago);
-
         return [
             'label' => $date->format('M'),
-            'full'  => $date->format('F Y'),
             'count' => (int) ($registrationCounts[$date->format('Y-m')] ?? 0),
         ];
     });
 
-    $chartMax = max(1, $months->max('count'));
+    $newThisMonth = $months->last()['count'];
+    $newLastMonth = $months->slice(-2, 1)->first()['count'] ?? 0;
+    $monthChange  = $newThisMonth - $newLastMonth;
+    $sparkMax     = max(1, $months->max('count'));
 
-    /* ---------- System health ---------- */
+    /* ---------- SYSTEM HEALTH ---------- */
     $dbConnected = $safe(fn () => (bool) \Illuminate\Support\Facades\DB::connection()->getPdo(), false);
     $dbName      = $safe(fn () => \Illuminate\Support\Facades\DB::connection()->getDatabaseName(), '—');
-    $dbDriver    = config('database.default');
+    $dbDriver    = strtoupper(config('database.default') ?? '—');
 
     $diskTotal = @disk_total_space(base_path()) ?: 0;
     $diskFree  = @disk_free_space(base_path()) ?: 0;
     $diskUsed  = max(0, $diskTotal - $diskFree);
-    $diskPct   = $diskTotal > 0 ? round(($diskUsed / $diskTotal) * 100) : 0;
+    $diskPct   = $diskTotal > 0 ? round($diskUsed / $diskTotal * 100) : 0;
 
     $formatBytes = function ($bytes) {
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
         $i = 0;
         $bytes = (float) $bytes;
-
         while ($bytes >= 1024 && $i < count($units) - 1) {
             $bytes /= 1024;
             $i++;
         }
-
         return number_format($bytes, $i > 1 ? 1 : 0) . ' ' . $units[$i];
     };
 
@@ -106,550 +95,1104 @@
     $debugOn     = (bool) config('app.debug');
     $debugRisk   = $debugOn && app()->isProduction();
 
-    /* ---------- Module shortcuts ---------- */
-    $modules = [
+    /* ---------- KPI DEFINITIONS ---------- */
+    $kpis = [
         [
-            'title' => 'Company Management',
-            'text'  => 'Register and manage footwear companies on the platform.',
+            'label' => 'Registered Companies',
+            'value' => number_format($totalCompanies),
             'icon'  => 'fa-building',
-            'url'   => route('super-admin.companies.index'),
-            'meta'  => $totalCompanies . ' ' . \Illuminate\Support\Str::plural('company', $totalCompanies),
+            'note'  => 'Total platform registrations',
         ],
         [
-            'title' => 'Subscription Management',
-            'text'  => 'Manage company plans and subscription status.',
-            'icon'  => 'fa-credit-card',
-            'url'   => null,
+            'label' => 'Active Companies',
+            'value' => $activeCompanies !== null ? number_format($activeCompanies) : '—',
+            'icon'  => 'fa-circle-check',
+            'note'  => $inactiveCompanies !== null ? number_format($inactiveCompanies) . ' inactive' : 'Status unavailable',
+            'chip'  => $activeRate !== null ? $activeRate . '% active' : null,
         ],
         [
-            'title' => 'Database Management',
-            'text'  => 'Manage company database connections and status.',
+            'label' => 'New This Month',
+            'value' => number_format($newThisMonth),
+            'icon'  => 'fa-user-plus',
+            'note'  => 'Last month: ' . number_format($newLastMonth),
+            'chip'  => $monthChange !== 0 ? ($monthChange > 0 ? '+' : '−') . abs($monthChange) : null,
+            'down'  => $monthChange < 0,
+            'spark' => true,
+        ],
+        [
+            'label' => 'Central Database',
+            'value' => $dbConnected ? 'Connected' : 'Offline',
             'icon'  => 'fa-database',
-            'url'   => null,
-        ],
-        [
-            'title' => 'System Settings',
-            'text'  => 'Configure central platform settings.',
-            'icon'  => 'fa-gear',
-            'url'   => route('super-admin.settings.index'),
-            'meta'  => 'Branding & preferences',
-        ],
-        [
-            'title' => 'System Monitoring',
-            'text'  => 'View platform-wide company and system information.',
-            'icon'  => 'fa-chart-line',
-            'url'   => null,
-        ],
-        [
-            'title' => 'Backup Management',
-            'text'  => 'Manage central platform backup information.',
-            'icon'  => 'fa-cloud-arrow-up',
-            'url'   => null,
+            'note'  => $dbDriver . ' · ' . $dbName,
+            'state' => $dbConnected ? 'online' : 'offline',
         ],
     ];
 @endphp
 
 @push('styles')
 <style>
-    .sa { color:var(--navy-2); }
+/* =========================================================
+   ZAPCODEX — SUPER ADMIN DASHBOARD
+   Locked to layout: --sidebar #255267 · active pill #CFE6F4
+========================================================= */
 
-    /* ---------- Hero ---------- */
-    .sa .sa-hero {
-        position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between;
-        flex-wrap:wrap; gap:18px; padding:1.7rem 2rem; margin-bottom:1.3rem; border-radius:28px;
-        background:linear-gradient(135deg,#DCE8F4 0%,#A9C5E6 100%);
+.sa-dashboard {
+    --c-sidebar: #255267;
+    --c-sidebar-soft: #2E6178;
+    --c-navy: #12294A;
+    --c-navy2: #17375C;
+    --c-royal: #24507F;
+    --c-blue: #3F73AD;
+    --c-sky: #8DB2DA;
+    --c-sky-md: #B9D0EA;
+    --c-sky-lt: #DCE8F4;
+    --c-pill: #CFE6F4;
+    --c-active-text: #16374F;
+    --c-mist: #EEF4FB;
+    --c-muted: #5F7592;
+    --c-line: rgba(141, 178, 218, 0.35);
+    --c-ok: #2E8B63;
+    --c-bad: #C0524F;
+    --c-warn: #9A6A12;
+    --shadow: 0 12px 28px -20px rgba(18, 41, 74, 0.55);
+
+    color: var(--c-navy2);
+    font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+.sa-dashboard *,
+.sa-dashboard *::before,
+.sa-dashboard *::after { box-sizing: border-box; }
+
+.sa-dashboard h2,
+.sa-dashboard h4 {
+    font-family: 'Outfit', system-ui, sans-serif;
+}
+
+/* ---------- HEADER ---------- */
+.sa-dashboard .sd-header {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 26px 30px;
+    border-radius: 18px;
+    background: linear-gradient(125deg, var(--c-sidebar) 0%, var(--c-sidebar-soft) 45%, var(--c-royal) 100%);
+    color: #fff;
+    box-shadow: 0 20px 36px -24px rgba(37, 82, 103, 0.7);
+}
+
+.sa-dashboard .sd-header::before {
+    content: "";
+    position: absolute;
+    top: -120px;
+    right: -60px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(185, 208, 234, 0.28), transparent 70%);
+    pointer-events: none;
+}
+
+.sa-dashboard .sd-header > * { position: relative; }
+
+.sa-dashboard .sd-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.sa-dashboard .sd-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--c-sky-lt);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.sa-dashboard .sd-pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5BD39B;
+    box-shadow: 0 0 0 0 rgba(91, 211, 155, 0.55);
+    animation: sdPulse 2s infinite;
+}
+
+.sa-dashboard .sd-pulse.bad {
+    background: #F08A87;
+    animation: none;
+}
+
+@keyframes sdPulse {
+    70%  { box-shadow: 0 0 0 7px rgba(91, 211, 155, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(91, 211, 155, 0); }
+}
+
+.sa-dashboard .sd-header h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.sa-dashboard .sd-header p {
+    margin: 6px 0 0;
+    color: var(--c-sky-md);
+    font-size: 13px;
+}
+
+.sa-dashboard .sd-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.sa-dashboard .sd-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.sa-dashboard .sd-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.sa-dashboard .sd-btn.solid {
+    border-color: var(--c-pill);
+    background: var(--c-pill);
+    color: var(--c-active-text);
+}
+
+.sa-dashboard .sd-btn.solid:hover {
+    background: #fff;
+    color: var(--c-navy);
+}
+
+/* ---------- KPI ROW ---------- */
+.sa-dashboard .sd-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.sa-dashboard .sd-kpi {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    padding: 18px 18px 18px 20px;
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sa-dashboard .sd-kpi::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 18px;
+    bottom: 18px;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: var(--c-sidebar);
+}
+
+.sa-dashboard .sd-kpi:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -20px rgba(18, 41, 74, 0.45);
+}
+
+.sa-dashboard .sd-kpi-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 12px;
+    background: var(--c-pill);
+    color: var(--c-sidebar);
+    font-size: 16px;
+}
+
+.sa-dashboard .sd-kpi-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.sa-dashboard .sd-kpi-label {
+    display: block;
+    color: var(--c-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.sa-dashboard .sd-kpi-value {
+    display: block;
+    margin: 4px 0 3px;
+    color: var(--c-navy);
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.05;
+}
+
+.sa-dashboard .sd-kpi-value.online  { color: var(--c-ok);  font-size: 20px; }
+.sa-dashboard .sd-kpi-value.offline { color: var(--c-bad); font-size: 20px; }
+
+.sa-dashboard .sd-kpi-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    color: var(--c-muted);
+    font-size: 11px;
+}
+
+.sa-dashboard .sd-trend {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #E6F4EE;
+    color: var(--c-ok);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.sa-dashboard .sd-trend.down {
+    background: #FBECEB;
+    color: var(--c-bad);
+}
+
+.sa-dashboard .sd-spark {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 32px;
+    align-self: flex-end;
+}
+
+.sa-dashboard .sd-spark i {
+    display: block;
+    width: 5px;
+    min-height: 3px;
+    border-radius: 3px;
+    background: var(--c-sky-md);
+}
+
+.sa-dashboard .sd-spark i:last-child {
+    background: var(--c-sidebar);
+}
+
+/* ---------- LAYOUT ---------- */
+.sa-dashboard .sd-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.85fr);
+    gap: 18px;
+    margin-top: 20px;
+    align-items: start;
+}
+
+.sa-dashboard .sd-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.sa-dashboard .sd-panel {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--shadow);
+}
+
+.sa-dashboard .sd-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #EDF2F8;
+    background: #F8FBFD;
+}
+
+.sa-dashboard .sd-panel-head h4 {
+    margin: 0 0 2px;
+    color: var(--c-navy);
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+.sa-dashboard .sd-panel-head p {
+    margin: 0;
+    color: var(--c-muted);
+    font-size: 11.5px;
+}
+
+.sa-dashboard .sd-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--c-mist);
+    color: var(--c-royal);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sa-dashboard .sd-link:hover {
+    background: var(--c-sidebar);
+    color: #fff;
+}
+
+.sa-dashboard .sd-panel-body {
+    padding: 18px 20px 20px;
+}
+
+/* ---------- CHARTS ---------- */
+.sa-dashboard .sd-chart-area {
+    position: relative;
+    width: 100%;
+    height: 240px;
+}
+
+.sa-dashboard .sd-donut-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    margin: 4px auto 0;
+}
+
+.sa-dashboard .sd-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.sa-dashboard .sd-donut-center strong {
+    color: var(--c-navy);
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.sa-dashboard .sd-donut-center span {
+    margin-top: 4px;
+    color: var(--c-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.sa-dashboard .sd-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.sa-dashboard .sd-legend-item {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--c-mist);
+}
+
+.sa-dashboard .sd-legend-item span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--c-muted);
+    font-size: 11px;
+}
+
+.sa-dashboard .sd-legend-item strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--c-navy);
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 18px;
+}
+
+.sa-dashboard .sd-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.sa-dashboard .sd-dot.active   { background: var(--c-sidebar); }
+.sa-dashboard .sd-dot.inactive { background: var(--c-sky); }
+
+.sa-dashboard .sd-note {
+    display: block;
+    margin-top: 10px;
+    color: var(--c-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+/* ---------- TABLE ---------- */
+.sa-dashboard .sd-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.sa-dashboard .sd-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.sa-dashboard .sd-table thead th {
+    padding: 12px 18px;
+    background: #F5F9FD;
+    border-bottom: 1px solid #E3ECF6;
+    color: var(--c-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.sa-dashboard .sd-table tbody td {
+    padding: 13px 18px;
+    border-bottom: 1px solid #EDF2F8;
+    color: var(--c-muted);
+    vertical-align: middle;
+}
+
+.sa-dashboard .sd-table tbody tr:last-child td { border-bottom: 0; }
+.sa-dashboard .sd-table tbody tr { transition: background 0.15s ease; }
+.sa-dashboard .sd-table tbody tr:hover { background: #F7FBFD; }
+
+.sa-dashboard .sd-company {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--c-navy);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.sa-dashboard a.sd-company:hover {
+    color: var(--c-sidebar);
+}
+
+.sa-dashboard .sd-avatar {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, var(--c-sky), var(--c-blue));
+    color: #fff;
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sa-dashboard .sd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.sa-dashboard .sd-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.sa-dashboard .sd-badge.active   { background: #E6F4EE; color: var(--c-ok); }
+.sa-dashboard .sd-badge.inactive { background: #FBECEB; color: var(--c-bad); }
+
+.sa-dashboard .sd-go {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--c-blue);
+    font-size: 11px;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sa-dashboard .sd-table tbody tr:hover .sd-go {
+    background: var(--c-sidebar);
+    color: #fff;
+}
+
+.sa-dashboard .sd-empty {
+    padding: 36px 20px !important;
+    text-align: center;
+}
+
+.sa-dashboard .sd-empty i {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--c-sky);
+    font-size: 24px;
+}
+
+/* ---------- INFRASTRUCTURE ---------- */
+.sa-dashboard .sd-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 20px 4px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #E6F4EE, #F2FAF6);
+}
+
+.sa-dashboard .sd-status.bad {
+    background: linear-gradient(120deg, #FBECEB, #FDF5F4);
+}
+
+.sa-dashboard .sd-status-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--c-ok);
+}
+
+.sa-dashboard .sd-status.bad .sd-status-icon {
+    color: var(--c-bad);
+}
+
+.sa-dashboard .sd-status strong {
+    display: block;
+    color: var(--c-navy);
+    font-size: 13px;
+}
+
+.sa-dashboard .sd-status small {
+    color: var(--c-muted);
+    font-size: 11px;
+}
+
+.sa-dashboard .sd-rows {
+    padding: 6px 20px 4px;
+}
+
+.sa-dashboard .sd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid #EDF2F8;
+    font-size: 12.5px;
+}
+
+.sa-dashboard .sd-row:last-child { border-bottom: 0; }
+.sa-dashboard .sd-row > span { color: var(--c-muted); }
+
+.sa-dashboard .sd-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.sa-dashboard .sd-tag {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--c-mist);
+    color: var(--c-royal);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sa-dashboard .sd-tag.warn { background: #FFF4E1; color: var(--c-warn); }
+.sa-dashboard .sd-tag.ok   { background: #E6F4EE; color: var(--c-ok); }
+
+.sa-dashboard .sd-disk {
+    padding: 8px 20px 18px;
+}
+
+.sa-dashboard .sd-disk-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+}
+
+.sa-dashboard .sd-disk-head span   { color: var(--c-muted); }
+.sa-dashboard .sd-disk-head strong { color: var(--c-navy); }
+
+.sa-dashboard .sd-track {
+    height: 8px;
+    margin-top: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--c-mist);
+}
+
+.sa-dashboard .sd-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--c-blue), var(--c-sidebar));
+}
+
+.sa-dashboard .sd-fill.high {
+    background: linear-gradient(90deg, #E0A25E, #C9782F);
+}
+
+.sa-dashboard .sd-disk-note {
+    margin-top: 7px;
+    color: var(--c-muted);
+    font-size: 11px;
+}
+
+.sa-dashboard .sd-warning {
+    display: flex;
+    gap: 10px;
+    margin: 0 20px 18px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #FFF4E1;
+    color: var(--c-warn);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 1250px) {
+    .sa-dashboard .sd-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .sa .sa-hero::before {
-        content:""; position:absolute; right:-70px; top:-120px; width:340px; height:340px; border-radius:50%;
-        background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(255,255,255,.2));
+}
+
+@media (max-width: 1050px) {
+    .sa-dashboard .sd-grid {
+        grid-template-columns: 1fr;
     }
-    .sa .sa-hero::after {
-        content:""; position:absolute; left:42%; bottom:-140px; width:220px; height:220px; border-radius:50%;
-        background:rgba(255,255,255,.3);
+}
+
+@media (max-width: 700px) {
+    .sa-dashboard .sd-header {
+        padding: 20px;
+        border-radius: 14px;
     }
-    .sa .sa-hero > * { position:relative; z-index:1; }
-    .sa .sa-hero-main { display:flex; align-items:center; gap:18px; }
-    .sa .sa-hero-ico {
-        width:64px; height:64px; flex:none; display:grid; place-items:center; border-radius:22px;
-        background:#fff; color:var(--blue); font-size:1.6rem; box-shadow:0 12px 22px -14px rgba(18,41,74,.6);
+    .sa-dashboard .sd-header h2 { font-size: 21px; }
+    .sa-dashboard .sd-kpis { grid-template-columns: 1fr; }
+    .sa-dashboard .sd-panel-head,
+    .sa-dashboard .sd-panel-body,
+    .sa-dashboard .sd-rows,
+    .sa-dashboard .sd-disk {
+        padding-left: 16px;
+        padding-right: 16px;
     }
-    .sa .sa-crumb { margin:0 0 4px; font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--royal); }
-    .sa .sa-hero-title { margin:0 0 4px; font-family:var(--f-head); font-weight:700; letter-spacing:-.02em; font-size:clamp(1.4rem,2.4vw,2rem); color:var(--navy); line-height:1.1; }
-    .sa .sa-hero-sub { margin:0; font-size:13.5px; color:#34527A; max-width:520px; }
-    .sa .sa-hero-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-
-    /* ---------- Buttons ---------- */
-    .sa .sa-btn {
-        display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 22px; border:0; border-radius:999px;
-        font:700 13.5px var(--f-body); cursor:pointer;
-        transition:transform .2s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+    .sa-dashboard .sd-status,
+    .sa-dashboard .sd-warning {
+        margin-left: 16px;
+        margin-right: 16px;
     }
-    .sa .sa-btn:hover { transform:translateY(-2px); }
-    .sa .sa-btn:focus-visible { outline:2px solid var(--royal); outline-offset:3px; }
-    .sa .sa-btn.is-primary { background:linear-gradient(145deg,var(--blue),var(--royal)); color:#fff; box-shadow:0 12px 22px -14px rgba(36,80,127,.9); }
-    .sa .sa-btn.is-primary:hover { color:#fff; box-shadow:0 16px 26px -14px rgba(36,80,127,1); }
-    .sa .sa-btn.is-white { background:#fff; color:var(--royal); box-shadow:0 10px 20px -14px rgba(18,41,74,.6); }
-    .sa .sa-btn.is-white:hover { background:var(--royal); color:#fff; }
-
-    /* ---------- Card ---------- */
-    .sa .sa-card {
-        background:#fff; border-radius:26px; overflow:hidden;
-        box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
+    .sa-dashboard .sd-table thead th,
+    .sa-dashboard .sd-table tbody td {
+        padding-left: 14px;
+        padding-right: 14px;
     }
-    .sa .sa-card-head {
-        display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
-        padding:18px 24px; border-bottom:1px solid var(--line);
-    }
-    .sa .sa-card-title { margin:0; display:flex; align-items:center; gap:10px; font-family:var(--f-head); font-size:1.12rem; font-weight:700; color:var(--navy); }
-    .sa .sa-title-ico { width:34px; height:34px; display:inline-grid; place-items:center; border-radius:11px; background:var(--sky-lt); color:var(--blue); font-size:.9rem; }
-    .sa .sa-head-sub { display:block; margin-top:2px; font-family:var(--f-body); font-size:12.5px; font-weight:500; color:var(--muted); }
-    .sa .sa-card-body { padding:22px 24px; }
-    .sa .sa-section { margin-bottom:1.3rem; }
-    .sa .sa-pill { padding:6px 14px; border-radius:999px; background:var(--sky-lt); color:var(--royal); font-size:11.5px; font-weight:700; white-space:nowrap; }
-    .sa .sa-link { font-size:12.5px; font-weight:700; color:var(--royal); }
-    .sa .sa-link:hover { color:var(--blue); }
+}
 
-    /* ---------- KPI cards ---------- */
-    .sa .sa-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:1.3rem; }
-    .sa .sa-kpi .sa-card-body { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 22px; }
-    .sa .sa-kpi-label { margin:0 0 6px; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-    .sa .sa-kpi-value { margin:0 0 6px; font-family:var(--f-head); font-size:1.8rem; font-weight:700; letter-spacing:-.01em; color:var(--navy); line-height:1.1; }
-    .sa .sa-kpi-value.is-ok { color:var(--ok); }
-    .sa .sa-kpi-value.is-bad { color:var(--bad); }
-    .sa .sa-kpi-value.is-sm { font-size:1.25rem; }
-    .sa .sa-kpi-note { font-size:12.5px; color:var(--muted); }
-    .sa .sa-trend { display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:700; }
-    .sa .sa-trend.is-up { background:var(--ok-soft); color:var(--ok); }
-    .sa .sa-trend.is-down { background:var(--bad-soft); color:var(--bad); }
-    .sa .sa-trend.is-flat { background:var(--mist); color:var(--muted); }
-    .sa .sa-kpi-ico { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:15px; background:var(--sky-lt); color:var(--blue); font-size:1.05rem; }
-    .sa .sa-kpi-ico.is-ok { background:var(--ok-soft); color:var(--ok); }
-    .sa .sa-kpi-ico.is-bad { background:var(--bad-soft); color:var(--bad); }
-    .sa .sa-kpi-ico.is-warn { background:var(--warn-soft); color:var(--warn); }
-
-    /* ---------- Layout rows ---------- */
-    .sa .sa-row { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:16px; margin-bottom:1.3rem; }
-
-    /* ---------- Bar chart ---------- */
-    .sa .sa-chart { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; align-items:end; height:210px; padding-top:8px; }
-    .sa .sa-bar-col { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:8px; }
-    .sa .sa-bar-value { font-size:12px; font-weight:700; color:var(--navy); }
-    .sa .sa-bar-track { width:100%; max-width:56px; flex:1; display:flex; align-items:flex-end; border-radius:14px; background:var(--mist); overflow:hidden; }
-    .sa .sa-bar { width:100%; min-height:6px; border-radius:14px; background:linear-gradient(180deg,var(--sky),var(--blue)); transition:height .5s ease; }
-    .sa .sa-bar.is-current { background:linear-gradient(180deg,var(--blue),var(--royal)); }
-    .sa .sa-bar-label { font-size:11.5px; font-weight:700; letter-spacing:.04em; color:var(--muted); text-transform:uppercase; }
-
-    /* ---------- Health list ---------- */
-    .sa .sa-health { list-style:none; margin:0; padding:0; }
-    .sa .sa-health li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px dashed var(--line); font-size:13.5px; }
-    .sa .sa-health li:last-child { border-bottom:0; padding-bottom:0; }
-    .sa .sa-health li:first-child { padding-top:0; }
-    .sa .sa-health span.k { display:flex; align-items:center; gap:10px; color:var(--muted); font-weight:500; }
-    .sa .sa-health span.k i { width:18px; text-align:center; color:var(--blue); }
-    .sa .sa-health strong { font-weight:700; color:var(--navy); text-align:right; overflow-wrap:anywhere; }
-
-    .sa .sa-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
-    .sa .sa-badge.has-dot::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
-    .sa .sa-badge.is-active { background:var(--ok-soft); color:var(--ok); }
-    .sa .sa-badge.is-inactive { background:var(--bad-soft); color:var(--bad); }
-    .sa .sa-badge.is-warn { background:var(--warn-soft); color:var(--warn); }
-    .sa .sa-badge.is-info { background:var(--sky-lt); color:var(--royal); }
-    .sa .sa-badge.is-muted { background:var(--mist); color:var(--muted); }
-
-    .sa .sa-meter { margin-top:6px; height:8px; border-radius:999px; background:var(--mist); overflow:hidden; }
-    .sa .sa-meter span { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--sky),var(--blue)); }
-    .sa .sa-meter span.is-high { background:linear-gradient(90deg,#E0A94F,var(--bad)); }
-    .sa .sa-meter-note { margin-top:6px; font-size:12px; color:var(--muted); }
-
-    .sa .sa-alert { display:flex; gap:10px; align-items:flex-start; margin-top:16px; padding:12px 14px; border-radius:16px; background:var(--bad-soft); color:var(--bad); font-size:12.5px; font-weight:600; line-height:1.5; }
-
-    /* ---------- Table ---------- */
-    .sa .sa-table-wrap { overflow-x:auto; }
-    .sa table.sa-table { width:100%; border-collapse:collapse; }
-    .sa .sa-table thead th {
-        padding:14px 22px; background:var(--mist); border-bottom:1px solid var(--line); color:var(--muted);
-        font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; text-align:left;
-    }
-    .sa .sa-table td { padding:14px 22px; border-bottom:1px solid rgba(141,178,218,.22); vertical-align:middle; font-size:14px; color:var(--navy-2); }
-    .sa .sa-table tbody tr:last-child td { border-bottom:0; }
-    .sa .sa-table tbody tr:hover td { background:var(--mist); color:var(--navy-2); }
-    .sa .sa-company { display:flex; align-items:center; gap:12px; min-width:200px; }
-    .sa .sa-company-logo {
-        position:relative; width:40px; height:40px; flex:none; border-radius:13px; overflow:hidden;
-        display:grid; place-items:center; background:var(--sky-lt); color:var(--blue);
-        font-family:var(--f-head); font-weight:700; font-size:15px;
-    }
-    .sa .sa-company-logo img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#fff; }
-    .sa .sa-company strong { display:block; color:var(--navy); font-weight:700; line-height:1.25; }
-    .sa .sa-company small { color:var(--muted); font-size:12px; }
-
-    .sa .sa-empty { padding:44px 20px; text-align:center; color:var(--muted); }
-    .sa .sa-empty i { display:block; margin-bottom:12px; font-size:34px; color:var(--sky); }
-    .sa .sa-empty h6 { margin:0 0 4px; font-family:var(--f-head); font-size:1.05rem; font-weight:700; color:var(--navy); }
-
-    /* ---------- Modules ---------- */
-    .sa .sa-modules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-    .sa .sa-module {
-        position:relative; display:flex; flex-direction:column; gap:6px; min-height:158px; padding:22px;
-        border-radius:24px; background:#fff; color:var(--navy-2);
-        box-shadow:0 1px 0 rgba(18,41,74,.06), 0 14px 34px -24px rgba(18,41,74,.55);
-        transition:transform .2s ease, box-shadow .2s ease;
-    }
-    .sa a.sa-module:hover { transform:translateY(-4px); box-shadow:0 22px 34px -22px rgba(18,41,74,.6); }
-    .sa a.sa-module:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
-    .sa .sa-module-ico { width:46px; height:46px; display:grid; place-items:center; margin-bottom:8px; border-radius:15px; background:var(--sky-lt); color:var(--blue); font-size:1.1rem; transition:background .2s ease, color .2s ease; }
-    .sa a.sa-module:hover .sa-module-ico { background:var(--royal); color:#fff; }
-    .sa .sa-module h3 { margin:0; font-family:var(--f-head); font-size:1.02rem; font-weight:700; color:var(--navy); }
-    .sa .sa-module p { margin:0; font-size:12.5px; line-height:1.55; color:var(--muted); }
-    .sa .sa-module-foot { margin-top:auto; padding-top:8px; display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:700; color:var(--royal); }
-    .sa .sa-module.is-soon { opacity:.78; }
-    .sa .sa-module .sa-soon { position:absolute; top:18px; right:18px; padding:3px 10px; border-radius:999px; background:var(--mist); color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-
-    .sa .sa-heading { margin:1.6rem 0 1rem; font-family:var(--f-head); font-size:1.2rem; font-weight:700; color:var(--navy); }
-
-    /* ---------- Responsive ---------- */
-    @media (max-width:1199.98px) {
-        .sa .sa-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
-        .sa .sa-row { grid-template-columns:1fr; }
-        .sa .sa-modules { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    }
-    @media (max-width:575.98px) {
-        .sa .sa-hero { padding:1.2rem; }
-        .sa .sa-kpis, .sa .sa-modules { grid-template-columns:1fr; }
-        .sa .sa-chart { gap:8px; }
-    }
-    @media (prefers-reduced-motion:reduce) {
-        .sa .sa-btn, .sa .sa-module, .sa .sa-bar { transition:none; }
-        .sa .sa-btn:hover, .sa a.sa-module:hover { transform:none; }
-    }
+@media (prefers-reduced-motion: reduce) {
+    .sa-dashboard .sd-pulse { animation: none; }
+    .sa-dashboard .sd-kpi,
+    .sa-dashboard .sd-btn { transition: none; }
+    .sa-dashboard .sd-kpi:hover,
+    .sa-dashboard .sd-btn:hover { transform: none; }
+}
 </style>
 @endpush
 
 @section('content')
+<div class="sa-dashboard">
 
-<div class="sa">
-
-    {{-- ===================== HERO ===================== --}}
-    <section class="sa-hero">
-        <div class="sa-hero-main">
-            <div class="sa-hero-ico"><i class="fas fa-shield-halved"></i></div>
-            <div>
-                <p class="sa-crumb">{{ now()->format('l, d F Y') }}</p>
-                <h2 class="sa-hero-title">{{ $greeting }}, {{ $firstName }}!</h2>
-                <p class="sa-hero-sub">
-                    Manage companies, subscriptions and platform infrastructure from one central place.
-                </p>
+    {{-- HEADER --}}
+    <section class="sd-header">
+        <div>
+            <div class="sd-meta">
+                <span class="sd-chip">
+                    <i class="fas fa-calendar-day"></i>
+                    {{ now()->format('l, d M Y') }}
+                </span>
+                <span class="sd-chip">
+                    <span class="sd-pulse {{ $dbConnected ? '' : 'bad' }}"></span>
+                    {{ $dbConnected ? 'All systems operational' : 'Attention required' }}
+                </span>
             </div>
+            <h2>{{ $greeting }}, {{ $firstName }}</h2>
+            <p>Company registrations and platform health at a glance.</p>
         </div>
 
-        <div class="sa-hero-actions">
-            <a href="{{ route('super-admin.companies.index') }}" class="sa-btn is-primary">
-                <i class="fas fa-building"></i> Manage Companies
+        <div class="sd-actions">
+            <a href="{{ route('super-admin.companies.index') }}" class="sd-btn solid">
+                <i class="fas fa-building"></i> Company Directory
             </a>
-
-            <a href="{{ route('super-admin.settings.index') }}" class="sa-btn is-white">
-                <i class="fas fa-gear"></i> System Settings
+            <a href="{{ route('super-admin.settings.index') }}" class="sd-btn">
+                <i class="fas fa-gear"></i> Platform Settings
             </a>
         </div>
     </section>
 
-    {{-- ===================== KPI CARDS ===================== --}}
-    <section class="sa-kpis">
-
-        <div class="sa-card sa-kpi">
-            <div class="sa-card-body">
-                <div>
-                    <p class="sa-kpi-label">Total Companies</p>
-                    <h3 class="sa-kpi-value">{{ number_format($totalCompanies) }}</h3>
-                    <span class="sa-kpi-note">Registered on the platform</span>
-                </div>
-                <span class="sa-kpi-ico"><i class="fas fa-building"></i></span>
-            </div>
-        </div>
-
-        <div class="sa-card sa-kpi">
-            <div class="sa-card-body">
-                <div>
-                    <p class="sa-kpi-label">Active Companies</p>
-                    <h3 class="sa-kpi-value is-ok">
-                        {{ $activeCompanies !== null ? number_format($activeCompanies) : '—' }}
-                    </h3>
-                    <span class="sa-kpi-note">
-                        @if($inactiveCompanies !== null)
-                            {{ number_format($inactiveCompanies) }} inactive
-                        @else
-                            Status tracking not enabled
+    {{-- KPIs --}}
+    <section class="sd-kpis">
+        @foreach($kpis as $kpi)
+            <div class="sd-kpi">
+                <span class="sd-kpi-icon"><i class="fas {{ $kpi['icon'] }}"></i></span>
+                <div class="sd-kpi-body">
+                    <span class="sd-kpi-label">{{ $kpi['label'] }}</span>
+                    <strong class="sd-kpi-value {{ $kpi['state'] ?? '' }}">{{ $kpi['value'] }}</strong>
+                    <span class="sd-kpi-note">
+                        {{ $kpi['note'] }}
+                        @if(!empty($kpi['chip']))
+                            <span class="sd-trend {{ !empty($kpi['down']) ? 'down' : '' }}">{{ $kpi['chip'] }}</span>
                         @endif
                     </span>
                 </div>
-                <span class="sa-kpi-ico is-ok"><i class="fas fa-circle-check"></i></span>
+                @if(!empty($kpi['spark']))
+                    <div class="sd-spark" aria-hidden="true">
+                        @foreach($months as $m)
+                            <i style="height:{{ max(10, round($m['count'] / $sparkMax * 100)) }}%"></i>
+                        @endforeach
+                    </div>
+                @endif
             </div>
-        </div>
-
-        <div class="sa-card sa-kpi">
-            <div class="sa-card-body">
-                <div>
-                    <p class="sa-kpi-label">New This Month</p>
-                    <h3 class="sa-kpi-value">{{ number_format($newThisMonth) }}</h3>
-
-                    @if($monthChange > 0)
-                        <span class="sa-trend is-up"><i class="fas fa-arrow-trend-up"></i> +{{ $monthChange }} vs last month</span>
-                    @elseif($monthChange < 0)
-                        <span class="sa-trend is-down"><i class="fas fa-arrow-trend-down"></i> {{ $monthChange }} vs last month</span>
-                    @else
-                        <span class="sa-trend is-flat"><i class="fas fa-minus"></i> Same as last month</span>
-                    @endif
-                </div>
-                <span class="sa-kpi-ico"><i class="fas fa-user-plus"></i></span>
-            </div>
-        </div>
-
-        <div class="sa-card sa-kpi">
-            <div class="sa-card-body">
-                <div>
-                    <p class="sa-kpi-label">Database</p>
-                    <h3 class="sa-kpi-value is-sm {{ $dbConnected ? 'is-ok' : 'is-bad' }}">
-                        {{ $dbConnected ? 'Connected' : 'Offline' }}
-                    </h3>
-                    <span class="sa-kpi-note">{{ strtoupper($dbDriver) }} · {{ $dbName }}</span>
-                </div>
-                <span class="sa-kpi-ico {{ $dbConnected ? 'is-ok' : 'is-bad' }}"><i class="fas fa-database"></i></span>
-            </div>
-        </div>
-
+        @endforeach
     </section>
 
-    {{-- ===================== CHART + HEALTH ===================== --}}
-    <section class="sa-row">
+    {{-- MAIN GRID --}}
+    <section class="sd-grid">
 
-        <div class="sa-card">
-            <div class="sa-card-head">
-                <h3 class="sa-card-title">
-                    <span class="sa-title-ico"><i class="fas fa-chart-column"></i></span>
-                    <span>
-                        Company Registrations
-                        <span class="sa-head-sub">New companies added in the last 6 months</span>
-                    </span>
-                </h3>
-                <span class="sa-pill">{{ $months->sum('count') }} in 6 months</span>
-            </div>
+        <div class="sd-col">
 
-            <div class="sa-card-body">
-                <div class="sa-chart" role="img" aria-label="Company registrations per month">
-                    @foreach($months as $month)
-                        <div class="sa-bar-col" title="{{ $month['full'] }}: {{ $month['count'] }}">
-                            <span class="sa-bar-value">{{ $month['count'] }}</span>
-
-                            <div class="sa-bar-track">
-                                <div class="sa-bar {{ $loop->last ? 'is-current' : '' }}"
-                                     style="height:{{ max(3, round(($month['count'] / $chartMax) * 100)) }}%;"></div>
-                            </div>
-
-                            <span class="sa-bar-label">{{ $month['label'] }}</span>
-                        </div>
-                    @endforeach
+            <div class="sd-panel">
+                <div class="sd-panel-head">
+                    <div>
+                        <h4>Registration Trends</h4>
+                        <p>New companies per month · last six months</p>
+                    </div>
+                </div>
+                <div class="sd-panel-body">
+                    <div class="sd-chart-area">
+                        <canvas id="saRegistrationChart"></canvas>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="sa-card">
-            <div class="sa-card-head">
-                <h3 class="sa-card-title">
-                    <span class="sa-title-ico"><i class="fas fa-heart-pulse"></i></span>
-                    System Health
-                </h3>
-
-                <span class="sa-badge has-dot {{ $dbConnected ? 'is-active' : 'is-inactive' }}">
-                    {{ $dbConnected ? 'Operational' : 'Attention' }}
-                </span>
+            <div class="sd-panel">
+                <div class="sd-panel-head">
+                    <div>
+                        <h4>Recent Companies</h4>
+                        <p>Latest registrations on the platform</p>
+                    </div>
+                    <a href="{{ route('super-admin.companies.index') }}" class="sd-link">
+                        View all <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="sd-table-wrap">
+                    <table class="sd-table">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Registered</th>
+                                <th>Status</th>
+                                <th style="width:52px"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($recentCompanies as $company)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('super-admin.companies.index') }}" class="sd-company">
+                                            <span class="sd-avatar">
+                                                {{ mb_strtoupper(mb_substr($company->name ?? '?', 0, 1)) }}
+                                            </span>
+                                            {{ $company->name ?? 'Unnamed Company' }}
+                                        </a>
+                                    </td>
+                                    <td>{{ $company->created_at?->format('d M Y') ?? '—' }}</td>
+                                    <td>
+                                        @if($hasActiveColumn)
+                                            <span class="sd-badge {{ $company->is_active ? 'active' : 'inactive' }}">
+                                                {{ $company->is_active ? 'Active' : 'Inactive' }}
+                                            </span>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <a href="{{ route('super-admin.companies.index') }}"
+                                           class="sd-go" aria-label="Manage company">
+                                            <i class="fas fa-chevron-right"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="sd-empty">
+                                        <i class="fas fa-building-circle-xmark"></i>
+                                        No company registrations yet.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
-            <div class="sa-card-body">
-                <ul class="sa-health">
-                    <li>
-                        <span class="k"><i class="fas fa-database"></i> Database</span>
-                        <span class="sa-badge has-dot {{ $dbConnected ? 'is-active' : 'is-inactive' }}">
-                            {{ $dbConnected ? 'Connected' : 'Offline' }}
-                        </span>
-                    </li>
+        </div>
 
-                    <li>
-                        <span class="k"><i class="fas fa-server"></i> Environment</span>
-                        <span class="sa-badge {{ $environment === 'production' ? 'is-info' : 'is-warn' }}">
-                            {{ ucfirst($environment) }}
-                        </span>
-                    </li>
+        <aside class="sd-col">
 
-                    <li>
-                        <span class="k"><i class="fa-brands fa-php"></i> PHP</span>
-                        <strong>{{ PHP_VERSION }}</strong>
-                    </li>
+            <div class="sd-panel">
+                <div class="sd-panel-head">
+                    <div>
+                        <h4>Company Status</h4>
+                        <p>Active vs inactive</p>
+                    </div>
+                </div>
+                <div class="sd-panel-body">
+                    <div class="sd-donut-wrap">
+                        <canvas id="saCompanyChart"></canvas>
+                        <div class="sd-donut-center">
+                            <strong>{{ number_format($totalCompanies) }}</strong>
+                            <span>Total</span>
+                        </div>
+                    </div>
+                    <div class="sd-legend">
+                        <div class="sd-legend-item">
+                            <span><i class="sd-dot active"></i> Active</span>
+                            <strong>{{ $activeCompanies !== null ? number_format($activeCompanies) : '—' }}</strong>
+                        </div>
+                        <div class="sd-legend-item">
+                            <span><i class="sd-dot inactive"></i> Inactive</span>
+                            <strong>{{ $inactiveCompanies !== null ? number_format($inactiveCompanies) : '—' }}</strong>
+                        </div>
+                    </div>
+                    @if(!$hasActiveColumn)
+                        <small class="sd-note">Status column is unavailable.</small>
+                    @endif
+                </div>
+            </div>
 
-                    <li>
-                        <span class="k"><i class="fa-brands fa-laravel"></i> Laravel</span>
-                        <strong>{{ app()->version() }}</strong>
-                    </li>
+            <div class="sd-panel">
+                <div class="sd-panel-head">
+                    <div>
+                        <h4>Infrastructure</h4>
+                        <p>Central application environment</p>
+                    </div>
+                </div>
 
-                    <li>
-                        <span class="k"><i class="fas fa-clock"></i> Server Time</span>
-                        <strong>{{ now()->format('h:i A') }} · {{ config('app.timezone') }}</strong>
-                    </li>
-                </ul>
+                <div class="sd-status {{ $dbConnected ? '' : 'bad' }}">
+                    <span class="sd-status-icon">
+                        <i class="fas {{ $dbConnected ? 'fa-check' : 'fa-exclamation' }}"></i>
+                    </span>
+                    <div>
+                        <strong>{{ $dbConnected ? 'System Operational' : 'Attention Required' }}</strong>
+                        <small>
+                            {{ $dbConnected ? 'Database connection is available.' : 'Database connection is unavailable.' }}
+                        </small>
+                    </div>
+                </div>
+
+                <div class="sd-rows">
+                    <div class="sd-row">
+                        <span>Environment</span>
+                        <div class="sd-tags">
+                            <span class="sd-tag">{{ ucfirst($environment) }}</span>
+                        </div>
+                    </div>
+                    <div class="sd-row">
+                        <span>Runtime</span>
+                        <div class="sd-tags">
+                            <span class="sd-tag">PHP {{ PHP_VERSION }}</span>
+                            <span class="sd-tag">Laravel {{ app()->version() }}</span>
+                        </div>
+                    </div>
+                    <div class="sd-row">
+                        <span>Debug mode</span>
+                        <div class="sd-tags">
+                            <span class="sd-tag {{ $debugOn ? 'warn' : 'ok' }}">
+                                {{ $debugOn ? 'Enabled' : 'Disabled' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
 
                 @if($diskTotal > 0)
-                    <div style="margin-top:18px;">
-                        <div class="sa-health" style="display:flex;justify-content:space-between;font-size:13.5px;">
-                            <span style="color:var(--muted);font-weight:500;">
-                                <i class="fas fa-hard-drive" style="color:var(--blue);width:18px;"></i> Storage
-                            </span>
-                            <strong style="color:var(--navy);">{{ $diskPct }}% used</strong>
+                    <div class="sd-disk">
+                        <div class="sd-disk-head">
+                            <span>Server disk usage</span>
+                            <strong>{{ $diskPct }}%</strong>
                         </div>
-
-                        <div class="sa-meter">
-                            <span class="{{ $diskPct >= 85 ? 'is-high' : '' }}" style="width:{{ $diskPct }}%;"></span>
+                        <div class="sd-track">
+                            <div class="sd-fill {{ $diskPct >= 85 ? 'high' : '' }}"
+                                 style="width:{{ min(100, $diskPct) }}%"></div>
                         </div>
-
-                        <div class="sa-meter-note">
-                            {{ $formatBytes($diskUsed) }} of {{ $formatBytes($diskTotal) }} ·
-                            {{ $formatBytes($diskFree) }} free
+                        <div class="sd-disk-note">
+                            {{ $formatBytes($diskUsed) }} of {{ $formatBytes($diskTotal) }} used
                         </div>
                     </div>
                 @endif
 
                 @if($debugRisk)
-                    <div class="sa-alert">
-                        <i class="fas fa-triangle-exclamation" style="margin-top:2px;"></i>
-                        <span>APP_DEBUG is turned on in production. Turn it off to avoid exposing sensitive errors.</span>
+                    <div class="sd-warning">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <span>Debug mode is enabled in production. Review the application configuration.</span>
                     </div>
                 @endif
             </div>
-        </div>
 
+        </aside>
     </section>
-
-    {{-- ===================== RECENT COMPANIES ===================== --}}
-    <section class="sa-card sa-section">
-        <div class="sa-card-head">
-            <h3 class="sa-card-title">
-                <span class="sa-title-ico"><i class="fas fa-building"></i></span>
-                <span>
-                    Recently Added Companies
-                    <span class="sa-head-sub">The latest companies registered on the platform</span>
-                </span>
-            </h3>
-
-            <a href="{{ route('super-admin.companies.index') }}" class="sa-link">
-                View all <i class="fas fa-arrow-right"></i>
-            </a>
-        </div>
-
-        @if($recentCompanies->count())
-            <div class="sa-table-wrap">
-                <table class="sa-table">
-                    <thead>
-                        <tr>
-                            <th>Company</th>
-                            <th>Contact</th>
-                            <th>Location</th>
-                            <th>Registered</th>
-                            @if($hasActiveColumn)
-                                <th>Status</th>
-                            @endif
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach($recentCompanies as $company)
-                            <tr>
-                                <td>
-                                    <div class="sa-company">
-                                        <span class="sa-company-logo">
-                                            {{ mb_strtoupper(mb_substr($company->name ?? '?', 0, 1)) }}
-                                            @if(!empty($company->logo))
-                                                <img src="{{ asset('storage/' . $company->logo) }}" alt="" loading="lazy"
-                                                     onerror="this.remove()">
-                                            @endif
-                                        </span>
-
-                                        <div>
-                                            <strong>{{ $company->name ?? '—' }}</strong>
-                                            @if(!empty($company->gst_number))
-                                                <small>GST: {{ $company->gst_number }}</small>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </td>
-
-                                <td>
-                                    {{ $company->phone ?? '—' }}
-                                    @if(!empty($company->email))
-                                        <div style="font-size:12px;color:var(--muted);">{{ $company->email }}</div>
-                                    @endif
-                                </td>
-
-                                <td>{{ collect([$company->city ?? null, $company->state ?? null])->filter()->implode(', ') ?: '—' }}</td>
-
-                                <td style="white-space:nowrap;">
-                                    {{ $company->created_at?->format('d M Y') ?? '—' }}
-                                    @if($company->created_at)
-                                        <div style="font-size:12px;color:var(--muted);">{{ $company->created_at->diffForHumans() }}</div>
-                                    @endif
-                                </td>
-
-                                @if($hasActiveColumn)
-                                    <td>
-                                        @if($company->is_active)
-                                            <span class="sa-badge has-dot is-active">Active</span>
-                                        @else
-                                            <span class="sa-badge has-dot is-inactive">Inactive</span>
-                                        @endif
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @else
-            <div class="sa-empty">
-                <i class="fas fa-building"></i>
-                <h6>No companies yet</h6>
-                <p style="margin:0 0 14px;">Companies you register will appear here.</p>
-
-                <a href="{{ route('super-admin.companies.index') }}" class="sa-btn is-primary">
-                    <i class="fas fa-plus"></i> Go to Company Management
-                </a>
-            </div>
-        @endif
-    </section>
-
-    {{-- ===================== PLATFORM MODULES ===================== --}}
-    <h2 class="sa-heading">Platform Management</h2>
-
-    <section class="sa-modules">
-        @foreach($modules as $module)
-            @if($module['url'])
-                <a href="{{ $module['url'] }}" class="sa-module">
-                    <span class="sa-module-ico"><i class="fas {{ $module['icon'] }}"></i></span>
-                    <h3>{{ $module['title'] }}</h3>
-                    <p>{{ $module['text'] }}</p>
-
-                    <div class="sa-module-foot">
-                        <span>{{ $module['meta'] ?? 'Open module' }}</span>
-                        <i class="fas fa-arrow-right"></i>
-                    </div>
-                </a>
-            @else
-                <div class="sa-module is-soon">
-                    <span class="sa-soon">Coming soon</span>
-                    <span class="sa-module-ico"><i class="fas {{ $module['icon'] }}"></i></span>
-                    <h3>{{ $module['title'] }}</h3>
-                    <p>{{ $module['text'] }}</p>
-                </div>
-            @endif
-        @endforeach
-    </section>
-
 </div>
-
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js could not be loaded.');
+        return;
+    }
+
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = '#5F7592';
+
+    const hasStatusColumn = @json($hasActiveColumn);
+    const active   = @json($activeCompanies ?? 0);
+    const inactive = @json($inactiveCompanies ?? 0);
+    const total    = @json($totalCompanies);
+
+    const donut = document.getElementById('saCompanyChart');
+    if (donut) {
+        new Chart(donut, {
+            type: 'doughnut',
+            data: {
+                labels: ['Active', 'Inactive'],
+                datasets: [{
+                    data: hasStatusColumn ? [active, inactive] : [total, 0],
+                    backgroundColor: ['#255267', '#8DB2DA'],
+                    borderColor: '#FFFFFF',
+                    borderWidth: 3,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    const line = document.getElementById('saRegistrationChart');
+    if (line) {
+        const gradient = line.getContext('2d').createLinearGradient(0, 0, 0, 240);
+        gradient.addColorStop(0, 'rgba(37, 82, 103, 0.28)');
+        gradient.addColorStop(1, 'rgba(141, 178, 218, 0)');
+
+        new Chart(line, {
+            type: 'line',
+            data: {
+                labels: @json($months->pluck('label')->values()),
+                datasets: [{
+                    label: 'New registrations',
+                    data: @json($months->pluck('count')->values()),
+                    borderColor: '#255267',
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: '#255267',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: 'index' },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#12294A',
+                        padding: 12,
+                        cornerRadius: 10,
+                        displayColors: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
+                        grid: { color: '#EDF2F8' },
+                        border: { display: false }
+                    },
+                    x: {
+                        grid: { display: false },
+                        border: { display: false }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+@endpush

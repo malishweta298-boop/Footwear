@@ -969,6 +969,36 @@ $moduleAccess = app(\App\Services\SubscriptionModuleAccess::class);
                         </li>
                     @endif
 
+
+                    {{-- GST MANAGEMENT --}}
+@if($user && $user->hasPermission('PRODUCTS_VIEW'))
+    <li class="nav-item {{ request()->routeIs('gst.hsn.*', 'gst.tax-configuration.*') ? 'menu-open' : '' }}">
+        <a href="#"
+           class="nav-link {{ request()->routeIs('gst.hsn.*', 'gst.tax-configuration.*') ? 'active' : '' }}">
+            <i class="nav-icon fas fa-file-invoice-dollar"></i>
+            <p>GST Management <i class="right fas fa-angle-right"></i></p>
+        </a>
+
+        <ul class="nav nav-treeview">
+            <li class="nav-item">
+                <a href="{{ route('gst.hsn.index') }}"
+                   class="nav-link {{ request()->routeIs('gst.hsn.*') ? 'active' : '' }}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>HSN Master</p>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a href="{{ route('gst.tax-configuration.index') }}"
+                   class="nav-link {{ request()->routeIs('gst.tax-configuration.*') ? 'active' : '' }}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Tax Configuration</p>
+                </a>
+            </li>
+        </ul>
+    </li>
+@endif
+
                     {{-- Categories, Brands & Units --}}
                     @if($user && true && $user->hasAnyPermission(['PRODUCTS_VIEW', 'PRODUCTS_CREATE']))
                         <li class="nav-item {{ request()->routeIs('categories.*', 'brands.*', 'units.*') ? 'menu-open' : '' }}">

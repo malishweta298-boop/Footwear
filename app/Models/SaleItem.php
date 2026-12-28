@@ -12,6 +12,7 @@ class SaleItem extends Model
         'product_variant_id',
         'product_name',
         'sku',
+            'hsn_code',
         'barcode',
         'quantity',
         'unit_price',

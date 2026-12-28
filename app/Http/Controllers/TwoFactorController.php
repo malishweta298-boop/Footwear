@@ -14,40 +14,43 @@ class TwoFactorController extends Controller
     | Existing Security Settings
     |--------------------------------------------------------------------------
     */
+public function showSecuritySettings(Request $request)
+{
+    $user = $request->user();
 
-    public function showSecuritySettings(Request $request)
-    {
-        $user = $request->user();
+    $twoFactorEnabled = !empty($user->two_factor_confirmed_at);
 
-        $qrCodeUrl = null;
+    $qrCodeUrl = null;
 
-        if (!$user->two_factor_confirmed_at) {
-            $google2fa = new Google2FA();
+    if (!$twoFactorEnabled) {
+        $google2fa = new Google2FA();
 
-            if (!$user->two_factor_secret) {
-                $user->two_factor_secret = $google2fa->generateSecretKey();
-                $user->save();
-            }
-
-            $qrCodeUrl = $google2fa->getQRCodeInline(
-                config('app.name'),
-                $user->email,
-                $user->two_factor_secret,
-                200
-            );
+        if (!$user->two_factor_secret) {
+            $user->two_factor_secret = $google2fa->generateSecretKey();
+            $user->save();
         }
 
-        $isReenrollment = false;
-        $reenrollmentPasswordForm = false;
-
-        return view('auth.two-factor-setup', compact(
-            'qrCodeUrl',
-            'isReenrollment',
-            'reenrollmentPasswordForm'
-        ));
+        $qrCodeUrl = $google2fa->getQRCodeInline(
+            config('app.name'),
+            $user->email,
+            $user->two_factor_secret,
+            200
+        );
     }
 
-    public function startSetup(Request $request)
+    $isReenrollment = false;
+    $reenrollmentPasswordForm = false;
+
+    return view('auth.two-factor-setup', compact(
+        'twoFactorEnabled',
+        'qrCodeUrl',
+        'isReenrollment',
+        'reenrollmentPasswordForm'
+    ));
+}
+
+
+public function startSetup(Request $request)
     {
         $user = $request->user();
 

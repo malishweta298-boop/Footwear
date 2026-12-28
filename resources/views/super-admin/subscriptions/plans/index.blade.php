@@ -1,4 +1,3 @@
-
 @extends('super-admin.layouts.app')
 
 @section('title', 'Subscription Plan Management')
@@ -31,22 +30,33 @@
 @endphp
 
 <style>
+    /* =========================================================
+       ZAPCODEX — SUBSCRIPTION PLAN MANAGEMENT
+       Locked theme · sidebar #255267
+    ========================================================= */
     .plan-page {
-        --navy: #12294A;
-        --navy-light: #193B63;
-        --blue: #24507F;
-        --accent: #3F73AD;
-        --pale: #EEF4FB;
-        --border: #E2EAF3;
-        --muted: #78899E;
-        --text: #304963;
+        --side: #255267;
+        --side-dark: #1C4152;
+        --side-soft: #2E6178;
+        --pill: #CFE6F4;
+        --soft: #EEF6FB;
+        --text: #16374F;
+        --muted: #5B7586;
+        --line: #DBE8F0;
+        --ok: #247352;
+        --bad: #B5423F;
+        --shadow: 0 10px 28px -18px rgba(37, 82, 103, 0.35);
+        --f-head: 'Outfit', system-ui, sans-serif;
+        --f-body: 'DM Sans', system-ui, sans-serif;
 
         color: var(--text);
-        font-family: 'DM Sans', sans-serif;
+        font-family: var(--f-body);
     }
 
     .plan-page,
-    .plan-page * {
+    .plan-page *,
+    .plan-page *::before,
+    .plan-page *::after {
         box-sizing: border-box;
     }
 
@@ -54,18 +64,18 @@
         text-decoration: none !important;
     }
 
-    /* PAGE HEADER */
-
+    /* ---------- PAGE HEADER ---------- */
     .plan-intro {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 22px;
-        padding: 26px 28px;
+        padding: 22px 24px;
         margin-bottom: 23px;
-        background: linear-gradient(115deg, #12294A, #193B63 65%, #24507F);
-        border-radius: 12px;
-        color: #FFFFFF;
+        border-radius: 16px;
+        background: linear-gradient(125deg, var(--side) 0%, var(--side-soft) 100%);
+        color: #fff;
+        box-shadow: var(--shadow);
     }
 
     .plan-intro-content {
@@ -78,29 +88,30 @@
         flex-wrap: wrap;
         gap: 8px;
         margin-bottom: 11px;
-        color: #B9D0EA;
+        color: rgba(255, 255, 255, 0.72);
         font-size: 10px;
         font-weight: 700;
-        letter-spacing: .8px;
+        letter-spacing: 0.8px;
         text-transform: uppercase;
     }
 
     .plan-intro h2 {
         margin: 0 0 8px;
-        color: #FFFFFF;
+        color: #fff;
+        font-family: var(--f-head);
         font-size: 22px;
         font-weight: 800;
+        letter-spacing: -0.02em;
     }
 
     .plan-intro p {
         margin: 0;
-        color: #D2E1F1;
+        color: rgba(255, 255, 255, 0.78);
         font-size: 12px;
         line-height: 1.7;
     }
 
-    /* CREATE BUTTON - HIGH VISIBILITY */
-
+    /* ---------- CREATE BUTTON ---------- */
     .plan-create-btn {
         display: inline-flex !important;
         align-items: center !important;
@@ -111,11 +122,11 @@
         z-index: 5;
         min-height: 42px;
         padding: 0 18px;
-        background: #FFFFFF !important;
-        border: 1px solid #FFFFFF !important;
-        border-radius: 7px;
-        color: #12294A !important;
-        font-family: inherit;
+        background: #fff !important;
+        border: 1px solid #fff !important;
+        border-radius: 10px;
+        color: var(--side) !important;
+        font-family: var(--f-body);
         font-size: 11px;
         font-weight: 800;
         line-height: 1.2;
@@ -123,39 +134,50 @@
         opacity: 1 !important;
         cursor: pointer;
         white-space: nowrap;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
     .plan-create-btn:hover,
     .plan-create-btn:focus {
-        background: #EEF4FB !important;
-        border-color: #EEF4FB !important;
-        color: #12294A !important;
+        background: var(--pill) !important;
+        border-color: var(--pill) !important;
+        color: var(--side-dark) !important;
     }
 
     .plan-create-btn-dark {
-        background: #12294A !important;
-        border-color: #12294A !important;
-        color: #FFFFFF !important;
+        background: var(--side) !important;
+        border-color: var(--side) !important;
+        color: #fff !important;
     }
 
     .plan-create-btn-dark:hover,
     .plan-create-btn-dark:focus {
-        background: #24507F !important;
-        border-color: #24507F !important;
-        color: #FFFFFF !important;
+        background: var(--side-dark) !important;
+        border-color: var(--side-dark) !important;
+        color: #fff !important;
     }
 
-    /* ALERTS */
-
+    /* ---------- ALERTS ---------- */
     .plan-alert {
-        padding: 12px 15px;
+        padding: 14px 16px;
         margin-bottom: 17px;
-        border-radius: 8px;
+        border: 0;
+        border-radius: 12px;
         font-size: 12px;
+        font-weight: 600;
     }
 
-    /* SECTION STRUCTURE */
+    .plan-alert.alert-success {
+        background: #E4F3EC;
+        color: var(--ok);
+    }
 
+    .plan-alert.alert-danger {
+        background: #FBEAE9;
+        color: var(--bad);
+    }
+
+    /* ---------- SECTIONS ---------- */
     .plan-section {
         margin-bottom: 24px;
     }
@@ -170,7 +192,8 @@
 
     .plan-section-heading h5 {
         margin: 0 0 5px;
-        color: var(--navy);
+        color: var(--text);
+        font-family: var(--f-head);
         font-size: 14px;
         font-weight: 800;
     }
@@ -184,29 +207,29 @@
 
     .plan-section-caption {
         padding: 6px 10px;
-        background: var(--pale);
-        border: 1px solid var(--border);
+        border: 1px solid var(--line);
         border-radius: 6px;
-        color: var(--blue);
+        background: var(--pill);
+        color: var(--side);
         font-size: 9px;
         font-weight: 800;
         white-space: nowrap;
     }
 
-    /* SUMMARY */
-
+    /* ---------- SUMMARY ---------- */
     .plan-summary-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 13px;
+        gap: 14px;
     }
 
     .plan-summary-card {
         min-height: 112px;
         padding: 16px 17px;
-        background: #FFFFFF;
-        border: 1px solid var(--border);
-        border-radius: 9px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: var(--shadow);
     }
 
     .plan-summary-top {
@@ -221,7 +244,7 @@
         color: var(--muted);
         font-size: 9px;
         font-weight: 800;
-        letter-spacing: .6px;
+        letter-spacing: 0.6px;
         text-transform: uppercase;
     }
 
@@ -230,15 +253,16 @@
         place-items: center;
         width: 31px;
         height: 31px;
-        background: var(--pale);
         border-radius: 7px;
-        color: var(--blue);
+        background: var(--pill);
+        color: var(--side);
         font-size: 12px;
     }
 
     .plan-summary-value {
         display: block;
-        color: var(--navy);
+        color: var(--side);
+        font-family: var(--f-head);
         font-size: 25px;
         font-weight: 800;
         line-height: 1.1;
@@ -250,13 +274,13 @@
         font-size: 10px;
     }
 
-    /* REGISTER WORKSPACE */
-
+    /* ---------- WORKSPACE ---------- */
     .plan-workspace {
         overflow: hidden;
-        background: #FFFFFF;
-        border: 1px solid var(--border);
-        border-radius: 11px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: var(--shadow);
     }
 
     .plan-workspace-header {
@@ -266,7 +290,7 @@
         flex-wrap: wrap;
         gap: 15px;
         padding: 18px 20px;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--line);
     }
 
     .plan-workspace-title {
@@ -281,15 +305,16 @@
         width: 39px;
         height: 39px;
         flex-shrink: 0;
-        background: var(--pale);
         border-radius: 8px;
-        color: var(--blue);
+        background: var(--pill);
+        color: var(--side);
         font-size: 14px;
     }
 
     .plan-workspace-title h5 {
         margin: 0 0 4px;
-        color: var(--navy);
+        color: var(--text);
+        font-family: var(--f-head);
         font-size: 13px;
         font-weight: 800;
     }
@@ -310,21 +335,20 @@
 
     .plan-record-count {
         padding: 8px 10px;
-        background: #F5F8FC;
-        border: 1px solid var(--border);
+        border: 1px solid var(--line);
         border-radius: 6px;
-        color: var(--blue);
+        background: var(--soft);
+        color: var(--side);
         font-size: 10px;
         font-weight: 800;
         white-space: nowrap;
     }
 
-    /* FILTERS */
-
+    /* ---------- FILTERS ---------- */
     .plan-filter-area {
         padding: 15px 20px;
-        background: #FAFCFE;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--line);
+        background: #F8FBFD;
     }
 
     .plan-filter-heading {
@@ -332,10 +356,10 @@
         align-items: center;
         gap: 7px;
         margin-bottom: 11px;
-        color: #536B84;
+        color: var(--muted);
         font-size: 10px;
         font-weight: 800;
-        letter-spacing: .5px;
+        letter-spacing: 0.5px;
         text-transform: uppercase;
     }
 
@@ -365,7 +389,7 @@
         top: 50%;
         left: 12px;
         transform: translateY(-50%);
-        color: #91A0B2;
+        color: var(--muted);
         font-size: 11px;
     }
 
@@ -374,12 +398,12 @@
         width: 100%;
         height: 39px;
         padding: 0 12px;
-        background: #FFFFFF;
-        border: 1px solid #DCE5EF;
-        border-radius: 7px;
-        color: var(--navy);
+        border: 1px solid var(--line);
+        border-radius: 8px;
         outline: none;
-        font-family: inherit;
+        background: #fff;
+        color: var(--text);
+        font-family: var(--f-body);
         font-size: 11px;
     }
 
@@ -393,8 +417,8 @@
 
     .plan-input:focus,
     .plan-select:focus {
-        border-color: #8DB2DA;
-        box-shadow: 0 0 0 3px rgba(94,143,197,.10);
+        border-color: var(--side);
+        box-shadow: 0 0 0 3px rgba(37, 82, 103, 0.12);
     }
 
     .plan-filter-actions {
@@ -411,37 +435,37 @@
         gap: 7px;
         min-height: 39px;
         padding: 0 14px;
-        border-radius: 7px;
-        font-family: inherit;
+        border-radius: 8px;
+        font-family: var(--f-body);
         font-size: 10px;
         font-weight: 800;
         cursor: pointer;
     }
 
     .plan-filter-button {
-        background: var(--navy);
-        border: 1px solid var(--navy);
-        color: #FFFFFF;
+        border: 1px solid var(--side);
+        background: var(--side);
+        color: #fff;
     }
 
     .plan-filter-button:hover {
-        background: var(--blue);
-        border-color: var(--blue);
+        border-color: var(--side-dark);
+        background: var(--side-dark);
+        color: #fff;
     }
 
     .plan-reset-button {
-        background: #FFFFFF;
-        border: 1px solid var(--border);
-        color: #60748A !important;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--side) !important;
     }
 
     .plan-reset-button:hover {
-        background: var(--pale);
-        color: var(--navy) !important;
+        background: var(--soft);
+        color: var(--side-dark) !important;
     }
 
-    /* TABLE */
-
+    /* ---------- TABLE ---------- */
     .plan-table-container {
         width: 100%;
         overflow-x: auto;
@@ -455,12 +479,12 @@
 
     .plan-table thead th {
         padding: 13px 15px;
-        background: #F5F8FC;
-        border-bottom: 1px solid var(--border);
-        color: #75869B;
+        border-bottom: 1px solid var(--line);
+        background: var(--side);
+        color: #fff;
         font-size: 9px;
         font-weight: 800;
-        letter-spacing: .5px;
+        letter-spacing: 0.5px;
         text-align: left;
         text-transform: uppercase;
         white-space: nowrap;
@@ -468,7 +492,7 @@
 
     .plan-table tbody td {
         padding: 15px;
-        border-bottom: 1px solid #EDF1F6;
+        border-bottom: 1px solid var(--line);
         color: var(--text);
         font-size: 11px;
         vertical-align: middle;
@@ -478,8 +502,12 @@
         border-bottom: none;
     }
 
+    .plan-table tbody tr {
+        transition: background 0.15s ease;
+    }
+
     .plan-table tbody tr:hover {
-        background: #FAFCFF;
+        background: var(--soft);
     }
 
     .plan-identity {
@@ -488,16 +516,16 @@
 
     .plan-name {
         margin-bottom: 5px;
-        color: var(--navy);
+        color: var(--text);
         font-size: 12px;
         font-weight: 800;
     }
 
     .plan-code {
-        color: #8292A5;
+        color: var(--muted);
         font-size: 9px;
         font-weight: 700;
-        letter-spacing: .4px;
+        letter-spacing: 0.4px;
     }
 
     .plan-description {
@@ -514,9 +542,9 @@
         gap: 5px;
         margin-top: 8px;
         padding: 5px 7px;
-        background: #F1F4FA;
         border-radius: 5px;
-        color: #5C6E84;
+        background: var(--soft);
+        color: var(--side);
         font-size: 8px;
         font-weight: 800;
     }
@@ -528,14 +556,14 @@
     .plan-price-period {
         display: block;
         margin-bottom: 5px;
-        color: #8796A8;
+        color: var(--muted);
         font-size: 8px;
         font-weight: 800;
         text-transform: uppercase;
     }
 
     .plan-price-value {
-        color: var(--navy);
+        color: var(--side);
         font-size: 12px;
         font-weight: 800;
         white-space: nowrap;
@@ -550,7 +578,7 @@
         align-items: center;
         gap: 7px;
         margin-bottom: 7px;
-        color: #526B85;
+        color: var(--text);
         font-size: 10px;
         white-space: nowrap;
     }
@@ -561,7 +589,7 @@
 
     .plan-capacity-row i {
         width: 13px;
-        color: #7897BA;
+        color: var(--side);
     }
 
     .plan-module-badge {
@@ -569,17 +597,17 @@
         align-items: center;
         gap: 6px;
         padding: 7px 9px;
-        background: var(--pale);
-        border: 1px solid #E3ECF6;
+        border: 1px solid var(--line);
         border-radius: 6px;
-        color: #315E8B;
+        background: var(--pill);
+        color: var(--side);
         font-size: 9px;
         font-weight: 800;
         white-space: nowrap;
     }
 
     .plan-assignment-value {
-        color: var(--navy);
+        color: var(--side);
         font-size: 13px;
         font-weight: 800;
     }
@@ -611,22 +639,21 @@
     }
 
     .plan-status.active {
-        background: #E8F6EF;
-        color: #218354;
+        background: #E4F3EC;
+        color: var(--ok);
     }
 
     .plan-status.inactive {
-        background: #F0F2F5;
-        color: #778498;
+        background: #FBEAE9;
+        color: var(--bad);
     }
 
     .plan-status.other {
-        background: #FFF5E8;
-        color: #A56B1E;
+        background: var(--soft);
+        color: var(--muted);
     }
 
-    /* ACTIONS */
-
+    /* ---------- ACTIONS ---------- */
     .plan-actions {
         display: flex;
         align-items: center;
@@ -638,31 +665,32 @@
         place-items: center;
         width: 32px;
         height: 32px;
-        background: #FFFFFF;
-        border: 1px solid #E1E9F2;
+        border: 1px solid var(--line);
         border-radius: 6px;
-        color: var(--blue);
+        background: #fff;
+        color: var(--side);
         font-size: 11px;
         cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
     .plan-action-button:hover {
-        background: var(--pale);
-        border-color: #C7D9EC;
-        color: var(--navy);
+        border-color: var(--side);
+        background: var(--side);
+        color: #fff;
     }
 
     .plan-action-button.delete {
-        color: #C45B65;
+        color: var(--bad);
     }
 
     .plan-action-button.delete:hover {
-        background: #FFF1F2;
-        border-color: #F2D5D8;
+        border-color: var(--bad);
+        background: var(--bad);
+        color: #fff;
     }
 
-    /* EMPTY STATE */
-
+    /* ---------- EMPTY STATE ---------- */
     .plan-empty-state {
         padding: 55px 20px;
         text-align: center;
@@ -674,15 +702,16 @@
         width: 58px;
         height: 58px;
         margin: 0 auto 15px;
-        background: var(--pale);
         border-radius: 12px;
-        color: var(--blue);
+        background: var(--pill);
+        color: var(--side);
         font-size: 21px;
     }
 
     .plan-empty-state h4 {
         margin: 0 0 7px;
-        color: var(--navy);
+        color: var(--text);
+        font-family: var(--f-head);
         font-size: 15px;
         font-weight: 800;
     }
@@ -695,16 +724,15 @@
         line-height: 1.7;
     }
 
-    /* PAGINATION */
-
+    /* ---------- PAGINATION ---------- */
     .plan-table-footer {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 15px;
         padding: 14px 20px;
-        background: #FCFDFE;
-        border-top: 1px solid var(--border);
+        border-top: 1px solid var(--line);
+        background: #F8FBFD;
     }
 
     .plan-pagination-info {
@@ -713,26 +741,25 @@
     }
 
     .plan-pagination-info strong {
-        color: var(--navy);
+        color: var(--side);
     }
 
     .plan-table-footer .pagination {
         margin: 0;
     }
 
-    /* RESPONSIVE */
-
-    @media(max-width: 1100px) {
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 1100px) {
         .plan-summary-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
-    @media(max-width: 767px) {
+    @media (max-width: 767px) {
         .plan-intro {
             align-items: flex-start;
             flex-direction: column;
-            padding: 22px 20px;
+            padding: 20px;
         }
 
         .plan-intro h2 {
@@ -792,7 +819,7 @@
         }
     }
 
-    @media(max-width: 430px) {
+    @media (max-width: 430px) {
         .plan-summary-grid {
             grid-template-columns: 1fr;
         }
@@ -806,12 +833,9 @@
 
 <div class="plan-page">
 
-    {{-- 01. PAGE HEADER --}}
-
+    {{-- PAGE HEADER --}}
     <section class="plan-intro">
-
         <div class="plan-intro-content">
-
             <div class="plan-breadcrumb">
                 <i class="fas fa-cubes"></i>
                 <span>Subscription Management</span>
@@ -825,23 +849,17 @@
                 Manage commercial packages across the ZAPCODEX platform.
                 Configure pricing, company capacity, module coverage and plan availability.
             </p>
-
         </div>
 
         <a href="{{ $createPlanUrl }}"
            class="plan-create-btn"
            aria-label="Create a new subscription plan">
-
             <i class="fas fa-plus"></i>
             Create Subscription Plan
-
         </a>
-
     </section>
 
-
-    {{-- 02. SYSTEM FEEDBACK --}}
-
+    {{-- ALERTS --}}
     @if(session('success'))
         <div class="alert alert-success plan-alert">
             <i class="fas fa-check-circle mr-2"></i>
@@ -863,9 +881,7 @@
         </div>
     @endif
 
-
-    {{-- 03. PORTFOLIO OVERVIEW --}}
-
+    {{-- PORTFOLIO OVERVIEW --}}
     <section class="plan-section">
 
         <div class="plan-section-heading">
@@ -927,12 +943,9 @@
             </div>
 
         </div>
-
     </section>
 
-
-    {{-- 04. PLAN ADMINISTRATION --}}
-
+    {{-- PLAN ADMINISTRATION --}}
     <section class="plan-section">
 
         <div class="plan-section-heading">
@@ -944,12 +957,10 @@
 
         <div class="plan-workspace">
 
-            {{-- REGISTER HEADER AND CREATE ACTION --}}
-
+            {{-- WORKSPACE HEADER --}}
             <div class="plan-workspace-header">
 
                 <div class="plan-workspace-title">
-
                     <div class="plan-workspace-icon">
                         <i class="fas fa-list-ul"></i>
                     </div>
@@ -958,30 +969,23 @@
                         <h5>Subscription Plan Register</h5>
                         <p>Plan identity, commercial terms, capacity and management controls.</p>
                     </div>
-
                 </div>
 
                 <div class="plan-workspace-actions">
-
                     <span class="plan-record-count">
                         {{ number_format($plans->total()) }} RECORDS
                     </span>
 
                     <a href="{{ $createPlanUrl }}"
                        class="plan-create-btn plan-create-btn-dark">
-
                         <i class="fas fa-plus"></i>
                         Create Plan
-
                     </a>
-
                 </div>
 
             </div>
 
-
-            {{-- SEARCH AND FILTERS --}}
-
+            {{-- FILTERS --}}
             <div class="plan-filter-area">
 
                 <div class="plan-filter-heading">
@@ -997,7 +1001,6 @@
 
                         <div class="plan-search-box">
                             <i class="fas fa-search"></i>
-
                             <input
                                 type="text"
                                 name="search"
@@ -1009,14 +1012,10 @@
 
                         <select name="status" class="plan-select">
                             <option value="">All Plan Statuses</option>
-
-                            <option value="active"
-                                @selected(request('status') === 'active')>
+                            <option value="active" @selected(request('status') === 'active')>
                                 Active
                             </option>
-
-                            <option value="inactive"
-                                @selected(request('status') === 'inactive')>
+                            <option value="inactive" @selected(request('status') === 'inactive')>
                                 Inactive
                             </option>
                         </select>
@@ -1044,13 +1043,10 @@
 
             </div>
 
-
-            {{-- 05. PLAN RECORDS --}}
-
+            {{-- PLAN RECORDS --}}
             @if($plans->count())
 
                 <div class="plan-table-container">
-
                     <table class="plan-table">
 
                         <thead>
@@ -1068,14 +1064,11 @@
                         </thead>
 
                         <tbody>
-
                             @foreach($plans as $plan)
-
                                 <tr>
 
                                     <td>
                                         <div class="plan-identity">
-
                                             <div class="plan-name">
                                                 {{ $plan->plan_name }}
                                             </div>
@@ -1096,7 +1089,6 @@
                                                     CUSTOM PRICING
                                                 </span>
                                             @endif
-
                                         </div>
                                     </td>
 
@@ -1129,7 +1121,6 @@
 
                                     <td>
                                         <div class="plan-capacity">
-
                                             <div class="plan-capacity-row">
                                                 <i class="fas fa-users"></i>
                                                 <strong>{{ number_format($plan->max_users) }}</strong>
@@ -1141,7 +1132,6 @@
                                                 <strong>{{ number_format($plan->max_branches) }}</strong>
                                                 Branches
                                             </div>
-
                                         </div>
                                     </td>
 
@@ -1186,7 +1176,6 @@
                                             <form method="POST"
                                                   action="{{ route('super-admin.subscriptions.plans.destroy', $plan) }}"
                                                   onsubmit="return confirm('Are you sure you want to delete this subscription plan?');">
-
                                                 @csrf
                                                 @method('DELETE')
 
@@ -1196,25 +1185,19 @@
                                                         aria-label="Delete {{ $plan->plan_name }}">
                                                     <i class="fas fa-trash-alt"></i>
                                                 </button>
-
                                             </form>
 
                                         </div>
                                     </td>
 
                                 </tr>
-
                             @endforeach
-
                         </tbody>
 
                     </table>
-
                 </div>
 
-
                 {{-- TABLE FOOTER --}}
-
                 <div class="plan-table-footer">
 
                     <div class="plan-pagination-info">
@@ -1236,7 +1219,6 @@
             @else
 
                 {{-- EMPTY STATE --}}
-
                 <div class="plan-empty-state">
 
                     <div class="plan-empty-icon">
@@ -1278,7 +1260,6 @@
             @endif
 
         </div>
-
     </section>
 
 </div>

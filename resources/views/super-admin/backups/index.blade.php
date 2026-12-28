@@ -1,4 +1,3 @@
-
 @extends('super-admin.layouts.app')
 
 @section('title', 'Backup & Recovery')
@@ -9,133 +8,710 @@
 
 <style>
 .backup-page {
-    --navy:#12294A;
-    --blue:#24507F;
-    --primary:#3F73AD;
-    --light:#EEF4FB;
-    --line:#E3EAF2;
-    --muted:#718198;
-    --text:#30445D;
-    --green:#23865B;
-    --red:#C34B4B;
-    font-family:'DM Sans',sans-serif;
-    color:var(--text);
-    font-size:13px;
-}
-.backup-page * { box-sizing:border-box; }
-.bk-intro {
-    display:flex;justify-content:space-between;align-items:center;gap:20px;
-    padding:23px 25px;margin-bottom:20px;
-    border:1px solid #DCE6F1;border-radius:13px;
-    background:linear-gradient(110deg,#fff,#F2F7FD);
-}
-.bk-intro-main {display:flex;align-items:center;gap:16px}
-.bk-intro-icon {
-    width:53px;height:53px;flex:0 0 53px;display:grid;place-items:center;
-    border-radius:13px;background:var(--navy);color:#fff;font-size:21px;
-}
-.bk-intro h3 {margin:0 0 5px;color:var(--navy);font-family:'Outfit',sans-serif;font-size:20px;font-weight:700}
-.bk-intro p {margin:0;color:var(--muted);font-size:12px;line-height:1.6}
-.bk-primary-btn,.bk-btn,.bk-download {
-    display:inline-flex;justify-content:center;align-items:center;gap:8px;
-    border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none;
-}
-.bk-primary-btn {
-    min-height:40px;padding:10px 16px;border:1px solid var(--navy);
-    background:var(--navy);color:#fff;
-}
-.bk-primary-btn:hover,.bk-btn-primary:hover {background:var(--blue);color:#fff}
-.bk-section-heading {display:flex;justify-content:space-between;align-items:center;margin:23px 0 12px}
-.bk-section-heading h5 {margin:0;color:var(--navy);font-family:'Outfit',sans-serif;font-size:15px;font-weight:700}
-.bk-section-heading p {margin:4px 0 0;color:var(--muted);font-size:11px}
-.bk-summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
-.bk-summary-card {padding:17px 18px;background:#fff;border:1px solid var(--line);border-radius:10px}
-.bk-summary-top {display:flex;justify-content:space-between;align-items:center;gap:10px}
-.bk-summary-label {color:var(--muted);font-size:11px;font-weight:600}
-.bk-summary-icon {width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:var(--light);color:var(--blue)}
-.bk-summary-value {display:block;margin-top:13px;color:var(--navy);font-family:'Outfit',sans-serif;font-size:25px;font-weight:700}
-.bk-summary-note {display:block;margin-top:6px;color:#8A98A9;font-size:10px}
-.bk-panel {margin-bottom:17px;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:10px}
-.bk-panel-header {display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 19px;border-bottom:1px solid var(--line)}
-.bk-panel-heading {display:flex;align-items:center;gap:11px}
-.bk-panel-heading-icon {width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:var(--light);color:var(--blue)}
-.bk-panel-header h5 {margin:0;color:var(--navy);font-family:'Outfit',sans-serif;font-size:14px;font-weight:700}
-.bk-panel-header p {margin:3px 0 0;color:var(--muted);font-size:10.5px}
-.bk-panel-body {padding:19px}
-.bk-filter-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
-.bk-field {min-width:0}
-.bk-field label {display:block;margin-bottom:7px;color:#42556E;font-size:11px;font-weight:700}
-.bk-field .form-control {
-    width:100%;height:39px;padding:7px 10px;border:1px solid #D9E2ED;
-    border-radius:6px;background:#fff;color:var(--text);font-size:11.5px;
-}
-.bk-field .form-control:focus {border-color:var(--primary);outline:none;box-shadow:0 0 0 3px rgba(63,115,173,.10)}
-.bk-filter-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:17px;padding-top:15px;border-top:1px solid #EDF1F6}
-.bk-btn {min-height:36px;padding:8px 13px;border:1px solid #DCE5EF;background:#fff;color:var(--blue)}
-.bk-btn-primary {background:var(--navy);border-color:var(--navy);color:#fff}
-.bk-btn:disabled {opacity:.5;cursor:not-allowed}
-.bk-record-count {padding:6px 10px;border-radius:5px;background:var(--light);color:var(--blue);font-size:10px;font-weight:700}
-.bk-bulk-toolbar {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:13px 19px;background:#FAFCFE;border-bottom:1px solid var(--line)}
-.bk-bulk-help {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}
-.bk-table-wrap {width:100%;overflow-x:auto}
-.bk-table {width:100%;min-width:1080px;border-collapse:collapse}
-.bk-table thead th {padding:12px 13px;background:#F5F8FC;border-bottom:1px solid var(--line);color:var(--muted);font-size:9.5px;font-weight:800;letter-spacing:.5px;text-align:left;text-transform:uppercase;white-space:nowrap}
-.bk-table tbody td {padding:14px 13px;border-bottom:1px solid #EDF1F6;color:#455A72;font-size:11.5px;vertical-align:middle}
-.bk-table tbody tr:last-child td {border-bottom:0}
-.bk-table tbody tr:hover {background:#F8FBFF}
-.bk-check {width:15px;height:15px;accent-color:var(--blue);cursor:pointer}
-.bk-company {display:block;color:var(--navy);font-size:12px;font-weight:700}
-.bk-subtext {display:block;margin-top:4px;color:#8A98A9;font-size:10px}
-.bk-reference {color:var(--blue);font-size:10.5px;font-weight:800}
-.bk-type {display:inline-block;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:#F7F9FC;color:#53677E;font-size:9.5px;font-weight:700}
-.bk-status {display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;font-size:9px;font-weight:800;text-transform:uppercase;white-space:nowrap}
-.bk-status:before {width:6px;height:6px;border-radius:50%;background:currentColor;content:''}
-.bk-status.success {background:#EAF6EF;color:var(--green)}
-.bk-status.failed {background:#FFF0F0;color:var(--red)}
-.bk-status.in_progress {background:#FFF5E5;color:#A96D13}
-.bk-download {padding:7px 10px;border:1px solid #D7E4F1;background:var(--light);color:var(--blue)}
-.bk-empty {padding:45px 20px;text-align:center}
-.bk-empty-icon {width:55px;height:55px;display:grid;place-items:center;margin:0 auto 13px;border-radius:13px;background:var(--light);color:#7096BE;font-size:22px}
-.bk-empty h6 {margin:0 0 6px;color:var(--navy);font-family:'Outfit',sans-serif;font-size:15px}
-.bk-empty p {margin:0;color:var(--muted);font-size:11px}
-.bk-pagination {padding:13px 19px;border-top:1px solid var(--line)}
-.bk-pagination nav {display:flex;justify-content:flex-end}
-.bk-alert {display:flex;align-items:flex-start;gap:10px;padding:12px 15px;margin-bottom:15px;border:1px solid transparent;border-radius:7px;font-size:12px}
-.bk-alert-success {background:#EFF9F3;border-color:#D4ECDD;color:#237A50}
-.bk-alert-danger {background:#FFF3F3;border-color:#F2D7D7;color:#B93F3F}
+    /* Teal theme matching sidebar */
+    --teal-dark: #0F3A4A;
+    --teal: #164A5C;
+    --teal-mid: #1E5A6E;
+    --accent: #3A8BA3;
+    --sky: #7EB8C9;
+    --mist: #E8F2F5;
+    --card: #FFFFFF;
+    --line: #D4E4EA;
+    --muted: #5E7A85;
+    --text: #1F3A45;
+    --green: #2A8B6A;
+    --green-bg: #E6F5EF;
+    --red: #C0524F;
+    --red-bg: #FCECEC;
+    --amber: #9A6A12;
+    --amber-bg: #FFF4DF;
 
-/* Modal */
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.backup-page * { box-sizing: border-box; }
+.backup-page a { text-decoration: none; }
+
+/* ========== INTRO ========== */
+.bk-intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    border-radius: 16px;
+    background: linear-gradient(120deg, var(--teal-dark), var(--teal-mid));
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(15, 58, 74, 0.18);
+}
+
+.bk-intro-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bk-intro-icon {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: rgba(255,255,255,0.12);
+    color: var(--sky);
+    font-size: 20px;
+}
+
+.bk-intro h3 {
+    margin: 0 0 5px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.bk-intro p {
+    margin: 0;
+    color: rgba(255,255,255,0.78);
+    font-size: 12.5px;
+    line-height: 1.55;
+    max-width: 480px;
+}
+
+.bk-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--teal-dark);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.bk-primary-btn:hover {
+    background: var(--mist);
+    color: var(--teal-dark);
+}
+
+/* ========== SECTION HEADING ========== */
+.bk-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 22px 0 12px;
+}
+
+.bk-section-heading h5 {
+    margin: 0;
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--teal-dark);
+}
+
+.bk-section-heading p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* ========== SUMMARY CARDS ========== */
+.bk-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 8px;
+}
+
+.bk-summary-card {
+    padding: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 58, 74, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bk-summary-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 58, 74, 0.08);
+}
+
+.bk-summary-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.bk-summary-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.bk-summary-icon {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--mist);
+    color: var(--accent);
+    font-size: 14px;
+}
+
+.bk-summary-value {
+    display: block;
+    margin-top: 14px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--teal-dark);
+    line-height: 1.1;
+}
+
+.bk-summary-note {
+    display: block;
+    margin-top: 6px;
+    color: #7A93A0;
+    font-size: 11px;
+}
+
+/* ========== PANEL / CARD ========== */
+.bk-panel {
+    margin-bottom: 18px;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 58, 74, 0.04);
+}
+
+.bk-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    background: #F7FBFC;
+}
+
+.bk-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bk-panel-heading-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--mist);
+    color: var(--accent);
+    font-size: 14px;
+}
+
+.bk-panel-header h5 {
+    margin: 0;
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--teal-dark);
+}
+
+.bk-panel-header p {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.bk-panel-body {
+    padding: 20px;
+}
+
+.bk-record-count {
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--mist);
+    color: var(--teal-mid);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+/* ========== FILTERS ========== */
+.bk-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.bk-field {
+    min-width: 0;
+}
+
+.bk-field label {
+    display: block;
+    margin-bottom: 7px;
+    color: #4A6A75;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.bk-field .form-control {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid #D0E0E6;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bk-field .form-control:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(58, 139, 163, 0.15);
+}
+
+.bk-filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #E8F0F3;
+}
+
+.bk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid #D0E0E6;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--teal-mid);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.bk-btn:hover {
+    background: var(--mist);
+    border-color: var(--sky);
+    color: var(--teal-dark);
+}
+
+.bk-btn-primary {
+    background: var(--teal-dark);
+    border-color: var(--teal-dark);
+    color: #fff;
+}
+
+.bk-btn-primary:hover {
+    background: var(--teal-mid);
+    border-color: var(--teal-mid);
+    color: #fff;
+}
+
+.bk-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ========== BULK TOOLBAR ========== */
+.bk-bulk-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 20px;
+    background: #F7FBFC;
+    border-bottom: 1px solid var(--line);
+}
+
+.bk-bulk-help {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* ========== TABLE ========== */
+.bk-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.bk-table {
+    width: 100%;
+    min-width: 1080px;
+    border-collapse: collapse;
+}
+
+.bk-table thead th {
+    padding: 13px 14px;
+    background: #F3F8FA;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.bk-table tbody td {
+    padding: 15px 14px;
+    border-bottom: 1px solid #E8F0F3;
+    color: #3D5A66;
+    font-size: 12.5px;
+    vertical-align: middle;
+}
+
+.bk-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.bk-table tbody tr:hover {
+    background: #F5FAFB;
+}
+
+.bk-check {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.bk-company {
+    display: block;
+    color: var(--teal-dark);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.bk-subtext {
+    display: block;
+    margin-top: 4px;
+    color: #7A93A0;
+    font-size: 11px;
+}
+
+.bk-reference {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.bk-type {
+    display: inline-block;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #F7FBFC;
+    color: #4A6A75;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.bk-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.bk-status:before {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+}
+
+.bk-status.success {
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+.bk-status.failed {
+    background: var(--red-bg);
+    color: var(--red);
+}
+
+.bk-status.in_progress {
+    background: var(--amber-bg);
+    color: var(--amber);
+}
+
+.bk-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border: 1px solid #C5DCE3;
+    border-radius: 7px;
+    background: var(--mist);
+    color: var(--teal-mid);
+    font-size: 11px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.bk-download:hover {
+    background: #D6EBF0;
+    color: var(--teal-dark);
+}
+
+/* ========== EMPTY ========== */
+.bk-empty {
+    padding: 48px 20px;
+    text-align: center;
+}
+
+.bk-empty-icon {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 14px;
+    border-radius: 14px;
+    background: var(--mist);
+    color: var(--sky);
+    font-size: 22px;
+}
+
+.bk-empty h6 {
+    margin: 0 0 6px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    color: var(--teal-dark);
+}
+
+.bk-empty p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+/* ========== PAGINATION ========== */
+.bk-pagination {
+    padding: 14px 20px;
+    border-top: 1px solid var(--line);
+}
+
+.bk-pagination nav {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* ========== ALERTS ========== */
+.bk-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 16px;
+    margin-bottom: 16px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.bk-alert-success {
+    background: var(--green-bg);
+    border-color: #C5E6D6;
+    color: var(--green);
+}
+
+.bk-alert-danger {
+    background: var(--red-bg);
+    border-color: #F0C9C9;
+    color: var(--red);
+}
+
+/* ========== MODALS ========== */
 .bk-modal {
-    display:none;position:fixed;inset:0;z-index:99999;width:100%;height:100%;
-    padding:20px;overflow-y:auto;background:rgba(10,25,45,.65);
-    align-items:center;justify-content:center;
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(10, 35, 45, 0.6);
+    align-items: center;
+    justify-content: center;
 }
-.bk-modal.is-open {display:flex}
-.bk-modal-dialog {width:100%;max-width:520px;margin:auto}
-.bk-modal-content {overflow:hidden;background:#fff;border:1px solid #DCE5EF;border-radius:12px;box-shadow:0 20px 60px rgba(18,41,74,.25)}
-.bk-modal-header {display:flex;align-items:center;justify-content:space-between;padding:18px 21px;background:var(--navy);color:#fff}
-.bk-modal-header h5 {margin:0;font-family:'Outfit',sans-serif;font-size:16px;font-weight:700}
-.bk-modal-close {width:32px;height:32px;border:0;border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer}
-.bk-modal-body {padding:22px}
-.bk-modal-footer {display:flex;justify-content:flex-end;gap:9px;padding:14px 21px;background:#F8FAFD;border-top:1px solid var(--line)}
-.bk-modal-info {display:flex;align-items:flex-start;gap:10px;padding:12px;margin-top:16px;border:1px solid #DCE8F4;border-radius:7px;background:#F1F6FC;color:#526D8B;font-size:11px;line-height:1.6}
-.bk-modal .bk-field {margin-bottom:14px}
-.bk-progress {display:none;margin-top:12px;color:var(--blue);font-size:11px}
-.bk-progress.show {display:block}
-@media(max-width:1100px) {
-    .bk-filter-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
-    .bk-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.bk-modal.is-open {
+    display: flex;
 }
-@media(max-width:767px) {
-    .bk-intro {align-items:flex-start;flex-direction:column}
-    .bk-intro .bk-primary-btn {width:100%}
-    .bk-filter-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-    .bk-panel-header,.bk-panel-body {padding:14px}
+
+.bk-modal-dialog {
+    width: 100%;
+    max-width: 520px;
+    margin: auto;
 }
-@media(max-width:480px) {
-    .bk-filter-grid {grid-template-columns:1fr}
-    .bk-filter-actions {flex-direction:column-reverse}
-    .bk-filter-actions .bk-btn {width:100%}
+
+.bk-modal-content {
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15, 58, 74, 0.28);
+}
+
+.bk-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    background: var(--teal-dark);
+    color: #fff;
+}
+
+.bk-modal-header h5 {
+    margin: 0;
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.bk-modal-close {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.bk-modal-close:hover {
+    background: rgba(255,255,255,0.2);
+}
+
+.bk-modal-body {
+    padding: 22px;
+}
+
+.bk-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px;
+    background: #F7FBFC;
+    border-top: 1px solid var(--line);
+}
+
+.bk-modal-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px;
+    margin-top: 16px;
+    border: 1px solid #D0E4EA;
+    border-radius: 9px;
+    background: var(--mist);
+    color: #4A6A75;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.bk-modal .bk-field {
+    margin-bottom: 14px;
+}
+
+.bk-progress {
+    display: none;
+    margin-top: 12px;
+    color: var(--accent);
+    font-size: 12px;
+}
+
+.bk-progress.show {
+    display: block;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1100px) {
+    .bk-filter-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .bk-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .bk-intro {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .bk-intro .bk-primary-btn {
+        width: 100%;
+    }
+    .bk-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .bk-panel-header,
+    .bk-panel-body {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .bk-filter-grid {
+        grid-template-columns: 1fr;
+    }
+    .bk-filter-actions {
+        flex-direction: column-reverse;
+    }
+    .bk-filter-actions .bk-btn {
+        width: 100%;
+    }
+    .bk-summary {
+        grid-template-columns: 1fr;
+    }
 }
 </style>
 
@@ -156,6 +732,7 @@
         </div>
     @endif
 
+    {{-- INTRO --}}
     <div class="bk-intro">
         <div class="bk-intro-main">
             <div class="bk-intro-icon"><i class="fas fa-database"></i></div>
@@ -169,6 +746,7 @@
         </button>
     </div>
 
+    {{-- SUMMARY --}}
     <div class="bk-section-heading">
         <div>
             <h5>Repository Overview</h5>
@@ -214,6 +792,7 @@
         </div>
     </div>
 
+    {{-- FILTERS --}}
     <div class="bk-section-heading">
         <div>
             <h5>Repository Management</h5>
@@ -225,7 +804,10 @@
         <div class="bk-panel-header">
             <div class="bk-panel-heading">
                 <div class="bk-panel-heading-icon"><i class="fas fa-sliders"></i></div>
-                <div><h5>Search & Filters</h5><p>Refine the backup repository records.</p></div>
+                <div>
+                    <h5>Search & Filters</h5>
+                    <p>Refine the backup repository records.</p>
+                </div>
             </div>
         </div>
         <div class="bk-panel-body">
@@ -286,6 +868,7 @@
         </div>
     </div>
 
+    {{-- REPOSITORY TABLE --}}
     <div class="bk-panel">
         <div class="bk-panel-header">
             <div class="bk-panel-heading">
@@ -401,7 +984,7 @@
     <div class="bk-modal-dialog">
         <div class="bk-modal-content">
             <div class="bk-modal-header">
-                <h5><i class="fas fa-database mr-2"></i> Create Company Backup</h5>
+                <h5><i class="fas fa-database" style="margin-right:8px"></i> Create Company Backup</h5>
                 <button type="button" class="bk-modal-close" id="closeBackupModal">&times;</button>
             </div>
             <form method="POST" action="{{ route('super-admin.backups.store') }}">
@@ -442,13 +1025,13 @@
     <div class="bk-modal-dialog">
         <div class="bk-modal-content">
             <div class="bk-modal-header">
-                <h5><i class="fas fa-shield-halved mr-2"></i> Verify Super Admin Password</h5>
+                <h5><i class="fas fa-shield-halved" style="margin-right:8px"></i> Verify Super Admin Password</h5>
                 <button type="button" class="bk-modal-close" id="closeRestorePasswordModal">&times;</button>
             </div>
             <form id="restorePasswordForm">
                 @csrf
                 <div class="bk-modal-body">
-                    <p style="font-size:12px;color:#52677F;margin-bottom:15px">
+                    <p style="font-size:13px;color:#4A6A75;margin-bottom:16px">
                         Enter your current Super Admin login password to authorize restoration.
                     </p>
                     <div class="bk-field">
@@ -478,17 +1061,17 @@
     <div class="bk-modal-dialog">
         <div class="bk-modal-content">
             <div class="bk-modal-header">
-                <h5><i class="fas fa-file-zipper mr-2"></i> Upload Backup & Restore</h5>
+                <h5><i class="fas fa-file-zipper" style="margin-right:8px"></i> Upload Backup & Restore</h5>
                 <button type="button" class="bk-modal-close" id="closeRestoreUploadModal">&times;</button>
             </div>
             <form id="restoreUploadForm" enctype="multipart/form-data">
                 @csrf
                 <div class="bk-modal-body">
-                    <div style="padding:12px;background:#F1F6FC;border:1px solid #DCE8F4;border-radius:7px;margin-bottom:16px">
-                        <div style="font-size:10px;color:#718198;font-weight:700">SELECTED BACKUP</div>
-                        <strong id="restoreSelectedReference" style="display:block;color:#12294A;margin-top:5px"></strong>
-                        <span id="restoreSelectedCompany" style="display:block;color:#526D8B;margin-top:5px;font-size:11px"></span>
-                        <span id="restoreSelectedDatabase" style="display:block;color:#526D8B;margin-top:3px;font-size:11px"></span>
+                    <div style="padding:13px 14px;background:var(--mist);border:1px solid #D0E4EA;border-radius:9px;margin-bottom:16px">
+                        <div style="font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.4px;text-transform:uppercase">Selected Backup</div>
+                        <strong id="restoreSelectedReference" style="display:block;color:var(--teal-dark);margin-top:6px;font-size:14px"></strong>
+                        <span id="restoreSelectedCompany" style="display:block;color:#4A6A75;margin-top:5px;font-size:12px"></span>
+                        <span id="restoreSelectedDatabase" style="display:block;color:#4A6A75;margin-top:3px;font-size:12px"></span>
                     </div>
 
                     <input type="hidden" id="restoreUploadBackupId">
@@ -498,7 +1081,7 @@
                         <label for="restoreBackupFile">Backup ZIP File</label>
                         <input type="file" id="restoreBackupFile" name="backup_file"
                                class="form-control" accept=".zip,application/zip" required>
-                        <small style="display:block;margin-top:6px;color:#718198">
+                        <small style="display:block;margin-top:6px;color:var(--muted)">
                             Select the ZIP file downloaded from this backup record.
                         </small>
                     </div>
@@ -552,7 +1135,6 @@
     function closeModal(modal) {
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
-
         if (!document.querySelector('.bk-modal.is-open')) {
             document.body.style.overflow = '';
         }
@@ -579,13 +1161,10 @@
             },
             body: JSON.stringify(data)
         });
-
         const result = await response.json().catch(() => ({}));
-
         if (!response.ok) {
             throw new Error(result.message || 'The request could not be completed.');
         }
-
         return result;
     }
 
@@ -594,7 +1173,7 @@
     document.getElementById('closeBackupModal').addEventListener('click', () => closeModal(createModal));
     document.getElementById('cancelBackupModal').addEventListener('click', () => closeModal(createModal));
 
-    // RESTORE: CLICK -> VERIFY BACKUP -> PASSWORD -> UPLOAD ZIP
+    // RESTORE FLOW
     document.querySelectorAll('.open-restore-modal').forEach(button => {
         button.addEventListener('click', async function () {
             selectedBackup = {
@@ -618,13 +1197,10 @@
 
             try {
                 const verifyUrl = routeVerifyBackupTemplate.replace('__BACKUP_ID__', encodeURIComponent(selectedBackup.id));
-
                 await postJson(verifyUrl, {});
-
                 passwordButton.disabled = false;
                 passwordButton.innerHTML = '<i class="fas fa-lock"></i> Verify Password';
                 passwordInput.focus();
-
             } catch (error) {
                 closeModal(passwordModal);
                 showMessage(error.message, 'error');
@@ -634,7 +1210,6 @@
         });
     });
 
-    // VERIFY SUPER ADMIN PASSWORD
     document.getElementById('restorePasswordForm').addEventListener('submit', async function (event) {
         event.preventDefault();
 
@@ -652,9 +1227,8 @@
             });
 
             const token = result.restore_token || result.token;
-
             if (!token) {
-                throw new Error('Password verified, but the server did not return a restore authorization token. Check the controller response.');
+                throw new Error('Password verified, but the server did not return a restore authorization token.');
             }
 
             document.getElementById('restoreUploadBackupId').value = selectedBackup.id;
@@ -668,7 +1242,6 @@
 
             closeModal(passwordModal);
             openModal(uploadModal);
-
         } catch (error) {
             errorBox.textContent = error.message;
             errorBox.style.display = 'flex';
@@ -681,7 +1254,6 @@
     document.getElementById('closeRestorePasswordModal').addEventListener('click', () => closeModal(passwordModal));
     document.getElementById('cancelRestorePasswordModal').addEventListener('click', () => closeModal(passwordModal));
 
-    // UPLOAD ZIP AND RESTORE
     document.getElementById('restoreUploadForm').addEventListener('submit', async function (event) {
         event.preventDefault();
 
@@ -699,7 +1271,6 @@
         }
 
         const file = fileInput.files[0];
-
         if (!file.name.toLowerCase().endsWith('.zip')) {
             errorBox.textContent = 'Please select a ZIP backup file.';
             errorBox.style.display = 'flex';
@@ -711,7 +1282,6 @@
             '" using backup "' + selectedBackup.reference +
             '". The selected company database will be overwritten. Continue?'
         );
-
         if (!confirmed) return;
 
         restoreButton.disabled = true;
@@ -724,10 +1294,7 @@
             formData.append('restore_token', document.getElementById('restoreToken').value);
             formData.append('_token', csrf);
 
-            const restoreUrl = routeRestoreTemplate.replace(
-                '__BACKUP_ID__',
-                encodeURIComponent(selectedBackup.id)
-            );
+            const restoreUrl = routeRestoreTemplate.replace('__BACKUP_ID__', encodeURIComponent(selectedBackup.id));
 
             const response = await fetch(restoreUrl, {
                 method: 'POST',
@@ -740,17 +1307,13 @@
             });
 
             const result = await response.json().catch(() => ({}));
-
             if (!response.ok) {
                 throw new Error(result.message || 'The database restore failed.');
             }
 
             closeModal(uploadModal);
             showMessage(result.message || 'Database restored successfully.', 'success');
-
-            // Refresh repository after the server has returned success.
             setTimeout(() => window.location.reload(), 1800);
-
         } catch (error) {
             errorBox.textContent = error.message + ' For security, start the Restore process again before retrying.';
             errorBox.style.display = 'flex';
@@ -766,13 +1329,12 @@
         document.getElementById('restoreToken').value = '';
         closeModal(uploadModal);
     });
-
     document.getElementById('cancelRestoreUploadModal').addEventListener('click', () => {
         document.getElementById('restoreToken').value = '';
         closeModal(uploadModal);
     });
 
-    // BULK DOWNLOAD CHECKBOXES
+    // BULK DOWNLOAD
     const selectAll = document.getElementById('selectAllBackups');
     const checkboxes = Array.from(document.querySelectorAll('.backup-checkbox'));
     const downloadButton = document.getElementById('bulkDownloadButton');
@@ -780,10 +1342,8 @@
     function updateSelection() {
         const selected = checkboxes.filter(item => item.checked).length;
         const total = checkboxes.length;
-
         downloadButton.disabled = selected === 0;
         downloadButton.innerHTML = '<i class="fas fa-file-zipper"></i> Download Selected ZIP (' + selected + ')';
-
         if (selectAll) {
             selectAll.checked = total > 0 && selected === total;
             selectAll.indeterminate = selected > 0 && selected < total;
@@ -806,7 +1366,6 @@
         }
     });
 
-    // Close modals by clicking outside or pressing Escape.
     document.querySelectorAll('.bk-modal').forEach(modal => {
         modal.addEventListener('click', event => {
             if (event.target === modal) {
