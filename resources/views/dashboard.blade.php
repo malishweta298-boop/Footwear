@@ -4,557 +4,385 @@
 
 @section('content')
 
+@php
+    $user = auth()->user();
+    $can = fn (array $permissions) => $user && $user->hasAnyPermission($permissions);
+
+    // Indian digit grouping (₹12,34,567.00), matching the chart tooltips
+    $inr = function ($value) {
+        $value = round((float) $value, 2);
+        [$whole, $paise] = explode('.', number_format(abs($value), 2, '.', ''));
+        if (strlen($whole) > 3) {
+            $whole = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', substr($whole, 0, -3)) . ',' . substr($whole, -3);
+        }
+        return ($value < 0 ? '-' : '') . '₹' . $whole . '.' . $paise;
+    };
+
+    $hour = now()->hour;
+    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+
+    $sixMonthSales = collect(data_get($revenueChart ?? [], 'sales', []))->sum();
+    $sixMonthPurchases = collect(data_get($revenueChart ?? [], 'purchases', []))->sum();
+
+    $monthLabels = collect(data_get($revenueChart ?? [], 'labels', []))->values();
+    $monthSales = collect(data_get($revenueChart ?? [], 'sales', []))->values();
+    $monthPurchases = collect(data_get($revenueChart ?? [], 'purchases', []))->values();
+
+    $weekSales = collect(data_get($salesChart ?? [], 'sales', []));
+    $weekPurchases = collect(data_get($salesChart ?? [], 'purchases', []));
+
+    $splitLabels = collect(data_get($salesBreakdownChart ?? [], 'labels', []))->values();
+    $splitData = collect(data_get($salesBreakdownChart ?? [], 'data', []))->values();
+    $splitTotal = (float) $splitData->sum();
+@endphp
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
 .zx {
-    --navy:#12294A;
-    --text:#17375C;
-    --accent:#3F73AD;
-    --sky:#8DB2DA;
-    --soft:#DCE8F4;      /* hero + stat card colour */
-    --mist:#EEF4FB;
-    --line:#E3ECF7;
-    --muted:#5F7592;
-
+    --navy:#12294A; --text:#17375C; --accent:#3F73AD; --sky:#8DB2DA;
+    --soft:#DCE8F4; --mist:#EEF4FB; --line:#E3ECF7; --muted:#5F7592;
+    position:relative;
     font-family:'DM Sans',sans-serif;
     color:var(--text);
     background:var(--mist);
-    padding:0 1.25rem 1.25rem;   /* no top padding */
-    border-radius:0 0 24px 24px;
+    padding:0 .5rem 1.5rem;
+    line-height:1.5;
 }
 .zx * { box-sizing:border-box; }
-.zx h1, .zx h4, .zx h5, .zx p { margin:0; }
-.zx h1, .zx h4, .zx h5, .zx .kpi-value { font-family:'Outfit',sans-serif; color:var(--navy); }
+.zx h1, .zx h2, .zx p, .zx dl, .zx dd { margin:0; }
+.zx h1, .zx h2, .zx .zx-figure { font-family:'Outfit',sans-serif; color:var(--navy); }
+.zx-stack { display:flex; flex-direction:column; gap:1.1rem; }
 
-/* HERO */
-.zx-hero {
-    position:relative;
-    overflow:hidden;
-    display:grid;
-    grid-template-columns:1.3fr 1fr;
-    align-items:center;
-    gap:1rem;
-    min-height:200px;
-    padding:1.5rem 2rem;
-    border-radius:22px;
-    background:linear-gradient(135deg,#DCE8F4,#BBD2EC);
+/* HEADER BANNER */
+.zx-head { position:relative; overflow:hidden; padding:1.75rem 2rem; border-radius:18px; background:linear-gradient(135deg,#DCE8F4,#BBD2EC); }
+.zx-head::before { content:""; position:absolute; width:320px; height:320px; right:-90px; top:-150px; border-radius:50%; background:rgba(255,255,255,.4); }
+.zx-head > * { position:relative; }
+.zx-tags { display:flex; flex-wrap:wrap; gap:.6rem; }
+.zx-tag { display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.8); border-radius:30px; padding:.4rem .85rem; font-size:.72rem; font-weight:700; }
+.zx-head h1 { font-size:2rem; font-weight:500; line-height:1.2; margin:.8rem 0 .4rem; }
+.zx-head h1 b { font-weight:800; }
+.zx-head p { color:#34527A; font-size:.86rem; max-width:480px; }
+.zx-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
+.zx-btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+    min-height:38px; padding:.5rem .95rem;
+    background:#fff; border:1px solid #CADCF0; border-radius:9px;
+    color:var(--navy); font-size:.79rem; font-weight:700; text-decoration:none;
 }
-.zx-hero::before {
-    content:"";
-    position:absolute;
-    width:320px;
-    height:320px;
-    right:-90px;
-    top:-120px;
-    border-radius:50%;
-    background:rgba(255,255,255,.4);
-}
-.zx-hero > * { position:relative; z-index:1; }
-.zx-hero-meta { display:flex; flex-wrap:wrap; gap:.6rem; }
-.zx-tag {
-    display:inline-flex;
-    align-items:center;
-    gap:.4rem;
-    background:rgba(255,255,255,.8);
-    border-radius:30px;
-    padding:.45rem .85rem;
-    font-size:.72rem;
-    font-weight:700;
-}
-.zx-hero h1 { font-size:2.1rem; line-height:1.15; margin:.8rem 0 .5rem; font-weight:500; }
-.zx-hero h1 b { font-weight:800; }
-.zx-hero p { color:#34527A; font-size:.88rem; max-width:430px; line-height:1.6; }
-.zx-shoe-wrap { display:flex; justify-content:center; }
-.zx-shoe {
-    width:100%;
-    max-width:260px;
-    filter:drop-shadow(0 15px 12px rgba(18,41,74,.18));
-    transform:rotate(-4deg);
-}
+.zx-btn:hover { background:var(--soft); color:var(--navy); }
+.zx-btn-primary { background:var(--navy); border-color:var(--navy); color:#fff; }
+.zx-btn-primary:hover { background:#24507F; color:#fff; }
 
-/* SECTION TITLE */
-.zx-section-title { margin:1.6rem 0 .9rem; }
-.zx-section-title h4 { font-size:1.18rem; font-weight:800; }
-.zx-section-title p { color:var(--muted); font-size:.8rem; margin-top:.2rem; }
+/* CARD BASE */
+.zx-card { background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 3px rgba(18,41,74,.05); min-width:0; }
+.zx-card-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.6rem; padding:1rem 1.25rem; border-bottom:1px solid var(--line); }
+.zx-card-head h2 { font-size:.98rem; font-weight:700; }
+.zx-card-head p { color:var(--muted); font-size:.74rem; }
+.zx-card-body { padding:1.1rem 1.25rem; }
+.zx-link { display:inline-flex; align-items:center; gap:.35rem; color:var(--accent); font-size:.75rem; font-weight:700; text-decoration:none; }
+.zx-link:hover { color:var(--navy); }
+.zx-btn:focus-visible, .zx-link:focus-visible, .zx-tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
-/* STAT CARDS : one colour for all four */
-.zx-kpis {
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:1rem;
-}
-.zx-kpi {
-    background:var(--soft);
-    border:1px solid #CADCF0;
-    border-radius:18px;
-    padding:1.15rem 1.25rem;
-    transition:transform .2s, box-shadow .2s;
-}
-.zx-kpi:hover { transform:translateY(-3px); box-shadow:0 10px 22px rgba(18,41,74,.1); }
+/* KPI STRIP */
+.zx-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.1rem; }
+.zx-kpi { display:flex; flex-direction:column; padding:1.1rem 1.2rem .9rem; border-top:3px solid var(--accent); }
 .zx-kpi-top { display:flex; justify-content:space-between; align-items:center; gap:.75rem; }
-.zx-kpi-label { font-size:.83rem; font-weight:700; }
-.zx-kpi-icon {
-    flex:0 0 42px;
-    height:42px;
-    border-radius:13px;
-    display:grid;
-    place-items:center;
-    background:#fff;
-    color:var(--accent);
-    font-size:1.05rem;
-}
-.zx .kpi-value { font-size:1.75rem; font-weight:800; margin:.8rem 0 .2rem; overflow-wrap:anywhere; }
-.zx-kpi-note { font-size:.73rem; color:#4C6789; }
+.zx-label { color:var(--muted); font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.zx-icon { flex:0 0 36px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--soft); color:var(--accent); }
+.zx-kpi .zx-figure { font-size:1.7rem; font-weight:700; margin:.55rem 0 .1rem; overflow-wrap:anywhere; }
+.zx-note { color:var(--muted); font-size:.74rem; }
+.zx-kpi-foot { margin-top:auto; padding-top:.7rem; border-top:1px solid var(--line); min-height:2.1rem; }
+.zx-kpi .zx-note { margin-bottom:.8rem; }
 
-/* PANELS */
-.zx-panel {
-    background:#fff;
-    padding:1.3rem;
-    border:1px solid var(--line);
-    border-radius:20px;
-    box-shadow:0 5px 22px rgba(18,41,74,.04);
-    min-width:0;
-}
-.zx-panel-head {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:.75rem;
-    margin-bottom:1rem;
-}
-.zx-panel-head h5 { font-size:1.08rem; font-weight:800; }
-.zx-panel-head small { color:var(--muted); font-size:.78rem; }
-.zx-chip {
-    display:inline-flex;
-    align-items:center;
-    gap:.45rem;
-    background:var(--mist);
-    padding:.45rem .85rem;
-    border-radius:30px;
-    font-size:.75rem;
-    font-weight:700;
-}
+/* ROWS */
+.zx-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:1.1rem; }
+.zx-chart { position:relative; height:290px; }
+.zx-empty-box { display:grid; place-items:center; min-height:200px; color:var(--muted); font-size:.82rem; }
 
-/* CHARTS */
-.zx-analytics-grid {
-    display:grid;
-    grid-template-columns:minmax(0,2fr) minmax(0,1fr);
-    gap:1.2rem;
-}
-.zx-wide { grid-column:1 / -1; }
-.zx-chart { position:relative; height:280px; }
-.zx-chart-empty {
-    position:absolute;
-    inset:0;
-    display:grid;
-    place-items:center;
-    color:var(--muted);
-    font-size:.82rem;
-}
+/* SUMMARY LISTS */
+.zx-list > div { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.7rem 0; border-bottom:1px solid var(--line); font-size:.8rem; }
+.zx-list > div:last-child { border-bottom:0; }
+.zx-list dt { display:flex; align-items:center; gap:.5rem; color:var(--muted); font-weight:600; }
+.zx-list dd { font-weight:700; color:var(--navy); text-align:right; }
+.zx-dot { width:9px; height:9px; border-radius:50%; background:var(--accent); }
+.zx-dot-alt { background:var(--sky); }
+.zx-donut { position:relative; height:180px; margin-bottom:.6rem; }
+.zx-highlight { background:var(--mist); border-radius:10px; padding:.85rem 1rem; margin-bottom:.4rem; }
+.zx-highlight .zx-figure { display:block; font-size:1.45rem; font-weight:700; }
+.zx-alert { display:flex; align-items:center; gap:.8rem; margin:0 1.25rem 1.1rem; padding:.8rem .95rem; background:var(--soft); border-radius:10px; font-size:.78rem; font-weight:600; }
+.zx-alert i { color:var(--navy); }
+.zx-alert .zx-link { margin-left:auto; white-space:nowrap; }
 
-/* TABLES */
-.zx-tables {
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:1.2rem;
-}
+/* TRANSACTIONS */
+.zx-tabs { display:flex; gap:.25rem; padding:.25rem; background:var(--mist); border-radius:10px; }
+.zx-tab { border:0; background:transparent; padding:.4rem .95rem; border-radius:8px; color:var(--muted); font:700 .76rem 'DM Sans',sans-serif; cursor:pointer; }
+.zx-tab[aria-selected="true"] { background:#fff; color:var(--navy); box-shadow:0 1px 3px rgba(18,41,74,.12); }
 .zx-scroll { overflow-x:auto; }
-.zx-table { width:100%; border-collapse:collapse; font-size:.82rem; }
-.zx-table th, .zx-table td { padding:.75rem .65rem; white-space:nowrap; text-align:left; }
-.zx-table th { background:var(--mist); color:var(--muted); font-size:.72rem; font-weight:700; }
-.zx-table th:first-child { border-radius:10px 0 0 10px; }
-.zx-table th:last-child { border-radius:0 10px 10px 0; }
-.zx-table td { border-bottom:1px solid var(--line); }
+.zx-table { width:100%; border-collapse:collapse; font-size:.81rem; }
+.zx-table th, .zx-table td { padding:.75rem 1.25rem; white-space:nowrap; text-align:left; border-bottom:1px solid var(--line); }
+.zx-table th { background:#F7FAFE; color:var(--muted); font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
 .zx-table tbody tr:last-child td { border-bottom:0; }
-.zx-table tbody tr:hover td { background:#F7FAFE; }
-.zx-table td:first-child { font-weight:700; }
-.zx-table .zx-num { text-align:right; font-weight:700; }
-.zx-pill {
-    display:inline-block;
-    padding:.25rem .65rem;
-    border-radius:20px;
-    background:var(--soft);
-    color:var(--text);
-    font-size:.7rem;
-    font-weight:700;
-}
-.zx-table .zx-empty { text-align:center; color:var(--muted); font-weight:500; padding:1.5rem; }
+.zx-table tbody tr:hover td { background:#F8FBFE; }
+.zx-table td:first-child { font-weight:700; color:var(--navy); }
+.zx-table .zx-num { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+.zx-table .zx-empty { text-align:center; color:var(--muted); font-weight:500; padding:2rem; }
+.zx-pill { display:inline-block; padding:.2rem .6rem; border-radius:6px; background:var(--soft); font-size:.68rem; font-weight:700; }
+.zx-card-foot { padding:.75rem 1.25rem; border-top:1px solid var(--line); text-align:right; }
+
+.zx [hidden] { display:none !important; }
 
 /* RESPONSIVE */
-@media(max-width:1280px) {
-    .zx-tables { grid-template-columns:minmax(0,1fr); }
-}
 @media(max-width:1100px) {
     .zx-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .zx-analytics-grid { grid-template-columns:minmax(0,1fr); }
+    .zx-row { grid-template-columns:minmax(0,1fr); }
 }
-@media(max-width:800px) {
-    .zx { padding:0 .8rem .8rem; }
-    .zx-hero { grid-template-columns:1fr; padding:1.3rem; }
-    .zx-hero h1 { font-size:1.75rem; }
-    .zx-shoe { max-width:190px; }
-}
-@media(max-width:480px) {
-    .zx-kpis { gap:.65rem; }
-    .zx-kpi { padding:.85rem; }
-    .zx .kpi-value { font-size:1.25rem; }
-    .zx-kpi-label { font-size:.73rem; }
-    .zx-kpi-icon { flex-basis:34px; height:34px; }
+@media(max-width:560px) {
+    .zx { padding:0 0 1rem; }
+    .zx-kpis { grid-template-columns:minmax(0,1fr); }
+    .zx-head { padding:1.25rem; }
+    .zx-head h1 { font-size:1.6rem; }
+    .zx-btn { flex:1 1 40%; }
     .zx-chart { height:250px; }
-}
-@media(prefers-reduced-motion:reduce) {
-    .zx-kpi { transition:none; }
-    .zx-kpi:hover { transform:none; }
+    .zx-table th, .zx-table td { padding:.65rem .8rem; }
 }
 
-
-/* =====================================
-   ZAPCODEX DASHBOARD SKELETON
-===================================== */
-
-.zx {
-    position: relative;
-}
-
-.zx-skeleton {
-    display: none;
-}
-
-.zx.zx-loading .zx-skeleton {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 100;
-    padding: 0;
-    background: var(--mist);
-}
-
-.zx.zx-loading .zx-real-content {
-    visibility: hidden;
-}
-
-.zx-skeleton-block {
-    position: relative;
-    overflow: hidden;
-    background: #DCE8F4;
-    border-radius: 9px;
-}
-
-.zx-skeleton-block::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255,255,255,.7),
-        transparent
-    );
-    animation: zx-shimmer 1.35s infinite;
-}
-
-@keyframes zx-shimmer {
-    100% {
-        transform: translateX(100%);
-    }
-}
-
-.zx-skel-hero {
-    height: 200px;
-    border-radius: 22px;
-    margin-bottom: 1.6rem;
-}
-
-.zx-skel-heading {
-    height: 20px;
-    width: 190px;
-    margin-bottom: 12px;
-}
-
-.zx-skel-subheading {
-    height: 12px;
-    width: 260px;
-    margin-bottom: 16px;
-}
-
-.zx-skel-kpis {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
-    margin-bottom: 1.6rem;
-}
-
-.zx-skel-kpi {
-    height: 125px;
-    border-radius: 18px;
-}
-
-.zx-skel-charts {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 1.2rem;
-    margin-bottom: 1.6rem;
-}
-
-.zx-skel-chart {
-    height: 340px;
-    border-radius: 20px;
-}
-
-.zx-skel-chart-wide {
-    grid-column: 1 / -1;
-    height: 300px;
-}
-
-.zx-skel-tables {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.2rem;
-}
-
-.zx-skel-table {
-    height: 290px;
-    border-radius: 20px;
-}
-
-@media(max-width:1100px) {
-    .zx-skel-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .zx-skel-charts {
-        grid-template-columns: 1fr;
-    }
-
-    .zx-skel-chart-wide {
-        grid-column: auto;
-    }
-}
-
-@media(max-width:800px) {
-    .zx-skel-tables {
-        grid-template-columns: 1fr;
-    }
-
-    .zx-skel-hero {
-        height: 240px;
-    }
-}
-
-@media(max-width:480px) {
-    .zx-skel-kpis {
-        gap: .65rem;
-    }
-
-    .zx-skel-kpi {
-        height: 110px;
-    }
-}
-
-@media(prefers-reduced-motion:reduce) {
-    .zx-skeleton-block::after {
-        animation: none;
-    }
-}
-
+/* SKELETON */
+.zx-skeleton { display:none; }
+.zx.zx-loading .zx-skeleton { display:flex; position:absolute; inset:0; z-index:100; padding:0 .5rem; overflow:hidden; background:var(--mist); }
+.zx.zx-loading .zx-real-content { visibility:hidden; }
+.zx-sk { position:relative; overflow:hidden; border-radius:14px; background:var(--soft); }
+.zx-sk::after { content:""; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent); animation:zx-shimmer 1.4s infinite; }
+@keyframes zx-shimmer { 100% { transform:translateX(100%); } }
+@media(prefers-reduced-motion:reduce) { .zx-sk::after { animation:none; } }
 </style>
 
 <div class="zx">
 
-
-<!-- DASHBOARD SKELETON -->
-<div class="zx-skeleton" aria-hidden="true">
-
-    <div class="zx-skeleton-block zx-skel-hero"></div>
-
-    <div class="zx-skeleton-block zx-skel-heading"></div>
-    <div class="zx-skeleton-block zx-skel-subheading"></div>
-
-    <div class="zx-skel-kpis">
-        <div class="zx-skeleton-block zx-skel-kpi"></div>
-        <div class="zx-skeleton-block zx-skel-kpi"></div>
-        <div class="zx-skeleton-block zx-skel-kpi"></div>
-        <div class="zx-skeleton-block zx-skel-kpi"></div>
+    <div class="zx-skeleton zx-stack" aria-hidden="true">
+        <div class="zx-sk" style="height:200px;flex:none"></div>
+        <div class="zx-sk" style="height:38px;width:60%;flex:none"></div>
+        <div class="zx-kpis">
+            <div class="zx-sk" style="height:170px"></div>
+            <div class="zx-sk" style="height:170px"></div>
+            <div class="zx-sk" style="height:170px"></div>
+            <div class="zx-sk" style="height:170px"></div>
+        </div>
+        <div class="zx-row">
+            <div class="zx-sk" style="height:370px"></div>
+            <div class="zx-sk" style="height:370px"></div>
+        </div>
+        <div class="zx-row">
+            <div class="zx-sk" style="height:370px"></div>
+            <div class="zx-sk" style="height:370px"></div>
+        </div>
     </div>
 
-    <div class="zx-skeleton-block zx-skel-heading"></div>
-    <div class="zx-skeleton-block zx-skel-subheading"></div>
+    <div class="zx-real-content zx-stack">
 
-    <div class="zx-skel-charts">
-        <div class="zx-skeleton-block zx-skel-chart"></div>
-        <div class="zx-skeleton-block zx-skel-chart"></div>
-        <div class="zx-skeleton-block zx-skel-chart zx-skel-chart-wide"></div>
-    </div>
-
-    <div class="zx-skeleton-block zx-skel-heading"></div>
-    <div class="zx-skeleton-block zx-skel-subheading"></div>
-
-    <div class="zx-skel-tables">
-        <div class="zx-skeleton-block zx-skel-table"></div>
-        <div class="zx-skeleton-block zx-skel-table"></div>
-    </div>
-
-</div>
-<div class="zx-real-content">
-</div>
-
-    {{-- HERO --}}
-    <section class="zx-hero">
-        <div>
-            <div class="zx-hero-meta">
-                <span class="zx-tag"><i class="fas fa-shoe-prints"></i> MAIN BRANCH OVERVIEW</span>
-                <span class="zx-tag"><i class="far fa-calendar-alt"></i> {{ now()->format('d M Y') }}</span>
-            </div>
-            <h1>Made for <b>Better Business.</b></h1>
-            <p>
-                Welcome to your Main Branch dashboard.
-                Monitor daily sales, product availability,
-                inventory and business transactions in one place.
-            </p>
-        </div>
-        <div class="zx-shoe-wrap">
-            <svg class="zx-shoe" viewBox="0 0 480 280" fill="none" role="img" aria-label="Sneaker illustration">
-
-                <path d="M28 196C26 170 44 160 70 158L410 138C450 136 462 166 452 190C442 214 408 222 372 224L80 236C46 238 30 222 28 196Z" fill="#fff"/>
-
-                <path d="M34 206C60 214 120 216 200 213C290 210 380 206 452 188C450 206 424 220 380 224L84 236C52 238 36 224 34 206Z" fill="#D5E3F3"/>
-
-                <path d="M62 160L72 84C74 62 92 52 112 58L150 70C190 96 226 104 270 112C336 124 410 138 440 160L300 154 62 164Z" fill="#8DB2DA" stroke="#6C97C6" stroke-width="2"/>
-
-                <path d="M170 108C220 118 300 130 360 140L398 152 190 158C170 140 160 122 170 108Z" fill="#F4F8FD"/>
-
-                <path d="M62 160L72 84C74 66 88 58 100 60L118 66C112 100 112 140 118 162L62 166Z" fill="#3F73AD"/>
-
-                <g stroke="#fff" stroke-width="6" stroke-linecap="round">
-                    <path d="M170 84l32 12"/>
-                    <path d="M190 96l32 12"/>
-                    <path d="M212 108l32 12"/>
-                    <path d="M236 118l30 10"/>
-                </g>
-
-            </svg>
-        </div>
-    </section>
-
-    {{-- STAT CARDS --}}
-    <div class="zx-section-title">
-        <h4>Main Branch Overview</h4>
-        <p>Live business and inventory statistics</p>
-    </div>
-
-    <section class="zx-kpis">
-        <div class="zx-kpi">
-            <div class="zx-kpi-top">
-                <span class="zx-kpi-label">Today's Sales</span>
-                <span class="zx-kpi-icon"><i class="fas fa-shopping-cart"></i></span>
-            </div>
-            <div class="kpi-value">₹{{ number_format((float)($todaySales ?? 0), 2) }}</div>
-            <div class="zx-kpi-note">Main Branch posted sales today</div>
-        </div>
-
-        <div class="zx-kpi">
-            <div class="zx-kpi-top">
-                <span class="zx-kpi-label">Total Products</span>
-                <span class="zx-kpi-icon"><i class="fas fa-box"></i></span>
-            </div>
-            <div class="kpi-value">{{ number_format($totalProducts ?? 0) }}</div>
-            <div class="zx-kpi-note">Active company master products</div>
-        </div>
-
-        <div class="zx-kpi">
-            <div class="zx-kpi-top">
-                <span class="zx-kpi-label">Total Stock Quantity</span>
-                <span class="zx-kpi-icon"><i class="fas fa-boxes"></i></span>
-            </div>
-            <div class="kpi-value">{{ number_format($totalStock ?? 0) }}</div>
-            <div class="zx-kpi-note">Main Branch available stock</div>
-        </div>
-
-        <div class="zx-kpi">
-            <div class="zx-kpi-top">
-                <span class="zx-kpi-label">Low Stock Products</span>
-                <span class="zx-kpi-icon"><i class="fas fa-exclamation-triangle"></i></span>
-            </div>
-            <div class="kpi-value">{{ number_format($lowStockProducts ?? 0) }}</div>
-            <div class="zx-kpi-note">Products needing attention</div>
-        </div>
-    </section>
-
-    {{-- ANALYTICS --}}
-    <div class="zx-section-title">
-        <h4>Business Analytics</h4>
-        <p>Revenue and sales performance</p>
-    </div>
-
-    <section class="zx-analytics-grid">
-        <div class="zx-panel">
-            <div class="zx-panel-head">
-                <div>
-                    <h5>Revenue Overview</h5>
-                    <small>Monthly sales vs purchases · Last 6 months</small>
+        {{-- HEADER BANNER --}}
+        <header class="zx-head">
+            <div>
+                <div class="zx-tags">
+                    <span class="zx-tag"><i class="fas fa-store" aria-hidden="true"></i> MAIN BRANCH OVERVIEW</span>
+                    <span class="zx-tag"><i class="far fa-calendar-alt" aria-hidden="true"></i> {{ now()->format('d M Y') }}</span>
                 </div>
-                <span class="zx-chip"><i class="fas fa-chart-line"></i> Revenue</span>
+                <h1>Made for <b>Better Business.</b></h1>
+                <p>Welcome to your Main Branch dashboard. Monitor daily sales, product availability, inventory and business transactions in one place.</p>
             </div>
-            <div class="zx-chart">
-                <canvas id="zxRevenueChart"></canvas>
-            </div>
-        </div>
+        </header>
 
-        <div class="zx-panel">
-            <div class="zx-panel-head">
-                <div>
-                    <h5>Sales Breakdown</h5>
-                    <small>Retail vs wholesale revenue</small>
+        {{-- QUICK ACTIONS (below the header) --}}
+            @if($can(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW', 'PURCHASES_VIEW', 'INVENTORY_VIEW']))
+                <nav class="zx-actions" aria-label="Quick actions">
+                    @if($can(['RETAIL_POS_VIEW']))
+                        <a class="zx-btn zx-btn-primary" href="{{ route('retail-pos.index') }}">
+                            <i class="fas fa-cash-register" aria-hidden="true"></i> Retail POS
+                        </a>
+                    @endif
+
+                    @if($can(['WHOLESALE_SALES_VIEW']))
+                        <a class="zx-btn" href="{{ route('wholesale-sales.index') }}">
+                            <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Wholesale Billing
+                        </a>
+                    @endif
+
+                    @if($can(['PURCHASES_VIEW']))
+                        <a class="zx-btn" href="{{ route('purchases.index') }}">
+                            <i class="fas fa-truck" aria-hidden="true"></i> Purchases
+                        </a>
+                    @endif
+
+                    @if($can(['INVENTORY_VIEW']))
+                        <a class="zx-btn" href="{{ route('inventory.stock.index') }}">
+                            <i class="fas fa-boxes" aria-hidden="true"></i> Branch Stock
+                        </a>
+                    @endif
+                </nav>
+            @endif
+
+        {{-- KEY METRICS --}}
+        <section class="zx-kpis" aria-label="Key metrics">
+            <article class="zx-card zx-kpi">
+                <div class="zx-kpi-top">
+                    <span class="zx-label">Today's sales</span>
+                    <span class="zx-icon"><i class="fas fa-shopping-cart" aria-hidden="true"></i></span>
                 </div>
-                <span class="zx-chip"><i class="fas fa-chart-pie"></i> Sales Type</span>
-            </div>
-            <div class="zx-chart">
-                <canvas id="zxBreakdownChart"></canvas>
-            </div>
-        </div>
-
-        <div class="zx-panel zx-wide">
-            <div class="zx-panel-head">
-                <div>
-                    <h5>Sales &amp; Purchases</h5>
-                    <small>Daily posted transactions · Last 7 days</small>
+                <div class="zx-figure">{{ $inr($todaySales ?? 0) }}</div>
+                <p class="zx-note">Posted today</p>
+                <div class="zx-kpi-foot">
+                    @if($can(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW']))
+                        <a class="zx-link" href="{{ route('sales.index') }}">View sales <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    @endif
                 </div>
-                <span class="zx-chip"><i class="fas fa-calendar-week"></i> Last 7 Days</span>
-            </div>
-            <div class="zx-chart">
-                <canvas id="zxSalesChart"></canvas>
-            </div>
-        </div>
-    </section>
+            </article>
+            <article class="zx-card zx-kpi">
+                <div class="zx-kpi-top">
+                    <span class="zx-label">Total products</span>
+                    <span class="zx-icon"><i class="fas fa-box" aria-hidden="true"></i></span>
+                </div>
+                <div class="zx-figure">{{ number_format($totalProducts ?? 0) }}</div>
+                <p class="zx-note">Active master products</p>
+                <div class="zx-kpi-foot">
+                    @if($can(['PRODUCTS_VIEW']))
+                        <a class="zx-link" href="{{ route('products.index') }}">View products <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    @endif
+                </div>
+            </article>
+            <article class="zx-card zx-kpi">
+                <div class="zx-kpi-top">
+                    <span class="zx-label">Stock quantity</span>
+                    <span class="zx-icon"><i class="fas fa-boxes" aria-hidden="true"></i></span>
+                </div>
+                <div class="zx-figure">{{ number_format($totalStock ?? 0) }}</div>
+                <p class="zx-note">Available in Main Branch</p>
+                <div class="zx-kpi-foot">
+                    @if($can(['INVENTORY_VIEW']))
+                        <a class="zx-link" href="{{ route('inventory.stock.index') }}">View stock <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    @endif
+                </div>
+            </article>
+            <article class="zx-card zx-kpi">
+                <div class="zx-kpi-top">
+                    <span class="zx-label">Low stock</span>
+                    <span class="zx-icon"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i></span>
+                </div>
+                <div class="zx-figure">{{ number_format($lowStockProducts ?? 0) }}</div>
+                <p class="zx-note">Products needing attention</p>
+                <div class="zx-kpi-foot">
+                    @if($can(['INVENTORY_VIEW']))
+                        <a class="zx-link" href="{{ route('inventory.stock.index') }}">Review stock <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    @endif
+                </div>
+            </article>
+        </section>
 
-    {{-- RECENT TRANSACTIONS --}}
-    <div class="zx-section-title">
-        <h4>Recent Transactions</h4>
-        <p>Latest posted Main Branch sales and purchases</p>
-    </div>
+        {{-- MONTHLY PERFORMANCE --}}
+        <section class="zx-row">
+            <article class="zx-card">
+                <div class="zx-card-head">
+                    <div>
+                        <h2>Revenue overview</h2>
+                        <p>Monthly sales and purchases, last 6 months</p>
+                    </div>
+                </div>
+                <div class="zx-card-body">
+                    <div class="zx-chart"><canvas id="zxRevenueChart" aria-label="Monthly sales and purchases" role="img"></canvas></div>
+                </div>
+            </article>
 
-    <section class="zx-tables">
-        <div class="zx-panel">
-            <div class="zx-panel-head">
+            <article class="zx-card">
+                <div class="zx-card-head">
+                    <div>
+                        <h2>Performance summary</h2>
+                        <p>Totals for the last 6 months</p>
+                    </div>
+                </div>
+                <div class="zx-card-body">
+                    <div class="zx-highlight">
+                        <span class="zx-label">Total sales</span>
+                        <span class="zx-figure">{{ $inr($sixMonthSales) }}</span>
+                    </div>
+                    <dl class="zx-list">
+                        <div><dt>Total purchases</dt><dd>{{ $inr($sixMonthPurchases) }}</dd></div>
+                        <div><dt>Sales minus purchases</dt><dd>{{ $inr($sixMonthSales - $sixMonthPurchases) }}</dd></div>
+                        @if($monthSales->isNotEmpty())
+                            <div><dt>Sales in {{ $monthLabels->last() }}</dt><dd>{{ $inr($monthSales->last()) }}</dd></div>
+                            <div><dt>Purchases in {{ $monthLabels->last() }}</dt><dd>{{ $inr($monthPurchases->last()) }}</dd></div>
+                        @endif
+                    </dl>
+                </div>
+            </article>
+        </section>
+
+        {{-- WEEKLY ACTIVITY AND SALES MIX --}}
+        <section class="zx-row">
+            <article class="zx-card">
+                <div class="zx-card-head">
+                    <div>
+                        <h2>Daily activity</h2>
+                        <p>Posted sales and purchases, last 7 days</p>
+                    </div>
+                    <p>Sales <strong>{{ $inr($weekSales->sum()) }}</strong> &nbsp;|&nbsp; Purchases <strong>{{ $inr($weekPurchases->sum()) }}</strong></p>
+                </div>
+                <div class="zx-card-body">
+                    @if($weekSales->sum() > 0 || $weekPurchases->sum() > 0)
+                        <div class="zx-chart"><canvas id="zxSalesChart" aria-label="Daily sales and purchases" role="img"></canvas></div>
+                    @else
+                        <div class="zx-empty-box">No posted sales or purchases in the last 7 days.</div>
+                    @endif
+                </div>
+            </article>
+
+            <article class="zx-card">
+                <div class="zx-card-head">
+                    <div>
+                        <h2>Sales mix</h2>
+                        <p>Retail vs wholesale revenue</p>
+                    </div>
+                </div>
+                <div class="zx-card-body">
+                    @if($splitTotal > 0)
+                        <div class="zx-donut"><canvas id="zxBreakdownChart" aria-label="Retail and wholesale share" role="img"></canvas></div>
+                        <dl class="zx-list">
+                            @foreach($splitLabels as $index => $label)
+                                <div>
+                                    <dt><span class="zx-dot {{ $index ? 'zx-dot-alt' : '' }}"></span>{{ $label }}</dt>
+                                    <dd>{{ $inr($splitData[$index] ?? 0) }} &middot; {{ number_format((($splitData[$index] ?? 0) / $splitTotal) * 100, 1) }}%</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @else
+                        <div class="zx-empty-box">No sales data yet.</div>
+                    @endif
+                </div>
+            </article>
+        </section>
+
+        {{-- RECENT TRANSACTIONS --}}
+        <section class="zx-card">
+            <div class="zx-card-head">
                 <div>
-                    <h5><i class="fas fa-receipt me-2"></i>Recent Sales</h5>
-                    <small>Latest five posted Main Branch sales</small>
+                    <h2>Recent transactions</h2>
+                    <p>Latest five posted entries</p>
+                </div>
+                <div class="zx-tabs" role="tablist" aria-label="Transaction type">
+                    <button type="button" class="zx-tab" role="tab" id="zx-tab-sales" aria-controls="zx-panel-sales" aria-selected="true">Sales</button>
+                    <button type="button" class="zx-tab" role="tab" id="zx-tab-purchases" aria-controls="zx-panel-purchases" aria-selected="false">Purchases</button>
                 </div>
             </div>
-            <div class="zx-scroll">
+
+            <div class="zx-scroll" id="zx-panel-sales" role="tabpanel" aria-labelledby="zx-tab-sales">
                 <table class="zx-table">
                     <thead>
                         <tr>
                             <th>Invoice</th>
                             <th>Customer</th>
                             <th>Date</th>
-                            <th class="zx-num">Amount</th>
                             <th>Status</th>
+                            <th class="zx-num">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -562,9 +390,9 @@
                             <tr>
                                 <td>{{ $sale->invoice_number ?? 'N/A' }}</td>
                                 <td>{{ $sale->customer?->customer_name ?? 'Walk-in Customer' }}</td>
-                                <td>{{ $sale->sale_date ? \Illuminate\Support\Carbon::parse($sale->sale_date)->format('d-m-Y') : 'N/A' }}</td>
-                                <td class="zx-num">₹{{ number_format((float)$sale->grand_total, 2) }}</td>
+                                <td>{{ $sale->sale_date ? \Illuminate\Support\Carbon::parse($sale->sale_date)->format('d M Y') : 'N/A' }}</td>
                                 <td><span class="zx-pill">Posted</span></td>
+                                <td class="zx-num">{{ $inr($sale->grand_total) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -574,24 +402,15 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-
-        <div class="zx-panel">
-            <div class="zx-panel-head">
-                <div>
-                    <h5><i class="fas fa-truck me-2"></i>Recent Purchases</h5>
-                    <small>Latest five posted Main Branch purchases</small>
-                </div>
-            </div>
-            <div class="zx-scroll">
+            <div class="zx-scroll" id="zx-panel-purchases" role="tabpanel" aria-labelledby="zx-tab-purchases" hidden>
                 <table class="zx-table">
                     <thead>
                         <tr>
                             <th>Purchase</th>
                             <th>Supplier</th>
                             <th>Date</th>
-                            <th class="zx-num">Amount</th>
                             <th>Status</th>
+                            <th class="zx-num">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -599,9 +418,9 @@
                             <tr>
                                 <td>{{ $purchase->purchase_number ?? 'N/A' }}</td>
                                 <td>{{ $purchase->supplier?->supplier_name ?? 'N/A' }}</td>
-                                <td>{{ $purchase->purchase_date ? \Illuminate\Support\Carbon::parse($purchase->purchase_date)->format('d-m-Y') : 'N/A' }}</td>
-                                <td class="zx-num">₹{{ number_format((float)$purchase->grand_total, 2) }}</td>
+                                <td>{{ $purchase->purchase_date ? \Illuminate\Support\Carbon::parse($purchase->purchase_date)->format('d M Y') : 'N/A' }}</td>
                                 <td><span class="zx-pill">Posted</span></td>
+                                <td class="zx-num">{{ $inr($purchase->grand_total) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -611,8 +430,18 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-    </section>
+
+            <div class="zx-card-foot">
+                @if($can(['RETAIL_POS_VIEW', 'WHOLESALE_SALES_VIEW']))
+                    <a class="zx-link" data-zx-for="sales" href="{{ route('sales.index') }}">View all sales <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                @endif
+                @if($can(['PURCHASES_VIEW']))
+                    <a class="zx-link" data-zx-for="purchases" href="{{ route('purchases.index') }}" hidden>View all purchases <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                @endif
+            </div>
+        </section>
+
+    </div>{{-- /.zx-real-content --}}
 
 </div>
 
@@ -650,7 +479,6 @@ document.addEventListener('DOMContentLoaded', function () {
         secondLabel,
         secondData
     ) {
-
         const canvas = document.getElementById(id);
 
         if (!canvas) {
@@ -658,43 +486,44 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         new Chart(canvas, {
-
             type: 'line',
 
             data: {
                 labels: labels || [],
 
                 datasets: [
-
                     {
                         label: firstLabel,
                         data: firstData || [],
                         borderColor: navy,
-                        backgroundColor: 'rgba(63,115,173,.15)',
+                        backgroundColor: 'rgba(63,115,173,.08)',
                         fill: true,
-                        tension: .4,
-                        borderWidth: 3,
-                        pointRadius: 3,
-                        pointHoverRadius: 6
+                        cubicInterpolationMode: 'monotone',
+                        borderWidth: 2.5,
+                        pointRadius: 2.5,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: navy,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1.5
                     },
-
                     {
                         label: secondLabel,
                         data: secondData || [],
                         borderColor: sky,
                         backgroundColor: 'transparent',
-                        tension: .4,
-                        borderWidth: 3,
+                        cubicInterpolationMode: 'monotone',
+                        borderWidth: 2.5,
                         borderDash: [6, 5],
-                        pointRadius: 3,
-                        pointHoverRadius: 6
+                        pointRadius: 2.5,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: sky,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1.5
                     }
-
                 ]
             },
 
             options: {
-
                 responsive: true,
                 maintainAspectRatio: false,
 
@@ -704,72 +533,90 @@ document.addEventListener('DOMContentLoaded', function () {
                 },
 
                 plugins: {
-
                     legend: {
-                        position: 'bottom',
+                        position: 'top',
+                        align: 'end',
 
                         labels: {
                             usePointStyle: true,
+                            pointStyle: 'circle',
                             color: muted,
-                            padding: 18
+                            padding: 18,
+                            boxWidth: 7,
+                            boxHeight: 7,
+                            font: {
+                                family: 'DM Sans',
+                                size: 11,
+                                weight: '600'
+                            }
                         }
                     },
 
                     tooltip: {
-
                         backgroundColor: '#17375C',
+                        padding: 12,
+                        cornerRadius: 8,
+                        titleFont: {
+                            family: 'Outfit',
+                            size: 12,
+                            weight: '700'
+                        },
+                        bodyFont: {
+                            family: 'DM Sans',
+                            size: 12
+                        },
 
                         callbacks: {
-
                             label: function(context) {
                                 return context.dataset.label + ': ' +
                                     money(context.parsed.y);
                             }
-
                         }
                     }
-
                 },
 
                 scales: {
-
                     x: {
                         grid: {
                             display: false
                         },
 
                         ticks: {
-                            color: muted
+                            color: muted,
+                            font: {
+                                family: 'DM Sans',
+                                size: 11
+                            }
                         }
                     },
 
                     y: {
-
                         beginAtZero: true,
 
                         grid: {
-                            color: 'rgba(141,178,218,.2)'
+                            color: 'rgba(141,178,218,.18)'
                         },
 
                         ticks: {
-
                             color: muted,
+                            maxTicksLimit: 5,
+
+                            font: {
+                                family: 'DM Sans',
+                                size: 11
+                            },
 
                             callback: function(value) {
-                                return '₹' +
-                                    Number(value).toLocaleString('en-IN');
+                                return '₹' + new Intl.NumberFormat('en-IN', {
+                                    notation: 'compact',
+                                    maximumFractionDigits: 1
+                                }).format(value);
                             }
-
                         }
-
                     }
-
                 }
-
             }
-
         });
-
     }
 
     // REVENUE OVERVIEW
@@ -798,89 +645,81 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const breakdownCanvas = document.getElementById('zxBreakdownChart');
 
-    const hasBreakdown = (breakdownData.data || []).some(function (v) {
-        return Number(v) > 0;
-    });
-
-    if (breakdownCanvas && !hasBreakdown) {
-        breakdownCanvas.parentNode.innerHTML =
-            '<div class="zx-chart-empty">No sales data yet.</div>';
-    } else if (breakdownCanvas) {
-
+    if (breakdownCanvas) {
         new Chart(breakdownCanvas, {
-
             type: 'doughnut',
 
             data: {
-
                 labels: breakdownData.labels || [],
 
                 datasets: [{
-
                     data: breakdownData.data || [],
-
-                    backgroundColor: [
-                        navy,
-                        sky
-                    ],
-
-                    borderWidth: 3,
+                    backgroundColor: [navy, sky],
+                    borderWidth: 4,
                     borderColor: '#fff',
-                    hoverOffset: 8
-
+                    hoverOffset: 6,
+                    spacing: 2
                 }]
-
             },
 
             options: {
-
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: '68%',
+                cutout: '70%',
 
                 plugins: {
-
                     legend: {
-
-                        position: 'bottom',
-
-                        labels: {
-                            usePointStyle: true,
-                            padding: 18,
-                            color: muted
-                        }
-
+                        display: false
                     },
 
                     tooltip: {
+                        backgroundColor: '#17375C',
+                        padding: 12,
+                        cornerRadius: 8,
+
+                        bodyFont: {
+                            family: 'DM Sans',
+                            size: 12
+                        },
 
                         callbacks: {
-
                             label: function(context) {
                                 return context.label + ': ' +
                                     money(context.parsed);
                             }
-
                         }
-
                     }
-
                 }
-
             }
-
         });
-
     }
-
 });
 
 /* =====================================
    DASHBOARD SKELETON CONTROL
 ===================================== */
 
+/* RECENT TRANSACTION TABS */
 (function () {
+    const tabs = document.querySelectorAll('.zx-tab');
 
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            tabs.forEach(function (other) {
+                const active = other === tab;
+                const name = other.id.replace('zx-tab-', '');
+
+                other.setAttribute('aria-selected', String(active));
+                document.getElementById('zx-panel-' + name).hidden = !active;
+
+                const link = document.querySelector('[data-zx-for="' + name + '"]');
+                if (link) link.hidden = !active;
+            });
+        });
+    });
+})();
+
+(function () {
     const dashboard = document.querySelector('.zx');
 
     if (!dashboard) return;
@@ -890,26 +729,19 @@ document.addEventListener('DOMContentLoaded', function () {
     let finished = false;
 
     function finishDashboardLoading() {
-
         if (finished) return;
 
         finished = true;
 
         dashboard.classList.remove('zx-loading');
-
     }
 
-    // Hide skeleton after page resources finish loading
     window.addEventListener('load', function () {
         setTimeout(finishDashboardLoading, 300);
     });
 
-    // Safety fallback if an external resource is slow
     setTimeout(finishDashboardLoading, 5000);
-
 })();
-
 </script>
-
 
 @endsection
