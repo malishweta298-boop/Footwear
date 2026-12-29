@@ -1173,7 +1173,21 @@
     <span class="nav-text">Audit Logs</span>
 </a>
 
-    <div class="sidebar-foot">
+{{-- SUPER ADMIN USER GUIDE --}}
+
+<div class="menu-title">Help & Support</div>
+
+<a href="{{ asset('documents/super-admin-user-guide.pdf') }}"
+   class="nav-link"
+   target="_blank"
+   rel="noopener noreferrer">
+    <span class="nav-icon">
+        <i class="fas fa-book-open"></i>
+    </span>
+    <span class="nav-text">Super Admin User Guide</span>
+</a>
+
+<div class="sidebar-foot">
 
         <div class="sidebar-user">
             <div class="avatar">{{ $saInitials ?: 'SA' }}</div>

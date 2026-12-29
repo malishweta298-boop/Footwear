@@ -1313,6 +1313,8 @@ $moduleAccess = app(\App\Services\SubscriptionModuleAccess::class);
                                 <p>System Settings <i class="right fas fa-angle-right"></i></p>
                             </a>
 
+                            
+
                             <ul class="nav nav-treeview">
                                 @if($user->hasAnyPermission(['COMPANY_SETTINGS_VIEW', 'COMPANY_SETTINGS_EDIT']))
                                     <li class="nav-item">
@@ -1343,8 +1345,21 @@ $moduleAccess = app(\App\Services\SubscriptionModuleAccess::class);
                                     </li>
                                 @endif
                             </ul>
-                        </li>
+                                                </li>
                     @endif
+
+                    {{-- USER GUIDE --}}
+                    <li class="nav-header">HELP & SUPPORT</li>
+
+                    <li class="nav-item">
+                        <a href="{{ asset('documents/user-guide.pdf') }}"
+                           class="nav-link"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            <i class="nav-icon fas fa-book-open"></i>
+                            <p>User Guide</p>
+                        </a>
+                    </li>
 
                 </ul>
             </nav>

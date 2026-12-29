@@ -72,6 +72,13 @@ class ProductController extends Controller
                 ->orderBy('colour_name')
                 ->get(),
 
+'hsnCodes' => \App\Models\HsnCode::with('taxRate')
+    ->where('company_id', $companyId)
+    ->where('is_active', true)
+    ->whereHas('taxRate')
+    ->orderBy('hsn_code')
+    ->get(),
+
             'units' => DB::table('units')
                 ->where('company_id', $companyId)
                 ->where('is_active', true)
@@ -250,12 +257,15 @@ public function store(Request $request)
                         $colour?->colour_code
                     );
                 }
+$barcode = trim($variantData['barcode'] ?? '');
 
-                $barcode = trim($variantData['barcode'] ?? '');
+if ($barcode === '') {
+    if (!auth()->user()->hasPermission('BARCODE_MANAGEMENT_GENERATE')) {
+        abort(403, 'You do not have permission to generate barcodes.');
+    }
 
-                if ($barcode === '') {
-                    $barcode = $this->generateBarcode();
-                }
+    $barcode = $this->generateBarcode();
+}
 
                 $variant = ProductVariant::create([
                     'product_id' => $product->id,

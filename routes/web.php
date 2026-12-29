@@ -594,13 +594,16 @@ Route::patch('/notifications/read-all', [\App\Http\Controllers\NotificationContr
     // BARCODE MANAGEMENT
     // --------------------------------------------------
 
-    Route::get('/barcodes', [BarcodeController::class, 'index'])
-        ->middleware('permission:PRODUCTS_VIEW')
-        ->name('barcodes.index');
+ // BARCODE MANAGEMENT
+// --------------------------------------------------
 
-    Route::post('/barcodes/print', [BarcodeController::class, 'print'])
-        ->middleware('permission:PRODUCTS_VIEW')
-        ->name('barcodes.print');
+Route::get('/barcodes', [BarcodeController::class, 'index'])
+    ->middleware('permission:BARCODE_MANAGEMENT_VIEW')
+    ->name('barcodes.index');
+
+Route::post('/barcodes/print', [BarcodeController::class, 'print'])
+    ->middleware('permission:BARCODE_MANAGEMENT_PRINT')
+    ->name('barcodes.print');
 
 
     // --------------------------------------------------
@@ -774,27 +777,56 @@ Route::patch('/notifications/read-all', [\App\Http\Controllers\NotificationContr
     // --------------------------------------------------
     // GST MANAGEMENT - HSN MASTER
     // --------------------------------------------------
+// --------------------------------------------------
+// GST MANAGEMENT - HSN MASTER
+// --------------------------------------------------
 
-    Route::prefix('gst/hsn')
-        ->name('gst.hsn.')
-        ->group(function () {
+Route::prefix('gst/hsn')
+    ->name('gst.hsn.')
+    ->group(function () {
 
-            Route::get('/', [\App\Http\Controllers\HsnTaxMasterController::class, 'index'])
-                ->middleware('permission:PRODUCTS_VIEW')
-                ->name('index');
+        Route::get('/', [\App\Http\Controllers\HsnTaxMasterController::class, 'index'])
+            ->middleware('permission:GST_MANAGEMENT_VIEW')
+            ->name('index');
 
-            Route::post('/', [\App\Http\Controllers\HsnTaxMasterController::class, 'store'])
-                ->middleware('permission:PRODUCTS_CREATE')
-                ->name('store');
+        Route::post('/', [\App\Http\Controllers\HsnTaxMasterController::class, 'store'])
+            ->middleware('permission:GST_MANAGEMENT_CREATE')
+            ->name('store');
 
-            Route::put('/{hsnCode}', [\App\Http\Controllers\HsnTaxMasterController::class, 'update'])
-                ->middleware('permission:PRODUCTS_EDIT')
-                ->name('update');
+        Route::put('/{hsnCode}', [\App\Http\Controllers\HsnTaxMasterController::class, 'update'])
+            ->middleware('permission:GST_MANAGEMENT_EDIT')
+            ->name('update');
 
-            Route::patch('/{hsnCode}/status', [\App\Http\Controllers\HsnTaxMasterController::class, 'toggleStatus'])
-                ->middleware('permission:PRODUCTS_EDIT')
-                ->name('toggle-status');
-        });
+        Route::patch('/{hsnCode}/status', [\App\Http\Controllers\HsnTaxMasterController::class, 'toggleStatus'])
+            ->middleware('permission:GST_MANAGEMENT_EDIT')
+            ->name('toggle-status');
+    });
+
+
+// --------------------------------------------------
+// GST MANAGEMENT - TAX CONFIGURATION
+// --------------------------------------------------
+
+Route::prefix('gst/tax-configuration')
+    ->name('gst.tax-configuration.')
+    ->group(function () {
+
+        Route::get('/', [\App\Http\Controllers\TaxConfigurationController::class, 'index'])
+            ->middleware('permission:GST_MANAGEMENT_VIEW')
+            ->name('index');
+
+        Route::post('/', [\App\Http\Controllers\TaxConfigurationController::class, 'store'])
+            ->middleware('permission:GST_MANAGEMENT_CREATE')
+            ->name('store');
+
+        Route::put('/{taxRate}', [\App\Http\Controllers\TaxConfigurationController::class, 'update'])
+            ->middleware('permission:GST_MANAGEMENT_EDIT')
+            ->name('update');
+
+        Route::patch('/{taxRate}/status', [\App\Http\Controllers\TaxConfigurationController::class, 'toggleStatus'])
+            ->middleware('permission:GST_MANAGEMENT_EDIT')
+            ->name('toggle-status');
+    });
 
 
     // --------------------------------------------------
